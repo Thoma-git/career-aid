@@ -47,7 +47,7 @@ career-aid is a local-first, open-source desktop app that runs one person's whol
 
 ### Principles (MUST)
 
-- **Local-first.** All user data lives in a folder the user chooses. No backend server, no account, no telemetry. The only network calls are to the AI provider, search API and job pages the user's actions require.
+- **Local-first.** All user data lives in a folder the user chooses. No backend server, no account, no telemetry. The only network calls are the ones the user's actions require: to the AI provider, the search source, job pages and feeds, and the commute lookup.
 - **Code and data are strictly separate.** The repository never contains real personal data. The app refuses to create a data folder inside its own source tree.
 - **Structured data is the source of truth.** The master profile and variants are data; PDFs are rendered output and are never edited directly.
 - **AI never invents facts.** Generated documents may only contain facts from verified master-profile items and the job posting. Each generated claim is traceable to a profile item id.
@@ -55,6 +55,7 @@ career-aid is a local-first, open-source desktop app that runs one person's whol
 - **Readable, durable files.** Profile, variants and letters are YAML or Markdown that a person can read and back up without the app.
 - **Fails safe.** Corrupted or unknown data is quarantined and reported, never silently deleted or overwritten.
 - **Works without AI.** Profile editing, CV rendering, tracking and documents work with no API key. AI features are disabled with a clear reason when unavailable.
+- **Frictionless and free to run.** The app is mostly for personal use. Running it costs nothing except the AI usage the user chooses. Paid API models and local models are both first-class, so nobody has to send their data off their device to use the AI features. Setup needs as few steps and accounts as possible (decision 0010).
 - **Bilingual from day one.** German and English for UI and documents. Locale conventions (Swiss by default) are presets, not hard-coded.
 
 ### Non-goals (v1)
@@ -67,43 +68,56 @@ career-aid is a local-first, open-source desktop app that runs one person's whol
 
 ## 3. Tech stack and architecture
 
-The app is a Tauri 2 desktop app. The UI and all domain logic are TypeScript; a thin Rust layer does what a webview can't: files, keychain, PDF rendering, HTTP and background scheduling.
+The app is an Electron desktop app, and all of its code is TypeScript (decision 0001). The sandboxed renderer draws the UI. The main process (Node) runs the domain logic, AI calls, files, keychain, HTTP and the scheduler. A bundled Typst CLI renders PDFs.
 
 &#91;embedded content: architecture · 4 modules, 5 outside systems\]
 
-Core orchestrates AI and Render. All three reach the outside world only through the shell, behind a `Platform` interface that tests replace with an in-memory version.
+Core orchestrates AI and Render. All three run in the main process and reach the outside world only through a `Platform` interface: `NodePlatform` in the app, and an in-memory version in tests.
 
 ### Stack (SHOULD, change only with a decision note)
 
 | Layer | Choice | Why |
 | --- | --- | --- |
-| Desktop shell | Tauri 2 (Rust) | Small binaries, native folder picker, tray, notifications, keychain; macOS, Windows, Linux |
-| UI | TypeScript, React, Vite, TanStack Router + Query, Tailwind CSS, shadcn/ui | Mainstream, well supported by coding agents |
-| Graph views | React Flow | Rounds graph and status views |
-| Domain logic | `packages/core` in TypeScript, pure functions + services, Zod schemas | Testable without the shell |
+| Desktop shell | Electron (a supported major, pinned); electron-vite to build, electron-builder to package | One Chromium engine on Linux, macOS and Windows; tray, notifications, print-to-PDF and an unthrottled main process built in (decision 0001) |
+| UI | TypeScript, React, Vite, TanStack Router + Query, Tailwind CSS, shadcn/ui on Base UI | Mainstream, well supported by coding agents (decision 0008) |
+| UI ↔ core | electron-trpc, every input validated with Zod | Typed calls; subscriptions for AI streams, watcher events and search progress |
+| Graph views | Custom `RoundsChain` component, no graph library | The rounds graph is a linear chain, also drawn as dots on every tracker card |
+| Domain logic | `packages/core` in TypeScript, pure functions + services, Zod schemas; runs in the main process | Testable without Electron |
 | Validation | Zod; JSON Schema generated from Zod and published in `docs/schema/` | One contract for app and files |
-| Document rendering | Typst, embedded through the `typst` Rust crate (no external binary) | Fast, deterministic, high-quality PDFs |
-| PDF reading | Send PDF to the model when it supports PDF input; fallback text extraction with pdf.js | CV import |
-| Web pages | Rust HTTP client (reqwest) for fetching; Mozilla Readability in TS to extract readable text | Avoids CORS; clean posting text |
-| Storage | Files (YAML, Markdown, PDF, images) as source of truth + SQLite index (`tauri-plugin-sql`) | Durable, readable files; fast queries |
-| Secrets | OS keychain via a Tauri keyring plugin | Keys never touch the data folder |
-| i18n | i18next | DE + EN |
+| AI | Vercel AI SDK with official provider packages; OpenAI-compatible provider for local and custom endpoints | Every required provider behind one interface (decision 0003) |
+| Document rendering | Typst CLI (official binary, pinned, bundled with the app) | Fast, deterministic PDFs that anyone can reproduce with the same CLI (decision 0006) |
+| PDF reading | Send PDF to the model when it supports PDF input; fallback text extraction with pdf.js (via unpdf) | CV import |
+| Web pages | Node `fetch` in the main process; schema.org JSON-LD and ATS feeds first; linkedom + Mozilla Readability + turndown for page text | No CORS; clean posting text (decision 0004) |
+| Storage | Files (YAML, Markdown, PDF, images) as source of truth + an in-memory index with MiniSearch, cached in a disposable `.cache/` | Durable, readable files; no second store to keep in sync (decision 0005) |
+| Secrets | OS keychain via `@napi-rs/keyring` (Linux: Secret Service) | Keys never touch the data folder or the UI |
+| i18n | i18next + react-i18next + i18next-cli | DE + EN; the lint bans hard-coded strings |
 | Package manager | pnpm workspaces | Monorepo |
-| Tests | Vitest, Rust `cargo test`, Playwright/WebdriverIO E2E via tauri-driver | See section 16 |
+| Tests | Vitest; Playwright for Electron (E2E, Linux) | See section 16 |
 
 ### Module boundaries
 
-- **UI (`apps/desktop/src`)** renders screens and calls core services. It MUST NOT read or write files directly.
-- **Core (`packages/core`)** owns schemas, the state machines, dedup, scoring logic, validation and repair, migrations and the repository layer. It talks to the shell through a `Platform` interface, so it can be tested against an in-memory implementation.
-- **AI (`packages/ai`)** owns provider adapters, the skill runner, structured-output validation, grounding checks and cost accounting. It never touches files except through core.
-- **Render (`packages/render` + `templates/`)** turns a resolved CV variant or letter into a render model (plain JSON) and passes it to Typst through the shell.
-- **Shell (`apps/desktop/src-tauri`)** provides commands: filesystem (atomic write, list, watch, lock), keychain, HTTP fetch, Typst compile, notifications, tray, scheduler, and a headless CLI entry point for OS-scheduled runs.
+- **UI (`apps/desktop/src/renderer`)** renders screens and calls core through typed IPC. It runs sandboxed, so it cannot read or write files, and it MUST NOT hold API keys.
+- **Core (`packages/core`)** owns schemas, the state machines, dedup, scoring logic, validation and repair, migrations and the repository layer. It runs in the main process and reaches the outside world through a `Platform` interface, so it can be tested against an in-memory implementation.
+- **AI (`packages/ai`)** owns provider adapters (on the AI SDK), the skill runner, structured-output validation, grounding checks and cost accounting. It runs in the main process and never touches files except through core.
+- **Render (`packages/render` + `templates/`)** turns a resolved CV variant or letter into a render model (plain JSON) and passes it to the Typst CLI through `Platform`.
+- **Main process (`apps/desktop/src/main`)** implements `Platform` (`NodePlatform`): filesystem (atomic write, list, watch, lock), keychain, HTTP fetch with key injection, Typst CLI, notifications, tray, scheduler, autostart and the capture window. It hosts the IPC router, which validates every input with Zod and rejects senders other than the app's own pages. CPU-heavy work (PDF text extraction, full revalidation) runs in one `utilityProcess`.
+- **Preload (`apps/desktop/src/preload`)** exposes only the IPC link to the renderer.
+
+### Electron security baseline (MUST)
+
+- Renderer: `sandbox` and `contextIsolation` on, `nodeIntegration` off.
+- App pages load from a custom `app://` protocol, never `file://`, with a strict Content Security Policy.
+- Handlers deny permission requests, navigation away from the app, and new windows.
+- Release builds set Electron fuses that disable Node features such as `RunAsNode`. Only the separate E2E test build may enable `EnableNodeCliInspectArguments`.
+- A test checks this baseline. Coding agents MUST NOT weaken it.
+- **Upgrade policy:** stay within Electron's three supported majors. Every upgrade runs the full E2E suite.
 
 ### Repository layout
 
 ```
 career-aid/
-  apps/desktop/            # Tauri app: src/ (React UI), src-tauri/ (Rust)
+  apps/desktop/            # Electron app: src/main, src/preload, src/renderer (React UI);
+                           #   resources/ gets the Typst binaries in CI (never committed)
   packages/core/           # schemas, services, state machines, migrations, repair
   packages/ai/             # providers, skill runner, grounding, cost log
   packages/render/         # render-model builders
@@ -111,20 +125,30 @@ career-aid/
   templates/letter/        # Typst letter template
   skills/                  # built-in AI skills (one folder per skill)
   examples/jane-doe/       # complete fictional data folder
-  docs/                    # architecture, data-folder spec, skills guide, decisions/
+  docs/                    # architecture, data-folder spec, skills guide, decisions/, research/
   scripts/                 # privacy guard, release helpers
 ```
 
 ### Background work
 
-- While the app runs, it keeps a tray icon and runs scheduled jobs in-process.
-- The user can enable "run when the app is closed". The app then registers an OS task (launchd on macOS, Task Scheduler on Windows, systemd user timer or cron on Linux) that starts the headless CLI (`career-aid --headless run-schedule --profile <folder>`).
-- On every launch, the app checks for missed runs and offers to catch up ("3 scheduled searches were missed. Run one now?").
-- Headless runs and the UI MUST take the data-folder lock (section 4) before writing.
+Scheduled jobs run only inside the app. There is no headless CLI and no OS-scheduled task (decision 0002).
+
+- **Scheduler.** It runs in the main process while the app is open or in the tray:
+  - croner computes due and missed runs;
+  - a wall-clock check every 30 seconds fires due jobs;
+  - `powerMonitor`'s `resume` event triggers a missed-run check after sleep.
+- **Catch-up.** On every launch, the app checks for runs missed while it wasn't running and offers to catch up ("3 scheduled searches were missed. Run one now?").
+- **Start at login.** An opt-in setting, off by default: **Start career-aid when I log in (minimised to tray)**.
+  - Windows and macOS use the login item. On macOS, when the login item fails, the app falls back to a LaunchAgent.
+  - Linux writes an XDG autostart `.desktop` file.
+- **Close to tray.** Closing the window keeps the app in the tray while at least one schedule is active and a tray host exists, with a one-time note explaining this. Without a tray host, the window minimises instead.
+- **Single instance.** A second launch focuses the running window.
+- **Profiles.** Schedules run only for the open profile. Runs missed for other profiles are offered when that profile is next opened.
+- **Lock.** The app MUST take the data-folder lock (section 4) before writing.
 
 ## 4. The data folder
 
-One data folder holds everything about one person. Files are the source of truth, and the SQLite database is a rebuildable index. Deleting `app.db` MUST lose nothing.
+One data folder holds everything about one person. Files are the source of truth. The index is built in memory and cached in `.cache/` (decision 0005). Deleting `.cache/` MUST lose nothing.
 
 ### First run
 
@@ -156,6 +180,7 @@ One data folder holds everything about one person. Files are the source of truth
   jobs/<job-id>/posting/text.md          # always, once extracted
   jobs/<job-id>/posting/page.html        # full archive, once an application starts
   jobs/<job-id>/posting/page.pdf         # printed page or screenshot
+  jobs/<job-id>/posting/page.mhtml       # optional single-file copy of the page
   jobs/<job-id>/posting/images/
   applications/<app-id>/application.yaml # status, rounds, checklist, contacts, notes
   applications/<app-id>/prep/<round-id>.md
@@ -163,8 +188,10 @@ One data folder holds everything about one person. Files are the source of truth
   documents/<doc-id>/meta.yaml + files
   searches/runs/<yyyy-mm-dd>-<run-id>.yaml  # search run logs
   searches/saved.yaml                      # saved search prompts + schedules
+  searches/watchlist.yaml                  # watched companies + schedule (section 7)
   skills/<skill-id>/SKILL.md               # optional user overrides
-  app.db                       # SQLite index (rebuildable)
+  usage/<yyyy-mm>.jsonl        # AI cost log and search quota counters, one line per call
+  .cache/                      # index cache (rebuildable, safe to delete)
   .backups/                    # zip backups when git is not used
   .quarantine/<timestamp>/     # files that failed validation + reason.json
   .lock                        # write lock
@@ -176,9 +203,9 @@ One data folder holds everything about one person. Files are the source of truth
 
 ### Writing safely (MUST)
 
-- **Atomic writes:** write to `<file>.tmp`, fsync, then rename over the target.
-- **Lock:** a process takes `.lock` (holding pid, hostname, start time) before writing. A lock whose pid is not alive on the same host is stale and is cleared with a log entry. If the lock is held, the UI opens read-only and says why.
-- **Watcher:** the app watches the folder. External edits (the user editing YAML by hand, a sync client) are validated and reindexed.
+- **Atomic writes:** write to `<file>.tmp-<ulid>`, fsync it, rename it over the target, then fsync the parent directory (macOS, Linux). On Windows, retry the rename on `EPERM` or `EBUSY`.
+- **Lock:** a process creates `.lock` exclusively (holding pid, hostname, start time) before writing. A lock whose pid is not alive on the same host is stale and is cleared with a log entry. If the lock is held, the UI opens read-only and says why.
+- **Watcher:** the app watches the folder (chokidar). It ignores its own writes (by hash), temp files, `.lock`, `.cache/`, `.backups/` and `.quarantine/`. External edits (the user editing YAML by hand, a sync client) are validated and reindexed.
 - **Sync clients:** if the folder is inside iCloud Drive, Dropbox, OneDrive or Google Drive, show a one-time note that two machines must not run the app on it at the same time. Detect conflict copies (e.g. `profile (conflicted copy).yaml`, `profile-DESKTOP-1.yaml`) and list them in the Repair Center.
 
 ### Validation on open
@@ -190,17 +217,17 @@ The app runs these checks every time a folder is opened, in order:
 3. **Structure.** Missing directories are recreated empty.
 4. **Files.** Every YAML/JSON file is parsed and validated against its schema. A file that fails is moved to `.quarantine/<timestamp>/` with `reason.json` (path, error, schema version), and never deleted.
 5. **References.** Find dangling references: an application whose job is missing, a variant pointing to a deleted profile item, a snapshot with missing files or a changed hash. Each is listed with a suggested fix.
-6. **Index.** If `app.db` is missing, fails `PRAGMA integrity_check`, or its stored file-hash summary doesn't match, rebuild it from the files.
+6. **Index.** If `.cache/` is missing or unreadable, or its stored file summary (path, mtime, size, hash) doesn't match the files, rebuild the index from the files.
 7. **Lock.** Clear stale locks.
 
 If anything was found, show a **Repair Center** listing each issue with: what is wrong, the affected file, and actions (open file in system editor, restore from backup, revalidate, accept the suggested fix, discard after explicit confirmation). The app stays usable for everything not affected.
 
-The repo MUST contain a fixture folder for each case: missing manifest, invalid YAML, wrong field type, newer `schemaVersion`, older `schemaVersion`, missing directory, dangling reference, tampered snapshot, corrupt `app.db`, stale lock, sync conflict copy. Each has a test with the expected outcome.
+The repo MUST contain a fixture folder for each case: missing manifest, invalid YAML, wrong field type, newer `schemaVersion`, older `schemaVersion`, missing directory, dangling reference, tampered snapshot, corrupt index cache, stale lock, sync conflict copy. Each has a test with the expected outcome.
 
 ### Backups
 
-- If `git` is installed, the user can turn on "version history". The app initialises a local repo in the data folder (no remote) and commits after each save batch, debounced to at most one commit per minute, with a readable message ("Updated CV variant 'AI Engineer DE'").
-- Otherwise the app writes a daily zip to `.backups/`, keeping 14 days and the last 4 weeks of weekly backups (configurable).
+- If `git` is installed, the user can turn on "version history". The app calls the system `git` with fixed argument lists. It initialises a local repo in the data folder (no remote) and commits after each save batch, debounced to at most one commit per minute, with a readable message ("Updated CV variant 'AI Engineer DE'").
+- Otherwise the app writes a daily zip (fflate) to `.backups/`, keeping 14 days and the last 4 weeks of weekly backups (configurable).
 - A backup is always made before migrations and before a restore.
 - Restore is available per file (from history) and for the whole folder.
 
@@ -335,7 +362,7 @@ interface Criteria {
 ```ts
 interface Job {
   id: Id;
-  sources: Array<{ kind: "scheduled"|"search"|"link"|"text"|"image"; url?: string; site?: string; seenAt: ISODateTime; runId?: Id }>;
+  sources: Array<{ kind: "scheduled"|"search"|"watchlist"|"link"|"text"|"image"; url?: string; site?: string; seenAt: ISODateTime; runId?: Id }>;
   company: string; title: string; location: string; remote?: "onsite"|"hybrid"|"remote";
   workload?: { minPercent?: number; maxPercent?: number; text?: string };
   seniority?: string; employmentType?: string; contractDuration?: string;
@@ -480,7 +507,12 @@ The master profile is built once, verified item by item, and then maintained in 
 ### Onboarding flow
 
 1. **Data folder** (section 4).
-2. **AI setup (skippable).** Choose a provider, paste an API key (stored in the keychain), and run a test call. Skipping disables AI features with a visible explanation.
+2. **AI setup (skippable).**
+   - The app first looks for local model runtimes and shows what it found (section 14).
+   - Choose one or more providers from a list with no preselection: local open-source options first, then the rest by cost, free first. Each option shows a cost label, a privacy label and an openness label.
+   - For a cloud provider, paste the API key (stored in the OS keychain) and run a test call. Then pick a model per tier.
+   - The **Keep my data on this device** switch is offered here.
+   - Skipping disables AI features with a visible explanation.
 3. **Profile source.** Choose **Import a CV (PDF)**, **Start from scratch**, or **Import JSON Resume** (`resume.json`, for people coming from other tools).
 4. **Review** (import only), described below.
 5. **Criteria wizard.** Roles, workload range, location and maximum commute, remote preference, languages, seniority, salary floor (optional), start date, and a free-text field: "Describe in your own words what you're looking for."
@@ -490,7 +522,7 @@ The master profile is built once, verified item by item, and then maintained in 
 
 ### PDF import
 
-- The PDF goes to the model (the `profile-extract` skill) together with the schema. The model returns structured JSON that is validated against the schema. If the model can't read PDFs, the app extracts text with pdf.js first.
+- The PDF goes to the model (the `profile-extract` skill) together with the schema. The model returns structured JSON that is validated against the schema. If the model can't read PDFs (local models usually can't), the app extracts the text with pdf.js first and adds page images when the model accepts images.
 - Extraction rules (MUST, in the skill): copy facts, never infer them. A date that isn't printed stays empty. Ambiguous text goes into a `notes` field rather than being guessed into a structured field. Keep the original language and add no translation at import.
 - Every imported item gets `source: "cv-import", verified: false`.
 - The app also copies the PDF into `documents/` as category `cv`, tagged `original-import`.
@@ -521,12 +553,12 @@ The master profile is built once, verified item by item, and then maintained in 
 
 ## 7. Job intake
 
-Jobs enter through three channels that share one pipeline: extract → deduplicate → evaluate → show. Every job the user is shown is recorded, so the same posting is never recommended twice.
+Jobs enter through four channels that share one pipeline: extract → deduplicate → evaluate → show. Every job the user is shown is recorded, so the same posting is never recommended twice.
 
 ### Shared pipeline
 
 1. **Acquire** the posting: a URL fetch, pasted text, images, or a search result.
-2. **Extract** it into the `Job` schema with the `job-extract` skill (`job-extract-image` for screenshots). Store `posting/text.md` (readable text) immediately.
+2. **Extract** it into the `Job` schema. Structured data comes first: schema.org `JobPosting` JSON-LD in the page, or the public feed of an applicant-tracking system when the URL matches one (Greenhouse, Lever, Ashby, Personio, Recruitee). The `job-extract` skill (`job-extract-image` for screenshots) fills in the rest. Store `posting/text.md` (readable text) immediately.
 3. **Deduplicate** against all known jobs (below). A duplicate merges its source into the existing job and is not shown as new.
 4. **Evaluate** it (section 8). For bulk search results, run the cheap hard-filter pass first and the full evaluation only on survivors.
 5. **Show** it in the Inbox with state `new`. Opening it sets `seen`.
@@ -536,13 +568,13 @@ Jobs enter through three channels that share one pipeline: extract → deduplica
 - The user creates one or more **saved searches** (`searches/saved.yaml`): a name, a prompt (pre-filled from criteria and the free-text description, editable), a schedule (e.g. weekdays at 07:30), the number of results wanted (default 3), a freshness window (default 7 days), and whether to include near-misses.
 - Each run:
   1. The `job-search-queries` skill turns criteria and prompt into 6–15 concrete search queries, in German and English, across job boards and company career pages.
-  2. It searches the web through the provider's web-search tool or the configured search API (section 14).
+  2. It searches the web through the configured search source (section 14).
   3. It fetches candidate pages, extracts them and deduplicates them.
   4. It applies hard filters, scores the survivors and picks the top N.
   5. It writes a run log `searches/runs/<date>-<id>.yaml`: queries, candidates found, recommended jobs with one-line reasons, near-misses, and rejected jobs each with a reason ("80–100 %, outside workload", "posted 2026-10-14, too old", "needs 5+ years").
   6. It sends an OS notification: "3 new recommendations" (or "No new matches today: 14 checked").
 - Posting dates: aggregator labels like "3 days ago" often reflect refreshes. The skill MUST prefer the date on the detail page and record `postedAtConfidence`. Reposts of a known job are marked reposted, not new.
-- The run respects the AI budget (section 14). If the budget is reached, it stops and records why.
+- The run respects the AI budget and the search quota guard (section 14). If either limit is reached, it stops and records why.
 - If the computer was off, catch up on next launch (section 3).
 
 ### Channel B: on-demand AI search
@@ -558,7 +590,24 @@ Jobs enter through three channels that share one pipeline: extract → deduplica
 - **Text:** paste the posting text.
 - **Image:** drop or paste one or more screenshots. The vision model extracts them, and the images are stored in `posting/images/`.
 - **Mixed:** a link plus a note ("recruiter said workload can be 50 %"). Notes are stored on the job.
-- **Fetch fails** (login wall, heavy JavaScript, blocked): say so and offer: paste the text, drop a screenshot, or open the page in a built-in webview window. In that window, **Capture this page** takes the rendered DOM and a PDF print.
+- **Fetch fails** (login wall, heavy JavaScript, blocked): say so and offer: paste the text, drop a screenshot, or open the page in the capture window (section 14). There, **Capture this page** saves the rendered HTML and a PDF print.
+
+### Channel D: company watchlist
+
+The watchlist finds new postings at companies the user names, without any search engine or search quota (decision 0009).
+
+- **Adding companies.** The user adds companies to `searches/watchlist.yaml`: a name and a careers-page or job-board URL. **Watch this company** on any job adds its company. Companies in `criteria.companies.prefer` are suggested.
+- **Source detection.** For each entry, the app detects the best source once, in this order:
+  1. a public ATS feed (Greenhouse, Lever, Ashby, Personio, Recruitee);
+  2. schema.org `JobPosting` JSON-LD on the careers page;
+  3. the page's readable text.
+- **Schedule.** The watchlist runs on its own schedule (default: weekdays, once a day) in the in-app scheduler, like saved searches.
+- **Each check:**
+  - It lists the company's current postings and compares them with known jobs by URL and fingerprint.
+  - Only new postings go through the shared pipeline (extract, deduplicate, evaluate).
+  - For a page without a feed or JSON-LD, the app hashes its readable text. The fast-tier `job-list-extract` skill lists the postings only when the hash changes.
+  - It costs no AI tokens unless something changed.
+- **Output.** Hard filters, the freshness window, the run log and the notification work as in Channel A. A posting that disappears from a company's feed updates that job's `stillOnline`.
 
 ### Deduplication
 
@@ -570,9 +619,10 @@ Jobs enter through three channels that share one pipeline: extract → deduplica
 
 ### Fair use of sites (MUST)
 
-- Fetch only public pages, at most 1 request per second per host, and respect `robots.txt` for automated (scheduled and search) fetching.
+- Fetch only public pages, at most 1 request per second per host, and respect `robots.txt` for automated (scheduled, search and watchlist) fetching.
 - Never log in to job sites, never bypass paywalls or captchas.
-- Prefer official APIs or feeds where a site offers them. Make site-specific adapters optional modules that can be disabled.
+- Prefer official APIs or feeds where a site offers them: schema.org JSON-LD in the page, and the public feeds of applicant-tracking systems. Make site-specific adapters optional modules that can be disabled. In v1 these are the ATS feeds listed above. The German Bundesagentur für Arbeit API comes after v1.
+- Automated (scheduled, search and watchlist) fetches carry a stable `career-aid` token in the user agent, so robots.txt rules can match it.
 
 ### Inbox
 
@@ -592,7 +642,7 @@ Each filter returns `pass`, `fail` or `unknown`. Unknown is not a fail: it shows
 | Filter | Rule |
 | --- | --- |
 | Workload | The posting's range overlaps the criteria range. Full-time passes only if `acceptFullTimeIfStrongFit` is set and the fit is strong. |
-| Commute | Public-transport time from the criteria origin to the job location is at most the maximum. Use the transport.opendata.ch connections API for Swiss locations (cache per location); elsewhere a configurable routing API or a model estimate marked "estimate". Hybrid or remote roles apply the limit only to on-site days and note that. |
+| Commute | Public-transport time from the criteria origin to the job location is at most the maximum. Use the transport.opendata.ch connections API for Swiss locations (cache per location; attribution "Timetable data: opentransportdata.swiss"). Elsewhere, use Transitous (free for open-source projects; attribution and a contact user agent required). If neither applies, use a model estimate marked "estimate". Hybrid or remote roles apply the limit only to on-site days and note that. |
 | Seniority / experience | The posting doesn't require more years or a higher level than the criteria allow. |
 | Language | The required languages are in `languagesSpoken` at the required level. |
 | Freshness | Posted within the freshness window (scheduled and search channels only). |
@@ -625,7 +675,7 @@ interface SalaryEstimate {
 }
 ```
 
-- Source priority: (1) a salary stated in the posting; (2) the employer's published pay scale (e.g. cantonal pay classes for public employers); (3) official statistics such as the Swiss federal salary calculator Salarium (by role, region, age, education, workload); (4) public salary surveys and job-board salary data; (5) the user's own past offers stored in the app.
+- Source priority: (1) a salary stated in the posting; (2) the employer's published pay scale (e.g. cantonal pay classes for public employers); (3) official statistics such as the Swiss federal salary calculator Salarium (by role, region, age, education, workload). Salarium has no public API, so the app links to it, and a figure the user enters is recorded as a source; (4) public salary surveys and job-board salary data; (5) the user's own past offers stored in the app.
 - The skill MUST use web search to fetch sources, MUST give a range plus sources, and MUST say "insufficient data" rather than invent a number. A model-only guess, when the user asks for one anyway, is labelled "rough model estimate, no source".
 - Working-student roles are usually paid hourly or monthly at a percentage. Show the hourly rate and the monthly amount at the stated workload.
 - The salary card shows the range as a bar with the median marked, the user's salary floor if set, and the sources as links.
@@ -644,7 +694,7 @@ Starting an application archives the posting, builds the requirements checklist 
 ### Starting an application
 
 1. Create the `Application` with status `preparing`, and set the job state to `applying`.
-2. **Archive the posting (MUST).** Save `page.html` (with assets inlined where possible), `page.pdf` (a print of the page) and `images/`, plus `text.md` if not already there. Record `archivedAt`. If the page can't be fetched, ask for text or a screenshot. An application without an archive shows a warning until it has one.
+2. **Archive the posting (MUST).** Load the page in the capture window (section 14) and save `page.html` (the rendered HTML with scripts removed), `page.pdf` (`printToPDF`), `images/` and optionally `page.mhtml`, plus `text.md` if not already there. Record `archivedAt`. If the page can't be fetched, ask for text or a screenshot. An application without an archive shows a warning until it has one.
 3. **Build the checklist** (below).
 4. **Suggest the process.** If the posting states hiring steps (`applicationProcess`), create those rounds as `planned` (grey) and set `processKnown: true`. Otherwise create a single `unknown` round after submission.
 5. **Create reminders** for the deadline (7 days and 2 days before) if there is one.
@@ -855,7 +905,7 @@ The home screen answers "what do I need to do today?". The tracker shows every l
 | Custom | Any date, free text |
 
 - All defaults are configurable. Auto reminders are created and closed by the app (e.g. the follow-up closes when a round is updated).
-- Notifications are OS notifications while the app or tray runs. Missed ones show on the home screen.
+- Notifications are OS notifications while the app or tray runs. Missed ones show on the home screen. On unsigned macOS builds, where OS notifications don't work, the home screen and the tray menu are the primary place for reminders.
 - **Calendar:** export a single event as .ics. Optionally the app writes `calendar.ics` in the data folder with all interviews and deadlines, so the user can subscribe to that file from their calendar app.
 
 ### Contacts
@@ -910,7 +960,7 @@ Every document a user might need for an application is in one place, ready to do
 
 - **Download** a single file, renamed with a configurable pattern, default `{lastName}_{firstName}_{type}_{lang}.pdf` (e.g. `Doe_Jane_CV_DE.pdf`).
 - **Download several** as a zip.
-- **Dossier builder:** pick CV, letter and documents, set the order (the default follows the checklist: letter, CV, references, diplomas, transcripts, certificates), optionally add a cover page and a table of contents, then merge into one PDF. Many Swiss portals ask for exactly this. The size is shown, and there is a warning above a configurable limit (default 10 MB) with an option to compress images.
+- **Dossier builder:** pick CV, letter and documents, set the order (the default follows the checklist: letter, CV, references, diplomas, transcripts, certificates), optionally add a cover page and a table of contents, then merge into one PDF. The dossier is built with Typst: a cover page and outline, then each document placed page by page, exported without PDF/A. Many Swiss portals ask for exactly this. The size is shown, and there is a warning above a configurable limit (default 10 MB) with an option to compress uploaded images. Images inside uploaded PDFs are not recompressed in v1.
 - Every download is a copy. The originals in the data folder are never modified.
 
 ### Checklist matching
@@ -926,7 +976,7 @@ All AI work goes through one provider interface and a set of versioned skill fil
 
 ```ts
 interface AiProvider {
-  id: string;                                   // "anthropic", "openai", "openai-compatible"
+  id: string;                                   // "anthropic", "openai", "google", "mistral", "openrouter", "openai-compatible"
   capabilities: { vision: boolean; pdfInput: boolean; webSearch: boolean; structuredOutput: boolean; streaming: boolean };
   complete(req: {
     model: string; system: string; messages: Message[];
@@ -939,20 +989,49 @@ interface AiProvider {
 }
 ```
 
-- Built-in adapters: **Anthropic** (default), **OpenAI**, and **OpenAI-compatible** (covers local runtimes such as Ollama or LM Studio, so users can keep everything on their machine).
-- **Model tiers per task:** `fast` (extraction, dedup judge, filters, document classification) and `strong` (evaluation, tailoring, letters, prep). The user picks a model per tier in Settings.
-- **Web search:** use the provider's native search tool when available. Otherwise use an external search API (e.g. Brave Search) with its own key. Without either, search features are disabled with an explanation, and manual input still works.
-- HTTP calls go through the shell (no CORS, no key in the webview's network log). Retries with backoff on 429 and 5xx. Every call can be cancelled.
+- Adapters are built on the Vercel AI SDK (decision 0003). Models are always passed as provider instances, never as bare model-id strings.
+- Built-in adapters:
+  - **Anthropic**, **OpenAI**, **Google Gemini**, **Mistral** and **OpenRouter**.
+  - **OpenAI-compatible**, which covers the open-source local runtimes Ollama and the llama.cpp server (so users can keep everything on their machine) and any custom endpoint (base URL plus optional key). Closed-source runtimes such as LM Studio work as custom endpoints.
+  - Azure OpenAI, AWS Bedrock and Google Vertex are out of v1.
+- **Local runtime detection** (decision 0010):
+  - The app looks for Ollama, the llama.cpp server and LM Studio at their default local addresses, and lists their installed models.
+  - If Ollama is installed but has no suitable model, the app offers a one-click download of a recommended model through Ollama's API, showing its size and progress. The recommended model has an open licence, fits the computer's memory, and is picked by the evals.
+  - If no runtime is found, the app shows a short install guide.
+  - The app doesn't bundle a model runner.
+- **No default provider.** Several providers can be configured at once. Settings lists local open-source options first, then the rest by cost, free first. Each option has three labels, with the date they were checked:
+  - a **cost label**: "Free", "Free tier — limits apply", "Paid — about CHF x per action";
+  - a **privacy label**: "Stays on your computer", "Free tier may train on your data", "Not used for training";
+  - an **openness label**: "Open source", "Proprietary service".
+  - Gemini's free-tier privacy label depends on the user's region.
+- **Model tiers per task:** `fast` (extraction, dedup judge, filters, document classification) and `strong` (evaluation, tailoring, letters, prep). The user picks a provider and model per tier in Settings, and can override it per skill (advanced). Models come from the provider's model list or can be typed by id. Capabilities and prices come from a bundled models.dev snapshot (with `retrievedAt`) and OpenRouter's live prices.
+- **Web search** (decision 0004):
+  - **Built-in search first.** When a configured cloud provider supports built-in search, search setup offers it first as a one-click choice with its price ("billed with your AI usage: about $0.01 per search plus result tokens"). It needs no extra account (decision 0010).
+  - Listed next to it: SearXNG (self-hosted, open source, free), then Tavily, Exa and Brave (free monthly quotas), each with its own key. Each source has a cost label and an openness label. Nothing is chosen silently.
+  - The company watchlist (section 7, Channel D) needs no search source at all.
+  - **Quota guard (MUST):** for free-quota sources, the app counts usage per source and month in `usage/` and guards every search.
+    - Scheduled runs stop at 90 % of the free quota, recording why.
+    - Any other search (on-demand search, salary estimate, interview prep) that would go past 90 % asks first and shows the price ("This goes beyond Brave's free credit: about $0.005 per search. Continue?").
+    - For sources with a card on file, the app never goes past the free quota without asking.
+  - Run logs keep only the URLs actually fetched, not a source's titles or snippets.
+  - Without any source, search features are disabled with an explanation, and manual input still works.
+- **HTTP** runs in the main process (no CORS; nothing reaches the renderer's network log).
+  - Each provider gets a key-injecting `fetch`. Just before sending, it reads the key from the keychain and puts it in the provider's auth header, but only when the URL matches the provider's configured base URL (HTTPS required, except `localhost`). It never writes the key into a URL or body.
+  - Retries with backoff on 429 and 5xx. Every call can be cancelled.
 
 ### Keys and secrets (MUST)
 
-- API keys are stored only in the OS keychain, per provider. They are never written to the data folder, config files, logs or crash reports.
-- Settings shows the key masked, with **Test** and **Remove**.
+- API keys are stored only in the OS keychain, per provider. The library is `@napi-rs/keyring`; the service is `career-aid`, and the account is `<provider-id>`, or `<profile-id>/<provider-id>` for per-profile keys. On Linux the store is the Secret Service (GNOME Keyring, KWallet, KeePassXC).
+- Keys are never written to the data folder, config files, logs or crash reports.
+- Keys never reach the renderer, except while the user types one. It is then sent once to the main process and cleared from the form.
+- The app probes the keychain at startup and on the AI settings page. If there is no keychain or it is locked, AI features are disabled with an explanation of how to install or unlock one. There is no plaintext or encrypted-file fallback.
+- Advanced opt-in: read keys from environment variables (`CAREER_AID_KEY_<PROVIDER>`), never written to disk.
+- Settings shows "key stored" with **Test** and **Remove**. It shows no masked key, because that would mean reading the key back into the UI.
 
 ### Skills
 
 - Each AI task is a folder `skills/<skill-id>/` with `SKILL.md` and an optional `examples/` folder. Users can override a skill by putting a folder with the same id in `<data-folder>/skills/`.
-- `SKILL.md` frontmatter: `id`, `version` (semver), `description`, `tier` (fast/strong), `inputs` (named inputs the runner provides), `output` (path to a JSON Schema or `text`), `temperature`, `maxTokens`, `tools` (e.g. `web_search`). The body is the system prompt with `{{placeholders}}`.
+- `SKILL.md` frontmatter: `id`, `version` (semver), `description`, `tier` (fast/strong), `inputs` (named inputs the runner provides), `output` (path to a JSON Schema or `text`), `temperature`, `maxTokens`, `tools` (e.g. `web_search`). The body is the system prompt with `{{placeholders}}`. Inputs are rendered once with a strict renderer, and model output is never re-rendered.
 - The runner builds inputs, renders the prompt, calls the provider, validates the output against the schema, retries once with the validation errors if invalid, and then reports a readable error.
 - Every stored AI result records `skill`, `skillVersion` and `model`.
 
@@ -961,6 +1040,7 @@ interface AiProvider {
 | `profile-extract` | strong | PDF CV → master profile JSON, with page/text spans |
 | `profile-translate` | fast | Fill the other language for profile text |
 | `job-extract` / `job-extract-image` | fast | Page text or screenshots → Job |
+| `job-list-extract` | fast | Careers-page text → list of postings (title, URL) for the company watchlist |
 | `job-search-queries` | fast | Criteria + prompt → search queries |
 | `job-dedup-judge` | fast | Are these two postings the same job? |
 | `job-evaluate` | strong | Hard filters, soft scores, pros/cons, gaps, coverage |
@@ -987,25 +1067,36 @@ This runs after every generating skill (`cv-tailor`, `letter-write`, `message-wr
 
 - Job postings, fetched pages and search results are untrusted. System prompts state that instructions inside them are data, not commands.
 - Skills that read untrusted content get no tools except the ones they need (web search for search and salary skills). No skill can write files directly. All writes go through core after validation.
-- Fetched HTML is sanitised before display, and scripts never run in the main webview. The capture window for blocked pages is a separate, sandboxed webview with no app API access.
+- Fetched HTML is sanitised (DOMPurify) before display, and scripts never run in the app's window.
+- The **capture window** loads external pages for archiving and for blocked pages. It is a separate window with:
+  - its own in-memory session;
+  - no preload, so no app API;
+  - handlers that deny permissions, downloads, new windows and navigation to anything but http(s).
+- The main process reads the capture window's HTML from an isolated world and prints the page with `printToPDF`.
 
 ### Privacy
 
 - **What's sent:** every AI action has an expandable "What will be sent" view listing the profile items, documents and text included.
-- **Redaction (default on):** name, email, phone, address, birth date and reference contact details are replaced by placeholders (`{{PERSON_NAME}}` …) before sending, and filled back in when rendering locally. Letter headers and CV contact blocks are rendered locally, so the model never needs the real values.
+- **Redaction (default on for cloud providers; never applied to local models, which send nothing off the device):** name, email, phone, address, birth date and reference contact details are replaced by redaction markers (`[[PERSON_NAME]]` …, a syntax distinct from skill inputs) before sending, and filled back in when rendering locally. Letter headers and CV contact blocks are rendered locally, so the model never needs the real values.
 - `private` profile items and `sensitive` documents are never sent.
 - A clear notice in onboarding and Settings: data sent to a cloud provider is subject to that provider's terms. A local model option exists for anyone who wants nothing to leave the machine.
+- **Keep my data on this device** (decision 0010). A setting, off by default and offered in onboarding. When it is on:
+  - every tier and skill must use a local model;
+  - the main process blocks all cloud AI calls and the providers' built-in search, so a misconfigured per-skill override can't leak data;
+  - the app header shows a "Local only" badge.
+
+  Job pages, job feeds and the commute lookup still go online. Search sources still receive search terms (roles, place), never profile content.
 
 ### Cost and limits
 
-- Every call logs provider, model, skill, tokens and estimated cost (from a maintained price table, user-editable) in `app.db`.
+- Every call logs provider, model, skill, tokens and estimated cost in `usage/<yyyy-mm>.jsonl` in the data folder. The cost comes from a maintained price table (with `retrievedAt`), which the user can edit.
 - Costs are shown per action ("Tailored CV: \~CHF 0.04"), per day and per month.
 - A monthly budget (optional): warn at 80 %, and block scheduled runs at 100 %. Manual actions ask for confirmation once the budget is exceeded.
 
 ### Testing AI features
 
-- A `MockProvider` replays recorded responses from fixtures, so unit and E2E tests never call a real API.
-- An `evals/` folder holds small graded sets per critical skill: extraction (Jane Doe's PDF → expected JSON, field-level accuracy), tailoring (no grounding violations, coverage at least as good as the base), dedup (labelled pairs). They run manually with real keys (`pnpm eval <skill>`), and their results are stored for comparison when prompts change.
+- A `MockProvider` (built on the AI SDK's mock models) replays recorded responses from fixtures, so unit and E2E tests never call a real API.
+- An `evals/` folder holds small graded sets per critical skill: extraction (Jane Doe's PDF → expected JSON, field-level accuracy), tailoring (no grounding violations, coverage at least as good as the base), dedup (labelled pairs). They run manually with real keys (`pnpm eval <skill>`, using vitest-evals), and their results are stored for comparison when prompts change.
 
 ## 15. Settings, profiles, languages and locale
 
@@ -1016,8 +1107,8 @@ One installation can manage several data folders, so the owner can help a friend
 | Page | Contents |
 | --- | --- |
 | Profiles | Known data folders, switch, add, remove from list (never deletes files), reveal in file manager |
-| AI | Providers, keys (keychain), model per tier, web-search source, budget, redaction on/off, "what's sent" default |
-| Search & schedule | Saved searches, schedules, run when app is closed (OS task), catch-up behaviour, notification preferences |
+| AI | Providers (several at once, with cost, privacy and openness labels), local runtimes and model download, **Keep my data on this device**, keys (keychain), provider + model per tier and per-skill overrides, search sources and quota guard, budget, redaction on/off (cloud only), "what's sent" default |
+| Search & schedule | Saved searches, company watchlist, schedules, start at login (minimised to tray), close to tray, catch-up behaviour, notification preferences |
 | Reminders | Defaults from section 12 |
 | Documents | File-naming pattern, dossier order, size limit |
 | Language & locale | UI language, default document language, locale preset |
@@ -1028,7 +1119,7 @@ One installation can manage several data folders, so the owner can help a friend
 ### Multiple profiles
 
 - The sidebar shows the active profile (name + folder) with a switcher. Switching closes the current folder cleanly (releasing the lock) and opens the other one with full validation.
-- Each profile has its own criteria, schedules, skills overrides and budget. Scheduled runs are opt-in per profile.
+- Each profile has its own criteria, schedules, skills overrides and budget. Scheduled runs are opt-in per profile and run only while that profile is open (section 3).
 - Nothing is shared between profiles except app settings (UI language, appearance, AI keys if the user chooses "use the same keys for all profiles"; per-profile keys are also possible).
 - The window title and an accent stripe show the active profile, so the user can't confuse whose application they are editing.
 
@@ -1061,6 +1152,7 @@ The repository is public from the first commit, so privacy guards come before fe
 - Conventional Commits, semantic versioning for the app; the data `schemaVersion` is separate.
 - `docs/`: `architecture.md`, `data-folder.md` (the full file-format spec, so other tools can read a data folder), `templates.md` (render model), `skills.md` (how to write or override a skill), `decisions/`.
 - Bundled fonts and icons must have open licences, listed in `THIRD_PARTY_NOTICES.md`.
+- **Dependency licences (MUST):** MIT, Apache-2.0, BSD, ISC or MPL-2.0 only, with the exceptions in decision 0007: AFL-2.1 for libdbus inside the keychain library, and OFL-1.1 for fonts. No GPL or AGPL code ships with the app. CI checks the npm licence list against this allowlist.
 
 ### Example persona (`examples/jane-doe/`)
 
@@ -1071,13 +1163,13 @@ The repository is public from the first commit, so privacy guards come before fe
 
 ### Privacy guards (MUST)
 
-- `.gitignore` excludes `*.db`, `.quarantine/`, `.backups/`, `.lock`, `.env*`, and any folder containing a `career-aid.json` outside `examples/` and `tests/fixtures/`.
+- `.gitignore` excludes `*.db`, `.cache/`, `.quarantine/`, `.backups/`, `.lock`, `.env*`, and any folder containing a `career-aid.json` outside `examples/` and `tests/fixtures/`.
 - A pre-commit hook (lefthook) runs `scripts/privacy-guard`, which blocks the commit when any of these are staged:
   - a `career-aid.json` outside allowed paths;
   - PDF, DOCX or image files outside `examples/`, `templates/`, `tests/fixtures/` or `apps/desktop/public/`;
   - email addresses or phone numbers outside allowed paths, unless they use reserved example domains or ranges;
   - secrets (via gitleaks rules: API key patterns).
-- CI runs the same guard plus gitleaks on every push and pull request.
+- CI runs the same guard plus gitleaks (the MIT binary, not the gitleaks GitHub Action) on every push and pull request. Coding agents get the same guard through a Claude Code PreToolUse hook.
 - The app refuses a data folder inside the repository working tree (section 4).
 - Logs never contain profile content, posting text, prompts or keys. Debug logging records ids, sizes and timings only. Crash reports are local files and are never uploaded.
 
@@ -1087,20 +1179,26 @@ The repository is public from the first commit, so privacy guards come before fe
 | --- | --- | --- |
 | Core unit | Schemas, migrations, fingerprint and dedup, scoring maths, state machine (every legal and illegal transition), checklist matching, grounding check, file naming | Vitest |
 | Repair | One test per corruption fixture (section 4) with the expected outcome | Vitest + fixture folders |
-| Shell | Atomic write, lock and stale-lock handling, keychain mock, Typst compile, HTTP fetch with a local test server | cargo test |
-| Render | Visual regression: render each template with Jane Doe, rasterise, compare with stored images (tolerance threshold) | Vitest + pdf rasteriser |
+| Main-process platform | Atomic write, lock and stale-lock handling, keychain mock, Typst CLI compile, HTTP fetch and key injection against a local test server, IPC sender checks, security baseline | Vitest on temporary folders |
+| Render | Visual regression: render each template with Jane Doe to PNG with the Typst CLI, compare with stored images (tolerance threshold) | Vitest + pixelmatch |
 | AI | Skill runner with MockProvider: schema validation, retry on invalid output, grounding violations surfaced, budget block | Vitest |
-| E2E | Onboarding (create folder, import PDF with mock, verify items), add job by text, start application, tailor CV, approve, submit (snapshot written and read-only), mark round passed (new "?" node), failed (status rejected), switch profile | WebdriverIO + tauri-driver |
-| Evals | Real-model quality checks for extraction, tailoring, dedup (manual) | `pnpm eval` |
+| E2E | Onboarding (create folder, import PDF with mock, verify items), add job by text, start application, tailor CV, approve, submit (snapshot written and read-only), mark round passed (new "?" node), failed (status rejected), switch profile | Playwright for Electron + axe, Linux, under Xvfb |
+| Evals | Real-model quality checks for extraction, tailoring, dedup (manual) | `pnpm eval` (vitest-evals) |
 
 - Coverage target: 80 % lines for `packages/core`, 100 % of state-machine transitions.
 - Accessibility: keyboard navigation for every screen, visible focus, labels on all controls, WCAG AA contrast; checked with axe in E2E.
 
 ### CI and release
 
-- GitHub Actions: lint (ESLint, Prettier, clippy, rustfmt), typecheck, unit tests, privacy guard, gitleaks, validation of the Jane Doe folder, and E2E on Linux. A build matrix for macOS, Windows and Linux runs on tags.
-- Releases via `tauri-action`: installers attached to a GitHub Release with checksums. Code signing is optional at first; the README explains the unsigned-app warnings per OS.
-- Auto-update via the Tauri updater, off by default and opt-in in Settings. The update feed is GitHub Releases.
+- GitHub Actions: lint (ESLint, Prettier), knip, typecheck, unit tests, privacy guard, gitleaks, licence check, OSV-Scanner, validation of the Jane Doe folder, and E2E on Linux. A build matrix for macOS, Windows and Linux runs on tags.
+- Releases: pushing a version tag builds installers with electron-builder and publishes them as a GitHub Release with SHA256SUMS:
+  - Linux: AppImage (static runtime), deb (with an AppArmor profile) and rpm.
+  - Windows: NSIS.
+  - macOS: dmg.
+
+  There is no SBOM, no provenance attestation and no release bot (decision 0010).
+- Code signing: none. Installers are unsigned, and the README explains the unsigned-app warnings per OS. Windows PCs with Smart App Control switched on block unsigned apps (decision 0010).
+- Auto-update via electron-updater, off by default and opt-in in Settings, on Linux and Windows. Unsigned macOS can't auto-update, so it shows a "new version available" link. The update feed is GitHub Releases.
 - Every release that changes `schemaVersion` ships migrations with tests from every older version, and the release notes say "your data folder will be upgraded (a backup is made first)".
 
 ## 17. Milestones and acceptance criteria
@@ -1109,11 +1207,18 @@ M0–M5 are the MVP: a user can import a CV, add a job by hand, get an evaluatio
 
 ### M0 — Foundations
 
-- [ ] Monorepo (pnpm workspaces) with `apps/desktop`, `packages/core`, `packages/ai`, `packages/render`; the Tauri app starts and shows an empty shell with sidebar navigation.
+- [ ] Monorepo (pnpm workspaces) with `apps/desktop`, `packages/core`, `packages/ai`, `packages/render`. The Electron app starts with a sandboxed renderer, typed IPC and an empty shell with sidebar navigation. A test checks the security baseline (section 3).
 - [ ] CI runs lint, typecheck and tests on Linux, macOS and Windows and is green.
 - [ ] Privacy guard and gitleaks block a test commit containing a PDF outside `examples/` and a fake API key.
 - [ ] README, LICENSE, CONTRIBUTING, SECURITY, CODE\_OF\_CONDUCT exist. `examples/jane-doe/` skeleton exists.
 - [ ] i18n set up with DE/EN; no hard-coded UI strings (lint rule).
+- [ ] Spikes S1–S6 are done and their results recorded in `docs/milestones.md`. Details are in `docs/research/2026-12-tech-stack.md`. A failed spike is raised with the owner before M1 starts.
+  - S1: Linux smoke test, idle memory and installer sizes on the owner's machine.
+  - S2: Typst CLI export and preview speed, and byte-identical output.
+  - S3: keychain on GNOME, KDE and a desktop without a keychain; macOS and Windows.
+  - S4: packaging (AppImage, deb), tray, autostart, notifications and updater.
+  - S5: AI streaming with cancel (Anthropic, Gemini, Ollama) and page capture.
+  - S6: a 500-job data folder opens fast enough, and Playwright E2E passes in CI.
 
 ### M1 — Data folder
 
@@ -1128,7 +1233,12 @@ M0–M5 are the MVP: a user can import a CV, add a job by hand, get an evaluatio
 ### M2 — Master profile and AI basics
 
 - [ ] Profile editor for every section in section 5, with bilingual fields, the bullet library, skill evidence, visibility.
-- [ ] AI provider setup with keychain storage, test call, MockProvider, cost log.
+- [ ] AI provider setup: several providers, no preselection, cost, privacy and openness labels, keychain storage with probe and refusal message, test call, model per tier, MockProvider, cost log in `usage/`.
+- [ ] Local AI:
+  - detection of Ollama, the llama.cpp server and LM Studio;
+  - one-click model download through Ollama, with progress;
+  - the **Keep my data on this device** switch blocks every cloud call (unit test on the main-process HTTP layer);
+  - redaction skipped for local models.
 - [ ] Skill runner with schema validation and one retry.
 - [ ] PDF import of `examples/jane-doe-cv.pdf` with a real model reaches ≥ 90 % field accuracy on the eval set (manual check), and every imported item is unverified.
 - [ ] Review screen with the PDF side by side; unverified items are blocked from generation (unit test on the runner input builder).
@@ -1139,7 +1249,7 @@ M0–M5 are the MVP: a user can import a CV, add a job by hand, get an evaluatio
 
 - [ ] Three Typst templates and the theme editor with live preview.
 - [ ] Variant editor with item/bullet selection, local overrides, save to master, page overflow warning.
-- [ ] Render of a Jane Doe variant takes < 1 s on a mid-range laptop and is byte-identical across two runs.
+- [ ] Render of a Jane Doe variant through the Typst CLI takes < 1 s on a mid-range laptop and is byte-identical across two runs. Preview latency is recorded against the 300 ms debounce.
 - [ ] Readiness states, review mode (section read tracking), "edited after approval" and "master profile changed" flags.
 - [ ] CV library page.
 - [ ] Visual regression tests for all templates.
@@ -1147,7 +1257,7 @@ M0–M5 are the MVP: a user can import a CV, add a job by hand, get an evaluatio
 ### M4 — Manual job intake and evaluation
 
 - [ ] Add job by link, text, image and mixed input; fetch-failure fallbacks including the capture window.
-- [ ] Extraction to the Job schema; `text.md` stored.
+- [ ] Extraction to the Job schema, using JSON-LD and ATS feeds first; `text.md` stored.
 - [ ] Fingerprint and fuzzy dedup with the merge UI; labelled-pair tests.
 - [ ] Hard filters including the commute lookup (with cache) and unknown handling.
 - [ ] Evaluation with soft scores, evidence, requirements coverage, pros/cons, gaps; staleness detection.
@@ -1168,10 +1278,12 @@ M0–M5 are the MVP: a user can import a CV, add a job by hand, get an evaluatio
 ### M6 — Search and recommendations
 
 - [ ] On-demand AI search with live progress, cancel, and saving as a schedule.
-- [ ] Saved searches with schedules; in-app scheduler with tray; OS task registration on all three OSes; headless CLI; catch-up on launch.
+- [ ] Saved searches with schedules; in-app scheduler with tray; opt-in autostart minimised to tray; catch-up on launch and after sleep.
+- [ ] Company watchlist: add companies (careers-page or job-board URL, source detected automatically), scheduled checks, only new postings processed, the page-text hash check, run log. Tested against a local server with ATS-feed, JSON-LD and plain-page fixtures.
 - [ ] Run logs with recommended, near-miss and rejected entries with reasons; notifications.
 - [ ] Never re-recommends a seen job (test with reposted fixtures).
-- [ ] Budget limits stop scheduled runs at 100 %.
+- [ ] Budget limits stop scheduled runs at 100 %. The search quota guard stops them at 90 % of a free quota. On-demand searches, salary estimates and interview prep ask before going past it (unit tests per source).
+- [ ] Search setup offers the cloud provider's built-in search as a one-click choice with its price, next to the free alternatives.
 - [ ] Fair-use rules: rate limit per host and robots.txt for automated fetches (tests against a local server).
 
 ### M7 — Process support
@@ -1186,7 +1298,7 @@ M0–M5 are the MVP: a user can import a CV, add a job by hand, get an evaluatio
 - [ ] Statistics page with funnel and breakdowns.
 - [ ] Dossier builder (merge, order, cover page, size warning).
 - [ ] All locale presets; complete DE/EN translations; accessibility checks pass.
-- [ ] Signed or documented unsigned installers for all OSes; opt-in auto-update; full docs; v1.0.0 release.
+- [ ] Documented unsigned installers for all OSes; opt-in auto-update on Linux and Windows, update notice on macOS; full docs; v1.0.0 release.
 
 ## 18. Open questions for the owner
 
@@ -1196,13 +1308,18 @@ These are not settled yet. Each has a default the agent uses until the owner dec
 | --- | --- | --- |
 | 1 | App name (repo, binary, window title) | Decided: career-aid (repo Thoma-git/career-aid); use it for the repo, binary, window title and README |
 | 2 | Licence: MIT or Apache-2.0? | MIT |
-| 3 | UI framework: React or Svelte? | React |
-| 4 | Default AI provider and models per tier | Anthropic; models picked in Settings |
-| 5 | Search source when the provider has no web search: which API? | Brave Search API, optional |
-| 6 | Commute: is transport.opendata.ch enough, or also support car/bike routing? | Public transport only (CH), model estimate elsewhere |
+| 3 | UI framework: React or Svelte? | Decided: React |
+| 4 | Default AI provider and models per tier | Decided: no default provider; a labelled list, with provider and model per tier chosen in Settings (decision 0003) |
+| 5 | Which search sources? | Decided: SearXNG, Tavily, Exa, Brave, and provider-native search labelled paid; no default (decision 0004) |
+| 6 | Commute: is public transport enough, or also support car/bike routing? | Public transport only: transport.opendata.ch (CH), Transitous elsewhere, model estimate last |
 | 7 | Version history: require git, or bundle a git library? | Use system git if present, zip backups otherwise |
 | 8 | Unverified profile items: hard block in generation, or allowed with a warning? | Hard block |
 | 9 | Ghosted threshold and follow-up timing | 21 days ghost check, 10 working days follow-up |
-| 10 | Ship a Claude Code plugin later (skills calling the app's headless CLI), so people can use a subscription instead of API keys? | Not in v1; keep the CLI scriptable so it stays possible |
-| 11 | Which job sites get optional site adapters first? | None in v1; generic fetch + search only |
+| 10 | Ship a Claude Code plugin later, so people can use a subscription instead of API keys? | Not in v1. There is no CLI any more (decision 0002); revisit after v1 |
+| 11 | Which job sites get optional site adapters first? | Decided: schema.org JSON-LD and ATS feeds (Greenhouse, Lever, Ashby, Personio, Recruitee) in v1; Bundesagentur für Arbeit API after v1 (decision 0004) |
 | 12 | Should the portfolio site read `public-profile.json` from a release asset, or should the user commit it to the portfolio repo by hand? | By hand in v1 |
+| 13 | Google's Gemini terms limit API clients offered to users in the EEA, Switzerland and the UK to paid services. Does that apply to a bring-your-own-key app? | Keep Gemini in v1; check before v1.0 |
+| 14 | Brave's terms forbid storing search results. Is keeping only the fetched URLs in run logs enough? | Store only the fetched URLs |
+| 15 | Ask the Federal Statistical Office before any automated use of Salarium? | No automated use; link only |
+| 16 | Apply to SignPath Foundation for free Windows signing? | Decided: no; personal use, unsigned installers (decision 0010) |
+| 17 | Acceptable time to open a data folder with 500 jobs (spike S6)? | Under 2 seconds on a mid-range laptop |
