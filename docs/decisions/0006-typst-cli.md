@@ -1,6 +1,6 @@
 # 0006 — Render with the bundled Typst CLI
 
-Status: accepted · 2026-12-04 · Research: [2026-12-tech-stack.md](../research/2026-12-tech-stack.md)
+Status: accepted · 2026-12-04 · Research: [2026-12-tech-stack.md](../research/2026-12-tech-stack.md) · Amended by: [0011](0011-local-models-search-path-quotas.md)
 
 ## Context
 
@@ -21,9 +21,10 @@ The spec embedded Typst through the `typst` Rust crate. With Electron (0001) the
 - **Templates.** Classic, sidebar, compact and the letter are written from scratch. Typst Universe packages under MIT or Unlicense serve as references only.
 - **Dossier.** It is built in Typst too: a cover page, an outline, and each document placed with `image(..., page: n)`. It is exported without PDF/A, because PDF/A doesn't allow embedded PDF pages.
 - **Previews.** They use Typst's SVG or PNG output. Imported PDFs are shown with pdf.js.
+- **PDF page images.** CV import on a local model that reads images sends page images (decision 0011). The Typst CLI makes them: a one-line document places the page with `image(..., page: n)` and exports it as PNG. No other rasteriser is added.
 
 ## Consequences
 
-- Each compile starts from scratch. Spike S2 measures export time (under 1 s is required) and preview latency against the 300 ms debounce.
+- Each compile starts from scratch. Spike S2 measures export time (under 1 s is required) and preview latency against the 300 ms debounce. It also checks that PDF page images are sharp enough for a model to read.
 - If the preview is too slow, the fallbacks are a long-running `typst watch`, or the in-process compiler for the preview only.
 - Visual regression tests compare Typst PNG output with pixelmatch.

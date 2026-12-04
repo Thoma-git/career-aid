@@ -1,6 +1,6 @@
 # 0001 — Electron as the desktop shell
 
-Status: accepted · 2026-12-04 · Research: [2026-12-tech-stack.md](../research/2026-12-tech-stack.md)
+Status: accepted · 2026-12-04 · Research: [2026-12-tech-stack.md](../research/2026-12-tech-stack.md) · Amended by: [0011](0011-local-models-search-path-quotas.md)
 
 ## Context
 
@@ -24,7 +24,7 @@ Build career-aid on Electron, pinned to a supported major (45 at the time of wri
 **Process model**
 
 - The **main process** runs `packages/core`, `packages/ai` and `packages/render` and implements `Platform` as `NodePlatform`: files, keychain, HTTP, Typst CLI, scheduler, tray, notifications, autostart and the capture window.
-- One **`utilityProcess`** takes CPU-heavy work: PDF text extraction and full revalidation of a large folder.
+- One **`utilityProcess`** takes CPU-heavy work: PDF text extraction and revalidation from the Repair Center. Validation on open runs in the main process unless spike S6 shows it is too slow (decision 0005).
 - The **renderer** is a sandboxed React app. It reaches core only through typed IPC (electron-trpc with Zod-validated inputs).
 - Build with electron-vite; package with electron-builder.
 
@@ -44,6 +44,6 @@ Build career-aid on Electron, pinned to a supported major (45 at the time of wri
 - One language and one rendering engine. E2E tests run on the same Chromium that users get.
 - Installers are larger: an estimated 130–180 MB against 20–40 MB for Tauri (not yet measured).
 - The app must move to a new Electron major at least every six months. Breaking changes land about once per major.
-- On unsigned macOS, OS notifications, login items and auto-update degrade. The app falls back to in-app reminders, a LaunchAgent and an update link.
+- On unsigned macOS, OS notifications and login items degrade. The app falls back to in-app reminders, and the README explains how to add the login item by hand. No OS gets auto-update; all three get an opt-in update notice (decision 0011).
 - Spike S1 (M0) checks rendering, memory and installer size on the owner's Linux machine. The research report lists the conditions that would reopen this decision, such as a hard size limit or Electron memory use far above a Tauri skeleton.
 - Every native call stays behind `Platform`, so a later move (for example to Tauri 3 with Chromium) doesn't touch domain logic.
