@@ -8,7 +8,7 @@ Chosen by the owner on 2026-12-08 (roadmap P.0) from a direction board that show
 | **B** | **Calm workspace** | **Chosen** |
 | C | Warm editorial | Not chosen |
 
-The board is a private canvas only the owner can open. This file and the copy in [`direction-board/`](direction-board/) record everything the later design steps need, so nothing depends on that link. The values below are **measured from the board**; D.4 turns them into tokens (light and dark) and may adjust them, with the corrections listed under [Contrast](#contrast) applied.
+The board is a private canvas only the owner can open. This file and the copy in [`direction-board/`](direction-board/) record everything the later design steps need, so nothing depends on that link. The values below are **measured from the board**; D.4 turned them into tokens (light and dark) with the corrections listed under [Contrast](#contrast) applied: [`tokens.json`](tokens.json) and the [design sheet](design-sheet.html) are now the reference, and win wherever they differ from this page (decision 0014).
 
 ![Direction B, Home screen, light theme](direction-board/calm-workspace-home.png)
 
@@ -130,10 +130,8 @@ Measured with the WCAG 2 formula on the board's colours (light theme).
 - Unknown / placeholder graphics → `#8A8A93` (3.42 on surface).
 - Ranges and percentages use non-breaking spaces: the board breaks "Data Analyst 40–60 %" after the dash (see the screenshot), which principle 7 rules out.
 
-## Not decided yet
+## Settled in D.4
 
-- **Dark theme:** the board is light only. D.4 derives dark tokens in the same spirit (dark zinc surfaces, the accent lightened to pass 4.5:1) and proves their contrast.
-- **Focus ring:** not on the board; principle 6 asks for a 2 px accent ring with an offset. D.4 fixes the exact token.
-- **Error red, motion, dialog shadow, the full RoundsChain set:** D.4.
+The dark theme, focus ring, error red, motion, dialog shadow, the full RoundsChain set and the workspace stripe palette are in [`tokens.json`](tokens.json) and shown in the [design sheet](design-sheet.html) (decision [0014](../decisions/0014-design-tokens.md)).
 
 See also [`principles.md`](principles.md).
