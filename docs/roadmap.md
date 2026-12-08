@@ -4,7 +4,7 @@ Started 2026-12-08 · Owner: Thoma-git · Decisions: [0012](decisions/0012-roadm
 
 This is the single place that tracks progress from an empty repository to a polished v1.0. The spec says **what** to build; this file says **in which order, in which steps, and how each step is checked**. Evidence (spike results, demo notes) goes to [`milestones.md`](milestones.md); decisions go to [`decisions/`](decisions/).
 
-> **▶ Current step:** D.6 — Low-fi wireframes
+> **▶ Current step:** D.7 — High-fi mock-ups
 
 ---
 
@@ -136,7 +136,7 @@ All output lives in `docs/design/` (HTML and Markdown readable by coding agents,
 - [x] **D.3** · M · `information-architecture.md`: sidebar map (Home, Inbox, Tracker, Profile (master profile, criteria, writing style), CVs, Letters, Documents, Statistics, Settings + profile switcher), routes, the ~25-screen inventory (each: purpose, spec section, main actions, empty state), global elements (command palette, Repair Center entry, Local-only badge, profile accent stripe). The switcher changes data folders ("profiles" in spec §15), so pick labels that keep it apart from the master profile. The job list is the Inbox (spec §7), which also holds the "Find me …" search bar. — 2026-12-08, PR #8
 - [x] **D.4** · L · `design-sheet.html`: tokens for light **and dark** (surfaces, text, borders, accent, focus ring), per-profile accent stripe palette, type scale, spacing, radii, elevation, motion; semantic colours for fit labels, readiness, application status, the six RoundsChain node states, dismiss/warning/error; a contrast table proving WCAG AA for every text/background pair. Exported as `tokens.json` for M0.8. — 2026-12-08, PR #9
 - [x] **D.5** · M · `components.md`: inventory mapped to shadcn/ui on Base UI (`render` prop, never `asChild`), plus the custom ones — `RoundsChain` (full + mini), `FitBadge`, `ReadinessBadge`, `SalaryBar`, `DiffReview`, `PdfPreview`, `CoverageTable`, `WhatWillBeSent`, `CostLabel`/`PrivacyLabel`/`OpennessLabel`, `EmptyState`. — 2026-12-08, PR #10
-- [ ] **D.6** · L · Low-fi greyscale HTML wireframes (`wireframes/`) for: Welcome/first run · Onboarding AI setup · CV import review (split view) · Profile editor · Criteria wizard · Inbox · Job detail + evaluation · Application workspace · Tailoring diff review · Letter editor · Variant editor · CV library · Tracker board + table · Repair Center · Settings → AI · Documents + dossier builder.
+- [x] **D.6** · L · Low-fi greyscale HTML wireframes (`wireframes/`) for: Welcome/first run · Onboarding AI setup · CV import review (split view) · Profile editor · Criteria wizard · Inbox · Job detail + evaluation · Application workspace · Tailoring diff review · Letter editor · Variant editor · CV library · Tracker board + table · Repair Center · Settings → AI · Documents + dossier builder. — 2026-12-09, PR #11
 - [ ] **D.7** · L · High-fi mock-ups in light and dark: Home, Variant editor, Tracker. These set the visual language; every other screen follows the components.
 - [ ] **D.8** · M · CV and letter template sketches (`template-sketches.md`, plus Typst sources and their PDFs/PNGs): classic, sidebar, compact, letter (Swiss format, spec §11), with Jane Doe content. S2, M2.13 and M3.3 compile these sources.
 - [ ] **D.9** · S · App icon: a simple monogram SVG plus the PNG/ICO/ICNS sizes electron-builder needs, in `docs/design/icon/` (M0.11 copies them to `apps/desktop/build/`).
