@@ -1,8 +1,49 @@
-# Local research notes (kept out of git; see docs/research/ for the committed report)
-research_notes/
+# --- Privacy (spec §16, MUST) ---------------------------------------------
+# Data-folder manifests belong only to the example persona and test fixtures.
+# .gitignore cannot match "a folder that contains career-aid.json", so the
+# privacy guard (scripts/privacy-guard, M0.3) blocks any other staged one.
+career-aid.json
+!examples/**/career-aid.json
+!tests/fixtures/**/career-aid.json
+*.db
+*.db-journal
+*.db-wal
+.quarantine/
+.backups/
+.lock
+.env*
+!.env.example
 
+# --- Dependencies and build output ----------------------------------------
+node_modules/
+.pnpm-store/
+dist/
+apps/*/out/
+apps/*/release/
+apps/desktop/resources/typst*
+*.tsbuildinfo
+.vite/
+.eslintcache
+
+# --- Tests ----------------------------------------------------------------
+coverage/
+test-results/
+playwright-report/
+blob-report/
+
+# --- Logs and OS/editor files ---------------------------------------------
+*.log
+npm-debug.log*
+pnpm-debug.log*
+.DS_Store
+Thumbs.db
+.idea/
+*.swp
+
+# --- Local tools ----------------------------------------------------------
+# Local research notes (the committed report is in docs/research/)
+research_notes/
 # Personal Claude Code settings (project settings.json is committed)
 .claude/settings.local.json
-
 # Playwright MCP plugin snapshots and logs
 .playwright-mcp/
