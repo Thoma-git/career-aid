@@ -3,3 +3,6 @@ research_notes/
 
 # Personal Claude Code settings (project settings.json is committed)
 .claude/settings.local.json
+
+# Playwright MCP plugin snapshots and logs
+.playwright-mcp/
