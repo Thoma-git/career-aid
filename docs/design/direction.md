@@ -134,4 +134,8 @@ Measured with the WCAG 2 formula on the board's colours (light theme).
 
 The dark theme, focus ring, error red, motion, dialog shadow, the full RoundsChain set and the workspace stripe palette are in [`tokens.json`](tokens.json) and shown in the [design sheet](design-sheet.html) (decision [0014](../decisions/0014-design-tokens.md)).
 
+## Settled in D.7
+
+The high-fi mock-ups in [`mockups/`](mockups/index.html) (Home, Variant editor, Tracker board, light and dark) apply the tokens to real screens and fix the visual language: colour by meaning only, one filled button per screen, one look for AI drafts, surfaces stepped by lightness, the focus ring on cards as well as controls. Their `index.html` lists the rules; the screenshots are in [`mockups/screens/`](mockups/screens/).
+
 See also [`principles.md`](principles.md).

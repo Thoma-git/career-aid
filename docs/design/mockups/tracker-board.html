@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>career-aid mock-up · Tracker board</title>
+<link rel="stylesheet" href="mockup.css">
+<link rel="stylesheet" href="tokens.css">
+<script src="shell.js"></script>
+<script src="icons.js"></script>
+<style>
+  .window { position: relative; }
+  .toolbar { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
+  .filter {
+    display: flex; align-items: center; gap: 8px; width: 300px; margin-left: auto;
+    background: var(--ui-card); border: 1px solid var(--ui-input); border-radius: var(--radius-lg);
+    padding: 6px 10px; color: var(--ui-muted-foreground);
+  }
+  .board { display: grid; grid-template-columns: repeat(5, minmax(176px, 1fr)); gap: var(--space-3); align-items: start; overflow-x: auto; padding: 2px 2px 4px; }
+  .col { min-width: 0; background: color-mix(in srgb, var(--ui-muted) 55%, var(--ui-border)); border-radius: var(--radius-xl); padding: var(--space-2); display: grid; gap: var(--space-2); min-height: 360px; align-content: start; }
+  .col h2 { display: flex; align-items: center; gap: 8px; padding: 6px 8px 4px; font-size: 13px; font-weight: 600; }
+  .col h2 .n { color: var(--ui-muted-foreground); font-weight: 500; font-variant-numeric: tabular-nums; }
+  .tcard {
+    background: var(--ui-card); border: 1px solid var(--ui-border); border-radius: var(--radius-lg);
+    padding: 10px 12px; display: grid; gap: 6px; cursor: grab;
+  }
+  .tcard:hover { border-color: var(--extra-connector); }
+  .tcard .t { font-weight: 500; line-height: 1.3; }
+  .tcard .s { color: var(--ui-muted-foreground); font-size: 13px; line-height: 1.3; }
+  .tcard .meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: var(--type-caption-size); }
+  .tcard .next { display: flex; align-items: center; gap: 6px; font-size: var(--type-caption-size); color: var(--extra-foreground-secondary); border-top: 1px solid var(--extra-divider); padding-top: 6px; }
+  .tcard .next .i { color: var(--ui-muted-foreground); }
+  .tcard .next.warn, .tcard .next.warn .i { color: var(--checklist-missing-fg); }
+  .deadline { display: inline-flex; align-items: center; gap: 4px; color: var(--feedback-deadline); font-weight: 600; }
+  .when-ev { display: inline-flex; align-items: center; gap: 4px; color: var(--ui-primary); font-weight: 600; }
+  .col-empty { padding: 8px; color: var(--ui-muted-foreground); font-size: 13px; }
+  .lifted { transform: rotate(-1.5deg); box-shadow: var(--shadow-overlay); }
+  .drop-hint { border: 1.5px dashed var(--ui-primary); border-radius: var(--radius-lg); padding: 10px; font-size: var(--type-caption-size); color: var(--tone-info-fg); background: color-mix(in srgb, var(--tone-info-bg) 50%, transparent); }
+  .closed { display: flex; align-items: center; gap: 12px; padding: 10px 16px; }
+  .closed .grow { flex: 1; }
+</style>
+</head>
+<body data-screen="#10 Tracker board · /tracker" data-active="tracker">
+<div class="mk-stage">
+  <div class="window">
+    <div class="ws-top" aria-hidden="true"></div>
+    <div class="app">
+      <nav data-sidebar></nav>
+      <main class="main">
+        <header class="page-head">
+          <h1 class="page-title" data-de="Bewerbungen">Tracker</h1>
+          <span class="grow"></span>
+          <span class="search" role="button" tabindex="0" aria-label="Search or run a command, Ctrl K">
+            <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+            <span class="hide-narrow" data-de="Suchen oder Befehl ausführen">Search or run a command</span>
+            <span class="kbd">Ctrl K</span>
+          </span>
+        </header>
+
+        <div class="toolbar">
+          <nav class="seg" aria-label="Tracker views">
+            <a href="#" aria-current="page"><svg class="i sm" aria-hidden="true"><use href="#i-square-kanban"/></svg><span data-de="Board">Board</span></a>
+            <a href="#"><svg class="i sm" aria-hidden="true"><use href="#i-table"/></svg><span data-de="Tabelle">Table</span></a>
+            <a href="#"><svg class="i sm" aria-hidden="true"><use href="#i-user-round"/></svg><span data-de="Kontakte">Contacts</span></a>
+          </nav>
+          <label class="filter"><svg class="i" aria-hidden="true"><use href="#i-list-filter"/></svg><span data-de="Stellen, Notizen, Kontakte filtern …">Filter jobs, notes, contacts…</span></label>
+        </div>
+
+        <div class="board">
+          <section class="col" aria-labelledby="c-int">
+            <h2 id="c-int"><span data-de="Interessiert">Interested</span><span class="n">1</span></h2>
+            <article class="tcard">
+              <span class="t">Data Engineer Werkstudent</span>
+              <span class="s">Brünigmed Health · Bern</span>
+              <span class="meta"><span class="badge fit-partial"><span data-de="Teilweise">Partial</span> · 55</span><span class="muted" data-de="Frist 8. Jan.">Deadline 8 Jan</span></span>
+              <span class="next"><svg class="i sm" aria-hidden="true"><use href="#i-arrow-right"/></svg><span data-de="Entscheiden: bewerben?">Decide whether to apply</span></span>
+            </article>
+          </section>
+
+          <section class="col" aria-labelledby="c-prep">
+            <h2 id="c-prep"><span data-de="In Vorbereitung">Preparing</span><span class="n">2</span></h2>
+            <article class="tcard is-focus" aria-label="Werkstudent:in Data Analytics, Statistikamt Zentralschweiz. Strong fit 82. Deadline in 5 days. Next: upload transcript, blocking.">
+              <span class="t">Werkstudent:in Data Analytics</span>
+              <span class="s">Statistikamt Zentralschweiz · Zug</span>
+              <span class="meta"><span class="badge fit-strong"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span data-de="Stark">Strong</span> · 82</span><span class="deadline nb"><svg class="i sm" aria-hidden="true"><use href="#i-calendar-clock"/></svg><span data-de="in 5 Tagen">in 5 days</span></span></span>
+              <span class="next warn"><svg class="i sm" aria-hidden="true"><use href="#i-file-up"/></svg><span data-de="Blockiert: Notenauszug hochladen">Blocking: upload transcript</span></span>
+            </article>
+            <article class="tcard">
+              <span class="t">Working Student Software Engineering</span>
+              <span class="s">Alpenlinie Verkehrsbetriebe · Luzern</span>
+              <span class="meta"><span class="badge fit-good"><span data-de="Gut">Good</span> · 71</span><span class="muted" data-de="keine Frist">no deadline</span></span>
+              <span class="next"><svg class="i sm" aria-hidden="true"><use href="#i-pen-line"/></svg><span data-de="Begleitschreiben schreiben">Write cover letter</span></span>
+            </article>
+          </section>
+
+          <section class="col" aria-labelledby="c-sub">
+            <h2 id="c-sub"><span data-de="Eingereicht">Submitted</span><span class="n">2</span></h2>
+            <article class="tcard">
+              <span class="t">Junior Data Engineer</span>
+              <span class="s">Limmatgrund Gesundheitsdaten AG · Zürich</span>
+              <span class="meta"><span class="chain" role="img" aria-label="Rounds: submitted passed, next step unknown"><i class="passed"></i><i class="unknown"></i></span><span class="secondary tnum" data-de="wartet 6 Tage">waiting 6 days</span></span>
+            </article>
+            <article class="tcard">
+              <span class="t">Software Developer 40&nbsp;%</span>
+              <span class="s">Seetal Logistik · Luzern</span>
+              <span class="meta"><span class="chain" role="img" aria-label="Rounds: submitted passed, next step unknown"><i class="passed"></i><i class="unknown"></i></span><span class="secondary tnum" data-de="wartet 19 Tage">waiting 19 days</span></span>
+              <span class="next"><svg class="i sm" aria-hidden="true"><use href="#i-hourglass"/></svg><span data-de="Nachfassen oder «ohne Antwort»">Follow up or mark ghosted</span></span>
+            </article>
+          </section>
+
+          <section class="col" aria-labelledby="c-proc">
+            <h2 id="c-proc"><span data-de="Im Prozess">In process</span><span class="n">1</span></h2>
+            <article class="tcard">
+              <span class="t">Data Analyst Praktikum</span>
+              <span class="s">Rigi Versicherungen · Luzern</span>
+              <span class="meta"><span class="chain" role="img" aria-label="Rounds: submitted passed, phone screen passed, interview current on 15 December, case study planned"><i class="passed"></i><i class="passed"></i><i class="current"></i><i class="planned"></i></span><span class="badge fit-good"><span data-de="Gut">Good</span> · 74</span></span>
+              <span class="next"><svg class="i sm" aria-hidden="true"><use href="#i-calendar"/></svg><span><span data-de="Interview">Interview</span> · <b class="when-ev nb" data-de="Di 15.12., 10:00">Tue 15 Dec, 10:00</b></span></span>
+            </article>
+          </section>
+
+          <section class="col" aria-labelledby="c-off">
+            <h2 id="c-off"><span data-de="Angebot">Offer</span><span class="n">0</span></h2>
+            <p class="col-empty" data-de="Angebote erscheinen hier, sobald eine Firma eines macht.">Offers appear here once a company makes one.</p>
+          </section>
+        </div>
+
+        <div class="card closed">
+          <svg class="i muted" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+          <b data-de="Abgeschlossen">Closed</b>
+          <span class="muted"><span data-de="5 · 3 abgelehnt · 1 ohne Antwort · 1 zurückgezogen">5 · 3 rejected · 1 ghosted · 1 withdrawn</span></span>
+          <span class="grow"></span>
+          <button type="button" class="btn sm ghost" data-de="Zeigen">Show</button>
+        </div>
+      </main>
+    </div>
+
+    <div class="toast" role="status">
+      <svg class="i" aria-hidden="true"><use href="#i-ban"/></svg>
+      <span>
+        <b data-de="Nicht verschoben">Not moved</b>
+        <span class="secondary" data-de="«Junior Data Engineer» ist eingereicht und kann nicht zurück zu «In Vorbereitung». Du kannst die Bewerbung zurückziehen.">“Junior Data Engineer” is submitted, so it can’t go back to Preparing. You can withdraw it instead.</span>
+      </span>
+      <button type="button" class="btn sm ghost icon" aria-label="Close"><svg class="i sm" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+  </div>
+</div>
+
+<section class="mk-notes">
+  <h2>Tracker board · IA #10 · spec §12, §9</h2>
+  <dl>
+    <dt>State shown</dt><dd>Six live applications from Jane's search, one closed group, keyboard focus on the Statistikamt card, and the toast after an illegal drag.</dd>
+    <dt>Primary action</dt><dd>None in the header: applications start from a job in the Inbox. The screen's main act is opening a card (Enter or click).</dd>
+    <dt>Components</dt><dd><code>TrackerBoard</code> (dnd-kit), tracker card (<code>card</code>), <code>FitBadge</code> sm, <code>DeadlineCountdown</code>, <code>RoundsChain</code> mini, route <code>tabs</code> as a segmented control, <code>toast</code></dd>
+    <dt>Focus shown</dt><dd>The whole card is the focus target (Space lifts it, ←/→ change column, Space drops; Enter opens).</dd>
+    <dt>Not shown</dt><dd>Offers in the view switch: hidden until an offer exists (IA §7). Dragging into Submitted opens "Mark as submitted" instead of moving.</dd>
+  </dl>
+  <h3>Visual language set here</h3>
+  <ul>
+    <li><b>Columns are tinted lanes, cards are white.</b> The status is the column title, so cards carry no status badge (components.md, <code>StatusBadge</code>).</li>
+    <li><b>Each card answers "what next?"</b> in its bottom line: a blocking checklist item in amber, a scheduled interview with its time in indigo, everything else grey.</li>
+    <li>From Submitted on, the mini RoundsChain replaces the deadline: before submitting the deadline matters, after it the process does.</li>
+    <li>Fit stays visible in every column except Submitted, where waiting time is what Jane checks.</li>
+    <li>An illegal move snaps back and the toast says why and what to do instead, without a red error colour: nothing is broken.</li>
+  </ul>
+  <h3>Principles traded off</h3>
+  <p><b>Two languages (7):</b> five columns at 1280 px leave about 180 px per card; "Werkstudent:in Data Analytics" and "Blockiert: Notenauszug hochladen" wrap to two lines. Below 900 px the board scrolls sideways instead of squeezing columns. <b>Calm (3):</b> the Offer column stays visible while empty so the board's shape doesn't change when the first offer arrives.</p>
+</section>
+</body>
+</html>

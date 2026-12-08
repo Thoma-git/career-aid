@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>career-aid mock-up · Home</title>
+<link rel="stylesheet" href="mockup.css">
+<link rel="stylesheet" href="tokens.css">
+<script src="shell.js"></script>
+<script src="icons.js"></script>
+<style>
+  .home-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); align-items: start; }
+  .window.narrow .home-grid { grid-template-columns: 1fr; }
+  .ghost-q { font-weight: 500; }
+  .wait-days { width: 84px; text-align: right; flex: none; color: var(--extra-foreground-secondary); }
+  .attn-ic { color: var(--ui-muted-foreground); flex: none; }
+  .local-note { display: flex; align-items: center; gap: 6px; color: var(--ui-muted-foreground); font-size: var(--type-caption-size); }
+</style>
+</head>
+<body data-screen="#4 Home · /" data-active="home">
+<div class="mk-stage">
+  <div class="window">
+    <div class="ws-top" aria-hidden="true"></div>
+    <div class="app">
+      <nav data-sidebar></nav>
+      <main class="main">
+        <header class="page-head">
+          <div>
+            <h1 class="page-title"><span data-de="Guten Morgen, Jane">Good morning, Jane</span></h1>
+            <p class="subtitle"><span data-de="Mittwoch, 9. Dezember 2026">Wednesday, 9 December 2026</span> · <span data-de="3 Dinge heute">3 things today</span></p>
+          </div>
+          <span class="grow"></span>
+          <span class="search" role="button" tabindex="0" aria-label="Search or run a command, Ctrl K">
+            <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+            <span class="hide-narrow" data-de="Suchen oder Befehl ausführen">Search or run a command</span>
+            <span class="kbd">Ctrl K</span>
+          </span>
+          <button type="button" class="btn primary"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg><span data-de="Stelle hinzufügen">Add a job</span></button>
+        </header>
+
+        <div class="home-grid">
+          <!-- Today -->
+          <section class="card" aria-labelledby="h-today">
+            <div class="card-head"><h2 class="card-title" id="h-today" data-de="Heute">Today</h2><span class="meta" data-de="3 fällig">3 due</span></div>
+            <ul class="rows">
+              <li>
+                <span class="when deadline nb" data-de="5 Tage">5 days</span>
+                <a class="row-link" href="#">
+                  <span class="main-col">
+                    <span class="t" data-de="Bewerbungsfrist">Application deadline</span>
+                    <span class="s" style="display:block">Statistikamt Zentralschweiz · Werkstudent:in Data Analytics</span>
+                    <span class="caption" style="display:flex; gap:6px; align-items:center; margin-top:4px">
+                      <span class="badge checklist-missing"><svg class="i" aria-hidden="true"><use href="#i-circle-alert"/></svg><span data-de="Blockiert: Notenauszug fehlt">Blocking: transcript missing</span></span>
+                    </span>
+                  </span>
+                  <svg class="i attn-ic" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+                </a>
+              </li>
+              <li>
+                <span class="when accent" data-de="Heute">Today</span>
+                <a class="row-link" href="#">
+                  <span class="main-col">
+                    <span class="t" data-de="Interview am Di 15.12., 10:00 vorbereiten">Prepare for the interview on Tue 15 Dec, 10:00</span>
+                    <span class="s" style="display:block">Rigi Versicherungen · Data Analyst Praktikum · <span data-de="Vorbereitung bereit">prep pack ready</span></span>
+                  </span>
+                  <svg class="i attn-ic" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+                </a>
+              </li>
+              <li style="align-items:flex-start">
+                <span class="when muted" data-de="Heute">Today</span>
+                <span class="main-col">
+                  <span class="ghost-q t" data-de="Wartest du noch auf Seetal Logistik?">Still waiting for Seetal Logistik?</span>
+                  <span class="s" style="display:block"><span class="nb">Software Developer 40&nbsp;%</span> · <span data-de="vor 19 Tagen eingereicht, keine Antwort">submitted 19 days ago, no reply</span></span>
+                  <span class="actions">
+                    <button type="button" class="btn sm" data-de="Warte noch">Still waiting</button>
+                    <button type="button" class="btn sm ghost" data-de="Als «ohne Antwort» markieren">Mark ghosted</button>
+                  </span>
+                </span>
+              </li>
+            </ul>
+          </section>
+
+          <!-- New -->
+          <section class="card" aria-labelledby="h-new">
+            <div class="card-head"><h2 class="card-title" id="h-new" data-de="Neu">New</h2><span class="meta" data-de="3 seit gestern">3 since yesterday</span><a class="more" href="#" data-de="Eingang öffnen">Open Inbox</a></div>
+            <ul class="rows">
+              <li>
+                <a class="row-link is-focus" href="#">
+                  <span class="main-col"><span class="t">Data Engineering Werkstudent:in</span><span class="s" style="display:block">Alpenlinie Verkehrsbetriebe · Luzern · <span class="nb">40–60&nbsp;%</span></span></span>
+                  <span class="badge fit-strong" title="Strong fit, 84 of 100. Show explanation"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span data-de="Stark">Strong</span> · 84</span>
+                </a>
+              </li>
+              <li>
+                <a class="row-link" href="#">
+                  <span class="main-col"><span class="t">Junior Data Analyst</span><span class="s" style="display:block">Brünigmed Health · Bern · <span class="nb">50&nbsp;%</span></span></span>
+                  <span class="badge fit-good"><span data-de="Gut">Good</span> · 68</span>
+                </a>
+              </li>
+              <li>
+                <a class="row-link" href="#">
+                  <span class="main-col"><span class="t">Software Engineer Praktikum</span><span class="s" style="display:block">Rigi Versicherungen · Luzern · <span class="nb">60&nbsp;%</span></span></span>
+                  <span class="badge fit-partial"><span data-de="Teilweise">Partial</span> · 52</span>
+                </a>
+              </li>
+            </ul>
+            <p class="local-note" style="margin-top:6px"><svg class="i sm" aria-hidden="true"><use href="#i-clock"/></svg><span data-de="Tägliche Suche lief um 07:00 · 41 geprüft · kostenlos">Daily search ran at 07:00 · 41 checked · free</span></p>
+          </section>
+
+          <!-- Waiting -->
+          <section class="card" aria-labelledby="h-wait">
+            <div class="card-head"><h2 class="card-title" id="h-wait" data-de="Warten auf Antwort">Waiting for a reply</h2><span class="meta">3</span><a class="more" href="tracker-board.html" data-de="Bewerbungen">Tracker</a></div>
+            <ul class="rows">
+              <li>
+                <span class="main-col"><span class="t">Rigi Versicherungen</span><span class="s" style="display:block">Data Analyst Praktikum</span></span>
+                <span class="chain" role="img" aria-label="Rounds: submitted passed, phone screen passed, interview current on 15 December, case study planned"><i class="passed"></i><i class="passed"></i><i class="current"></i><i class="planned"></i></span>
+                <span class="wait-days tnum nb" data-de="Di 15.12.">Tue 15 Dec</span>
+              </li>
+              <li>
+                <span class="main-col"><span class="t">Limmatgrund Gesundheitsdaten AG</span><span class="s" style="display:block">Junior Data Engineer</span></span>
+                <span class="chain" role="img" aria-label="Rounds: submitted passed, next step unknown"><i class="passed"></i><i class="unknown"></i></span>
+                <span class="wait-days tnum" data-de="6 Tage">6 days</span>
+              </li>
+              <li>
+                <span class="main-col"><span class="t">Seetal Logistik</span><span class="s" style="display:block"><span class="nb">Software Developer 40&nbsp;%</span></span></span>
+                <span class="chain" role="img" aria-label="Rounds: submitted passed, next step unknown"><i class="passed"></i><i class="unknown"></i></span>
+                <span class="wait-days tnum" data-de="19 Tage">19 days</span>
+              </li>
+            </ul>
+          </section>
+
+          <!-- Needs attention -->
+          <section class="card" aria-labelledby="h-att">
+            <div class="card-head"><h2 class="card-title" id="h-att" data-de="Braucht Aufmerksamkeit">Needs attention</h2><span class="meta">3</span></div>
+            <ul class="rows">
+              <li>
+                <svg class="i attn-ic" aria-hidden="true"><use href="#i-file-text"/></svg>
+                <span class="main-col"><span class="t" data-de="Lebenslauf «Data DE»">CV “Data DE”</span><span class="s" style="display:block" data-de="für Statistikamt Zentralschweiz">for Statistikamt Zentralschweiz</span></span>
+                <span class="badge readiness-not-reviewed" data-de="Nicht geprüft">Not reviewed</span>
+              </li>
+              <li>
+                <svg class="i attn-ic" aria-hidden="true"><use href="#i-pen-line"/></svg>
+                <span class="main-col"><span class="t" data-de="Begleitschreiben">Cover letter</span><span class="s" style="display:block">Statistikamt Zentralschweiz</span></span>
+                <span class="badge readiness-needs-work"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg><span data-de="Überarbeiten · 2 Notizen">Needs work · 2 notes</span></span>
+              </li>
+              <li>
+                <svg class="i attn-ic" aria-hidden="true"><use href="#i-wrench"/></svg>
+                <span class="main-col"><span class="t" data-de="1 Datei zu reparieren">1 file to repair</span><span class="s" style="display:block; font-family:var(--font-mono); font-size:12px">profile/skills.yaml</span></span>
+                <a class="link" href="#" data-de="Reparatur-Center öffnen">Open Repair Center</a>
+              </li>
+            </ul>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+
+<section class="mk-notes">
+  <h2>Home · IA #4 · spec §12</h2>
+  <dl>
+    <dt>Answers</dt><dd>What needs me today, what is new, what am I waiting for (principles, brief). Layout from the direction board, which had no wireframe in D.6.</dd>
+    <dt>Primary action</dt><dd><b>Add a job</b> (Ctrl N). The only filled indigo control on the screen.</dd>
+    <dt>Components</dt><dd><code>PageHeader</code>, <code>HomeCard</code> ×4, <code>DeadlineCountdown</code>, <code>ChecklistItem</code> (blocking, as a badge), ghost check, <code>FitBadge</code>, <code>RoundsChain</code> mini, <code>ReadinessBadge</code>, <code>AiStatus</code>, <code>WorkspaceSwitcher</code>, <code>WorkspaceStripe</code></dd>
+    <dt>Focus shown</dt><dd>The first recommendation in New, as keyboard focus draws it: 2 px <code>ui.ring</code>, 2 px offset.</dd>
+  </dl>
+  <h3>Visual language set here</h3>
+  <ul>
+    <li><b>Colour only where it means something.</b> Indigo: the primary action, the current nav item, the next event's time, links, the current round. Amber: the deadline under 7 days and the blocking checklist item. Green: Strong fit and Local only. Everything else is grey.</li>
+    <li><b>The "when" column</b> on Today (64 px, tabular figures, semibold) makes the card scannable top to bottom: urgency first, then what, then where.</li>
+    <li><b>Every number has its unit and word</b>: "Strong · 84", "6 days", "40–60&nbsp;%" with a non-breaking space (principle 7). The direction board's line break in "40–" / "60 %" is fixed.</li>
+    <li>The ghost check is the one row with buttons in a card. Both are secondary; the card has no primary action.</li>
+    <li>"Daily search ran at 07:00 · 41 checked · free" puts cost and source next to the results (principles 2, 4) without a badge.</li>
+  </ul>
+  <h3>Principles traded off</h3>
+  <p><b>Calm (3) vs every number explained (4):</b> the fit badges don't show their dimensions here; they open the <code>ScoreExplainer</code> on click. <b>Two languages (7):</b> "Braucht Aufmerksamkeit" and "Als «ohne Antwort» markieren" are the longest strings; the card grid goes to one column at 720 px instead of shrinking text.</p>
+</section>
+</body>
+</html>
