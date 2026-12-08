@@ -37,7 +37,7 @@ The user should never wonder where their data goes.
 
 - The shell shows the active AI provider and model, and a **Local only** badge when *Keep my data on this device* is on (spec §14, decision 0010).
 - Any action that sends data off the device says so before it runs: what is sent, to whom, and roughly what it costs (`WhatWillBeSent`, `PrivacyLabel`, `CostLabel` in D.5). Local models carry "Stays on your computer".
-- The data folder path is visible in the profile switcher; the user always knows which folder they are working in.
+- The data folder path is visible in the workspace switcher (decision 0013); the user always knows which folder they are working in.
 
 ### 3. Calm over busy
 
