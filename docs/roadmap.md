@@ -4,7 +4,7 @@ Started 2026-12-08 · Owner: Thoma-git · Decisions: [0012](decisions/0012-roadm
 
 This is the single place that tracks progress from an empty repository to a polished v1.0. The spec says **what** to build; this file says **in which order, in which steps, and how each step is checked**. Evidence (spike results, demo notes) goes to [`milestones.md`](milestones.md); decisions go to [`decisions/`](decisions/).
 
-> **▶ Current step:** P.1 — Install the agreed tooling
+> **▶ Current step:** P.2 — Set up Matt Pocock's skills
 
 ---
 
@@ -118,7 +118,7 @@ Order rationale: guards before features (the repository is public); design befor
 ## P — Preparation
 
 - [x] **P.0** · M · Plan the delivery: grill rounds 1–2, visual direction board, this roadmap, decision 0012 — 2026-12-08, PR #1
-- [ ] **P.1** · S · Install the agreed tooling at project scope (`.claude/settings.json`): `mattpocock-skills`, `security-guidance`, `pr-review-toolkit`, `context7`, `typescript-lsp`, `frontend-design`, `playwright`. Install `typescript-language-server` globally (needed by `typescript-lsp`). Add `.claude/settings.local.json` to `.gitignore`. The owner's user-level skills in `~/.claude/skills/` stay. Check: a new session lists no duplicate skills except the owner's kept `grill-me`, `grilling` and `skill-creator`.
+- [x] **P.1** · S · Install the agreed tooling at project scope (`.claude/settings.json`): `mattpocock-skills`, `security-guidance`, `pr-review-toolkit`, `context7`, `typescript-lsp`, `frontend-design`, `playwright`. Install `typescript-language-server` globally (needed by `typescript-lsp`). Add `.claude/settings.local.json` to `.gitignore`. The owner's user-level skills in `~/.claude/skills/` stay. Check: a new session lists no duplicate skills except the owner's kept `grill-me`, `grilling` and `skill-creator`. — 2026-12-08, PR #2
 - [ ] **P.2** · S · Run `setup-matt-pocock-skills`: issue tracker = local Markdown (this file); domain docs = `docs/` (spec, decisions, glossary in spec §1).
 - [ ] **P.3** · M · Write the `career-aid-step` project skill with `skill-creator`: the step workflow and Definition of Done above, the 🔑 rule, branch naming, the merge question. Test it on P.4 (dry run).
 - [ ] **P.4** · S · Install local tools on the dev machine with an owner-run checklist 👤: pnpm 12 (via corepack), Typst CLI (the version pinned in the research report, decision 0006), gitleaks, smem (memory measurement in S1), GNOME Boxes (VMs for S3/S4), and one small Ollama model for smoke tests. Already installed (checked 2026-12-08): Node 24, typescript-language-server (P.1), Docker (for a local SearXNG in M4/M6), Ollama and gh.
