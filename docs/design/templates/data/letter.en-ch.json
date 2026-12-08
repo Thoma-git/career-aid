@@ -1,0 +1,38 @@
+{
+  "kind": "letter",
+  "lang": "en",
+  "locale": "en-CH",
+  "meta": { "title": "Jane Doe — Application, working student data analysis", "author": "Jane Doe", "keywords": ["Application"] },
+  "person": {
+    "name": "Jane Doe",
+    "headline": "MSc Computer Science student · software and data",
+    "contact": [
+      { "kind": "email", "text": "jane.doe@example.com", "url": "mailto:jane.doe@example.com" },
+      { "kind": "phone", "text": "+44 7700 900461", "url": "tel:+447700900461" },
+      { "kind": "web", "text": "janedoe.example.com", "url": "https://janedoe.example.com" }
+    ],
+    "address": ["Pilatusstrasse 12", "6003 Luzern"]
+  },
+  "recipient": [
+    "Statistikamt Zentralschweiz",
+    "Ms Sandra Muster",
+    "Baarerstrasse 140",
+    "6300 Zug"
+  ],
+  "placeDate": "Lucerne, 9 December 2026",
+  "subject": "Application: working student, data analysis (50 %)",
+  "salutation": "Dear Ms Muster,",
+  "body": [
+    "Your posting combines the two things that hold my attention most in my studies: statistical models, and data that matters to many people. A statistics office's analyses feed into public decisions, and that is where I would like to work alongside my master's.",
+    "You are looking for someone who builds statistical models in Python. In my master's at Universität Reusstal I have taken Statistical Learning and Applied Statistics; for the second course I have run the Python exercise sessions on regression and A/B testing as a teaching assistant since February 2026.",
+    "For work with public data, I bring experience with open data. My bachelor's thesis at Hochschule Aaregg predicted bus delays from open timetable data, and I have since turned it into a dashboard with a nightly pandas pipeline. At Quellwerk Software AG I worked with SQL and PostgreSQL for a year and moved the reporting into SQL views.",
+    "I can start on 1 February 2027 at 50 %. My master's ends in July 2027, after which I would like to increase my workload.",
+    "I would be glad to talk about the role in an interview."
+  ],
+  "closing": "Kind regards",
+  "signature": "Jane Doe",
+  "attachments": {
+    "label": "Enclosures",
+    "items": ["CV", "Transcript of records", "Reference letter, Quellwerk Software AG"]
+  }
+}

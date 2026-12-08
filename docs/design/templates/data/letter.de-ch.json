@@ -1,0 +1,38 @@
+{
+  "kind": "letter",
+  "lang": "de",
+  "locale": "de-CH",
+  "meta": { "title": "Jane Doe – Bewerbung Werkstudentin Datenanalyse", "author": "Jane Doe", "keywords": ["Bewerbung"] },
+  "person": {
+    "name": "Jane Doe",
+    "headline": "Masterstudentin Informatik · Software und Daten",
+    "contact": [
+      { "kind": "email", "text": "jane.doe@example.com", "url": "mailto:jane.doe@example.com" },
+      { "kind": "phone", "text": "+44 7700 900461", "url": "tel:+447700900461" },
+      { "kind": "web", "text": "janedoe.example.com", "url": "https://janedoe.example.com" }
+    ],
+    "address": ["Pilatusstrasse 12", "6003 Luzern"]
+  },
+  "recipient": [
+    "Statistikamt Zentralschweiz",
+    "Frau Sandra Muster",
+    "Baarerstrasse 140",
+    "6300 Zug"
+  ],
+  "placeDate": "Luzern, 9. Dezember 2026",
+  "subject": "Bewerbung als Werkstudentin Datenanalyse (50 %)",
+  "salutation": "Sehr geehrte Frau Muster",
+  "body": [
+    "Ihre Ausschreibung verbindet zwei Dinge, die mich im Studium am meisten beschäftigen: statistische Modelle und Daten, die für viele Menschen eine Rolle spielen. Die Analysen eines Statistikamts fliessen in öffentliche Entscheide ein – genau dort möchte ich neben meinem Master mitarbeiten.",
+    "Sie suchen jemanden, der statistische Modelle in Python umsetzt. In meinem Masterstudium an der Universität Reusstal habe ich Statistical Learning und Angewandte Statistik belegt; im zweiten Fach betreue ich seit Februar 2026 als Hilfsassistentin die Python-Übungen zu Regression und A/B-Tests.",
+    "Für die Arbeit mit Verwaltungsdaten bringe ich Erfahrung mit offenen Daten mit. In meiner Bachelorarbeit an der Hochschule Aaregg habe ich Busverspätungen aus offenen Fahrplandaten vorhergesagt und das Projekt seither zu einem Dashboard mit nächtlicher Datenpipeline in pandas ausgebaut. Bei der Quellwerk Software AG habe ich ein Jahr lang mit SQL und PostgreSQL gearbeitet und Auswertungen als SQL-Views umgesetzt.",
+    "Ich kann ab dem 1. Februar 2027 mit einem Pensum von 50 % beginnen. Mein Master endet im Juli 2027; danach würde ich gerne auf ein höheres Pensum wechseln.",
+    "Über eine Einladung zu einem Gespräch freue ich mich."
+  ],
+  "closing": "Freundliche Grüsse",
+  "signature": "Jane Doe",
+  "attachments": {
+    "label": "Beilagen",
+    "items": ["Lebenslauf", "Notenauszug", "Arbeitszeugnis Quellwerk Software AG"]
+  }
+}
