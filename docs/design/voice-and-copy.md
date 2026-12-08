@@ -32,7 +32,7 @@ Rules that reviews can check:
 
 The German UI is written once, in **Swiss Standard German** (one `de` translation file). The document locale (`de-CH`, `de-DE`, `de-AT`) changes generated documents only (spec §15), not the UI.
 
-- **"ss", never "ß"**: Grösse, Strasse, Grüsse, schliessen, gemäss, Massnahme. The i18n lint (M0.8) fails on "ß" in the `de` UI file. `de-DE`/`de-AT` letter phrases ("Mit freundlichen Grüßen") live in the locale preset, not in the UI file.
+- **"ss", never "ß"**: Grösse, Strasse, Grüsse, schliessen, gemäss, Massnahme. The i18n lint (M0.9) fails on "ß" in the `de` UI file. `de-DE`/`de-AT` letter phrases ("Mit freundlichen Grüßen") live in the locale preset, not in the UI file.
 - **Swiss vocabulary** in the UI: Lohn (not Gehalt), Pensum (not Arbeitszeitanteil), Inserat (not Stellenanzeige), Arbeitszeugnis, Notenauszug, Lebenslauf, Bewerbungsdossier. When Swiss and German usage differ, the Swiss word wins.
 - **Quotation marks**: Swiss guillemets «…» (and ‹…› inside). English uses “…”.
 - **Dates, numbers, currency** come from `Intl` for the locale (spec §15), never hand-formatted in a string. In examples here "CHF 4 800" stands for whatever `Intl` prints (de-CH: "CHF 4’800"). Short dates: "Di 15.12., 10:00"; long dates: "4. Dezember 2026".

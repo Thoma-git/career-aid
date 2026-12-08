@@ -164,7 +164,7 @@ Spec §3, §16, §17 M0. 🔒
 ### UI foundation
 
 - [ ] **M0.8** · L · Design system in code: Tailwind theme from `tokens.json` (D.4), shadcn/ui on Base UI, bundled Inter, Lucide, light/dark/system; app shell with sidebar, profile accent stripe, "Local only" badge slot, basic `cmdk` palette; TanStack Router routes for every nav item with designed empty states; TanStack Query with `networkMode: 'always'`; dev-only `/dev/kitchen-sink` route showing every component and token (stripped from production builds).
-- [ ] **M0.9** · M · i18n: i18next + react-i18next + i18next-cli, DE and EN, typed keys, extraction, lint rule banning hard-coded UI strings, language switcher in the shell.
+- [ ] **M0.9** · M · i18n: i18next + react-i18next + i18next-cli, DE and EN, typed keys, extraction, lint rules banning hard-coded UI strings and "ß" in the German UI file (D.10), language switcher in the shell.
 - [ ] **M0.10** · S · `examples/jane-doe/` skeleton: manifest and empty layout matching spec §4 (filled in M1–M8); validated in CI once M1 lands.
 
 ### Releases
