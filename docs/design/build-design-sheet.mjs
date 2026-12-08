@@ -188,7 +188,7 @@ const PAIRS = [
 
 function badgePairs(theme) {
   const pairs = [];
-  for (const group of ['fit', 'readiness', 'status', 'filter', 'coverage', 'feedback']) {
+  for (const group of ['fit', 'readiness', 'status', 'filter', 'coverage', 'checklist', 'diff', 'feedback']) {
     for (const [name, node] of Object.entries(tokens[theme].color[group])) {
       if (!name.startsWith('$') && !isToken(node) && node.fg && node.bg) pairs.push([`${group}.${name}.fg`, `${group}.${name}.bg`, 'text', `${group} · ${name}`]);
     }
@@ -322,6 +322,8 @@ const SETS = [
   ['status', 'Application status', Object.entries(STATUS_LABELS)],
   ['filter', 'Hard filter', [['pass', '✓ Workload'], ['fail', '✗ Language: French C1'], ['unknown', '? Commute']]],
   ['coverage', 'Requirement coverage', [['covered', 'Covered'], ['partly', 'Partly'], ['not-covered', 'Not covered']]],
+  ['checklist', 'Checklist item', [['missing', 'Missing'], ['available', 'Available'], ['needs-update', 'Needs update'], ['ready', 'Ready'], ['not-applicable', 'Not needed']]],
+  ['diff', 'Diff', [['added', '+ statistics coursework'], ['removed', '− Excel reporting']]],
   ['feedback', 'Feedback', [['dismiss', 'Dismissed · Commute'], ['success', 'Saved'], ['warning', 'Budget 84 % used'], ['error', 'Couldn’t read job.yaml'], ['local', '● Local only']]],
 ];
 
@@ -647,7 +649,7 @@ footer { margin-top: 64px; padding-top: 16px; border-top: 1px solid var(--ui-bor
   <p>For M0.8. <code>tokens.json</code> is the only place values live; edit it, then run <code>node docs/design/build-design-sheet.mjs</code> to check contrast and rebuild this page.</p>
   <table class="mapping"><thead><tr><th>Token group</th><th>In code (M0.8)</th></tr></thead><tbody>
     <tr><td><code>light.color.ui.*</code>, <code>dark.color.ui.*</code></td><td>shadcn variables one to one: <code>--background</code>, <code>--primary</code>, <code>--sidebar-accent</code> … in <code>:root</code> and <code>.dark</code>, exposed through Tailwind v4 <code>@theme inline</code> as <code>--color-*</code>.</td></tr>
-    <tr><td><code>extra</code>, <code>tone</code>, <code>fit</code>, <code>readiness</code>, <code>status</code>, <code>rounds</code>, <code>filter</code>, <code>coverage</code>, <code>feedback</code>, <code>salary</code>, <code>workspace</code></td><td>Extra variables named by path (<code>--fit-strong-bg</code>, <code>--rounds-current-border</code>), also exposed as <code>--color-*</code>. Components use the set names, never a tone directly.</td></tr>
+    <tr><td><code>extra</code>, <code>tone</code>, <code>fit</code>, <code>readiness</code>, <code>status</code>, <code>rounds</code>, <code>filter</code>, <code>coverage</code>, <code>checklist</code>, <code>diff</code>, <code>feedback</code>, <code>salary</code>, <code>workspace</code></td><td>Extra variables named by path (<code>--fit-strong-bg</code>, <code>--rounds-current-border</code>), also exposed as <code>--color-*</code>. Components use the set names, never a tone directly.</td></tr>
     <tr><td><code>shadow.*</code></td><td><code>--shadow-raised</code>, <code>--shadow-overlay</code>, per theme.</td></tr>
     <tr><td><code>typography</code>, <code>font</code></td><td>Tailwind <code>--text-*</code> sizes with line heights; Inter bundled.</td></tr>
     <tr><td><code>space</code>, <code>radius</code>, <code>layout</code>, <code>stroke</code>, <code>focus</code></td><td>Spacing equals Tailwind's 4&nbsp;px default; radii as <code>--radius-*</code>.</td></tr>
