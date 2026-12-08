@@ -118,7 +118,7 @@ Order rationale: guards before features (the repository is public); design befor
 
 ## P — Preparation
 
-- [x] **P.0** · M · Plan the delivery: grill rounds 1–2, visual direction board, this roadmap, decision 0012 — 2026-12-08
+- [x] **P.0** · M · Plan the delivery: grill rounds 1–2, visual direction board, this roadmap, decision 0012 — 2026-12-08, PR #1
 - [ ] **P.1** · S · Install the agreed tooling at project scope (`.claude/settings.json`): `mattpocock-skills`, `security-guidance`, `pr-review-toolkit`, `context7`, `typescript-lsp`, `frontend-design`, `playwright`; add `anthropics/skills` and enable `webapp-testing`. Also enable `mattpocock-skills` at user scope, so other projects keep the grill skills, then delete the user-level copies in `~/.claude/skills/`: `grill-me`, `grilling`, and `skill-creator` (the synced `anthropic-skills` set already has it). Add `.claude/settings.local.json` to `.gitignore`. Check: a new session lists each skill once.
 - [ ] **P.2** · S · Run `setup-matt-pocock-skills`: issue tracker = local Markdown (this file); domain docs = `docs/` (spec, decisions, glossary in spec §1).
 - [ ] **P.3** · M · Write the `career-aid-step` project skill with `skill-creator`: the step workflow and Definition of Done above, the 🔑 rule, branch naming, the merge question. Test it on P.4 (dry run).
