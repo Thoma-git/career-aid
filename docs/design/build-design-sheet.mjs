@@ -182,6 +182,7 @@ const PAIRS = [
   ['ui.input', 'ui.background', 'graphic', 'Field border on page'],
   ['ui.input', 'ui.popover', 'graphic', 'Field border on popover'],
   ['extra.placeholder', 'ui.card', 'graphic', 'Planned / unknown graphic on card'],
+  ['salary.range', 'salary.track', 'graphic', 'Salary range on track'],
   ['salary.median', 'salary.range', 'graphic', 'Salary median on range'],
   ['salary.median', 'ui.card', 'graphic', 'Salary median on card'],
   ['salary.floor', 'ui.card', 'graphic', 'Salary floor on card'],

@@ -47,6 +47,9 @@ Match the work to the kind of step.
 **UI steps.** Follow the approved design in `docs/design/` and use `frontend-design`. Launch the app with the `run` skill and take screenshots in light and dark mode; check keyboard focus.
 
 **Document steps (most P and D steps).** Only the docs and approval checks of the DoD apply. Write the change, summarise what changed and why, and ask before committing it: doc and spec changes are shown to the owner first.
+When the step produces files to look at (HTML, PDF, images), end the summary with a one-line command the owner can paste to open them, such as `xdg-open docs/design/wireframes/index.html`.
+
+**Previewing design files.** Serve the folder with `python3 -m http.server <port> --bind 127.0.0.1` as a background task and stop that task when done; `pkill -f "http.server"` matches the agent's own shell and kills it (exit 144). Take screenshots with `google-chrome --headless=new --window-size=W,H --screenshot=<scratchpad>/x.png <url>`: the Playwright MCP browser profile is often locked by another session, blocks `file:` URLs and only writes inside the repo. From M0.7 on, the Playwright E2E harness replaces this.
 
 **Setup and owner-only steps (👤: P.4, S1, S3, S4, demos).**
 1. Check the current state read-only first (`which`, `--version`, package and model lists). The roadmap's "already installed" notes go stale, and asking the owner to download something they already have wastes their time.
@@ -57,7 +60,7 @@ Match the work to the kind of step.
 
 **Spikes (S1–S7).** Use the lighter DoD under "Spikes" in the roadmap: code under `spikes/<id>/`, results and numbers in `docs/milestones.md`, third-party content kept outside the repository.
 
-**Gate steps (`<milestone>.gate`).** Follow "Milestone gate" in the roadmap, item by item. Tags are pushed only through the `release` skill, which asks the owner first. The demo checklist has at most 10 numbered steps.
+**Gate steps (`<milestone>.gate`).** Follow "Milestone gate" in the roadmap, item by item. Tags are pushed only through the `release` skill, which asks the owner first. The demo checklist has at most 10 numbered steps. The last item is the retro: ask the owner to type `/mattpocock-skills:retro`, which only the owner can start, then apply the changes they pick and log them in the roadmap's Process log.
 
 Commit freely on the step branch with Conventional Commit messages.
 
