@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>career-aid wireframe · CV library</title>
+<link rel="stylesheet" href="wireframe.css">
+<script src="shell.js"></script>
+</head>
+<body data-screen="#20 CV library · /cvs" data-active="cvs">
+<div class="wf-stage">
+  <div class="window">
+    <div class="stripe"></div>
+    <div class="app">
+      <nav data-sidebar></nav>
+      <main class="main">
+        <div class="page-head">
+          <h1 data-de="Lebensläufe">CVs</h1>
+          <span class="grow"></span>
+          <span class="search"><span data-de="Suchen …">Search…</span><span class="kbd">Ctrl K</span></span>
+          <span class="btn primary">+ <span data-de="Neue Variante">New variant</span></span>
+        </div>
+        <div class="row between">
+          <div class="row"><span class="btn sm" data-de="Bereitschaft ⌄">Readiness ⌄</span><span class="btn sm" data-de="Sprache ⌄">Language ⌄</span><span class="btn sm" data-de="Tag ⌄">Tag ⌄</span></div>
+          <a class="link small" href="#" data-de="Designs">Themes</a>
+        </div>
+
+        <div class="grid-3" style="grid-template-columns: repeat(4, 1fr)">
+          <div class="card stack" style="padding:12px">
+            <div class="ph a4" data-de="Vorschaubild">thumbnail</div>
+            <div class="row between"><b>General EN</b><span class="btn sm ghost" aria-label="More actions">⋯</span></div>
+            <span class="small muted">EN · classic · <span data-de="Tag: general">tag: general</span></span>
+            <span class="badge outline" style="justify-self:start">👍 <span data-de="Bereit">Ready</span></span>
+            <span class="small"><span class="co">1</span><span data-de="Zuletzt verwendet vor 6 Tagen · in 3 Bewerbungen · 1 von 3 weiter">Last used 6 days ago · in 3 applications · 1 of 3 went further</span></span>
+          </div>
+          <div class="card stack" style="padding:12px">
+            <div class="ph a4" data-de="Vorschaubild">thumbnail</div>
+            <div class="row between"><b>General DE</b><span class="btn sm ghost">⋯</span></div>
+            <span class="small muted">DE · classic</span>
+            <span class="badge outline" style="justify-self:start">👍 <span data-de="Bereit">Ready</span></span>
+            <span class="small"><span class="co">2</span>△ <b data-de="Stammprofil geändert">Master profile changed</b> · <a class="link" href="#" data-de="2 Änderungen">2 changes</a></span>
+          </div>
+          <div class="card stack" style="padding:12px">
+            <div class="ph a4" data-de="Vorschaubild">thumbnail</div>
+            <div class="row between"><b>Data DE</b><span class="btn sm ghost">⋯</span></div>
+            <span class="small muted">DE · compact · data</span>
+            <span class="badge dashed" style="justify-self:start" data-de="Nicht geprüft">Not reviewed</span>
+            <span class="small muted" data-de="Erstellt für Statistikamt Zentralschweiz · noch nicht verwendet">Made for Statistikamt Zentralschweiz · not used yet</span>
+          </div>
+          <div class="card stack" style="padding:12px">
+            <div class="ph a4" data-de="Vorschaubild">thumbnail</div>
+            <div class="row between"><b>Fullstack EN</b><span class="btn sm ghost">⋯</span></div>
+            <span class="small muted">EN · sidebar · fullstack</span>
+            <span class="badge" style="justify-self:start">✎ <span data-de="Überarbeiten · 2 Notizen">Needs work · 2 notes</span></span>
+            <span class="small muted" data-de="Zuletzt verwendet vor 3 Wochen · in 1 Bewerbung">Last used 3 weeks ago · in 1 application</span>
+          </div>
+        </div>
+
+        <div class="card stack" style="width:320px">
+          <span class="small muted"><span class="co">3</span><span data-de="Menü ⋯ einer Karte">Card menu ⋯</span></span>
+          <div class="stack small" style="gap:4px"><span data-de="Öffnen">Open</span><span data-de="Duplizieren">Duplicate</span><span data-de="Umbenennen">Rename</span><span data-de="PDF herunterladen">Download PDF</span><span class="muted" data-de="Löschen (gesperrt: in 1 nicht eingereichter Bewerbung verwendet)">Delete (blocked: used by 1 unsent application)</span></div>
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+
+<section class="wf-notes">
+  <h2>CV library · IA #20 · spec §10 CV library page</h2>
+  <dl>
+    <dt>Purpose</dt><dd>All CV variants at a glance: which are ready, which changed, which worked.</dd>
+    <dt>Primary action</dt><dd><b>New variant</b> (from master, or duplicate one).</dd>
+    <dt>Components</dt><dd><code>card</code> grid, <code>aspect-ratio</code> thumbnails, <code>ReadinessBadge</code>, <code>dropdown-menu</code> + <code>context-menu</code>, <code>EmptyState</code></dd>
+    <dt>Empty</dt><dd>"No CVs yet. Create a General CV from your master profile." with <b>Create a CV</b>.</dd>
+    <dt>Cross-links</dt><dd>Card → <a href="21-variant-editor.html">Variant editor</a>. "in 3 applications" → the list of applications it was sent to (IA §6).</dd>
+  </dl>
+  <h3>Notes</h3>
+  <ol>
+    <li><span class="co">1</span> Usage line: last used, number of applications, response rate in words ("1 of 3 went further"), never a bare percentage.</li>
+    <li><span class="co">2</span> "Master profile changed" is a separate warning line, not a readiness state (components.md); its link lists what changed.</li>
+    <li><span class="co">3</span> Delete is blocked while an unsent application uses the variant, and says why; snapshots are never touched.</li>
+  </ol>
+  <h3>Principles traded off</h3>
+  <p>None.</p>
+</section>
+</body>
+</html>

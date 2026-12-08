@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>career-aid wireframe · Repair Center</title>
+<link rel="stylesheet" href="wireframe.css">
+<script src="shell.js"></script>
+</head>
+<body data-screen="#28 Repair Center · /repair" data-active="repair">
+<div class="wf-stage">
+  <div class="window">
+    <div class="stripe"></div>
+    <div class="app">
+      <nav data-sidebar></nav>
+      <main class="main">
+        <div class="page-head">
+          <h1 data-de="Reparatur-Center">Repair Center</h1>
+          <span class="grow"></span>
+          <span class="search"><span data-de="Suchen …">Search…</span><span class="kbd">Ctrl K</span></span>
+          <span class="btn" data-de="Alles neu prüfen">Revalidate all</span>
+        </div>
+        <p class="muted" style="margin:0"><span class="co">1</span><span data-de="Beim Öffnen von ~/Documents/career-aid heute um 08:14 gefunden. Alles andere funktioniert normal.">Found when ~/Documents/career-aid was opened today at 08:14. Everything else works as usual.</span></p>
+
+        <div class="card stack">
+          <div class="row between">
+            <div class="stack" style="gap:2px">
+              <b>⚠ <span data-de="Eine Datei ist ungültig und wurde beiseitegelegt">A file is invalid and was set aside</span></b>
+              <span class="small"><code>applications/rigi-data-analyst/application.yaml</code></span>
+            </div>
+            <span class="badge">! <span data-de="Betrifft 1 Bewerbung">Affects 1 application</span></span>
+          </div>
+          <div class="small" style="background:var(--fill); border-radius:8px; padding:8px 10px">
+            <span class="co">2</span><span data-de="Zeile 14: «rounds[2].date» ist kein Datum («15.12.26 10 Uhr»). Die Datei liegt in .quarantine/2026-12-08T08-14/ und wurde nicht gelöscht.">Line 14: "rounds[2].date" is not a date ("15.12.26 10 Uhr"). The file is in .quarantine/2026-12-08T08-14/ and was not deleted.</span>
+          </div>
+          <div class="small"><b data-de="Vorschlag:">Suggested fix:</b> <span data-de="Datum als 2026-12-15T10:00 lesen.">Read the date as 2026-12-15T10:00.</span></div>
+          <div class="row">
+            <span class="btn primary sm" data-de="Vorschlag übernehmen">Accept suggested fix</span>
+            <span class="btn sm" data-de="Im Editor öffnen">Open in system editor</span>
+            <span class="btn sm" data-de="Aus Sicherung wiederherstellen">Restore from backup</span>
+            <span class="btn sm" data-de="Neu prüfen">Revalidate</span>
+            <span class="btn sm ghost" data-de="Verwerfen …">Discard…</span>
+          </div>
+        </div>
+
+        <div class="card stack">
+          <div class="row between">
+            <div class="stack" style="gap:2px">
+              <b>⚠ <span data-de="Eine eingereichte Kopie wurde verändert">A submitted copy was changed</span></b>
+              <span class="small"><code>applications/limmatgrund-data-engineer/snapshots/2026-12-02/cv.pdf</code></span>
+            </div>
+            <span class="badge">! <span data-de="Betrifft 1 Bewerbung">Affects 1 application</span></span>
+          </div>
+          <div class="small" style="background:var(--fill); border-radius:8px; padding:8px 10px" data-de="Die Prüfsumme stimmt nicht mehr mit der beim Einreichen gespeicherten überein. Was der Arbeitgeber hat, ist vielleicht nicht mehr diese Datei.">The checksum no longer matches the one recorded at submission. What the employer has may not be this file any more.</div>
+          <div class="row">
+            <span class="btn sm" data-de="Aus Sicherung wiederherstellen">Restore from backup</span>
+            <span class="btn sm" data-de="Im Dateimanager zeigen">Show in file manager</span>
+            <span class="btn sm ghost" data-de="Als geändert akzeptieren …">Accept as changed…</span>
+          </div>
+        </div>
+
+        <div class="card stack" style="width:560px">
+          <span class="small muted"><span class="co">3</span><span data-de="Bestätigung bei «Verwerfen …»">Confirmation for "Discard…"</span></span>
+          <b data-de="Diese Datei endgültig verwerfen?">Discard this file for good?</b>
+          <span class="small" data-de="Die Bewerbung bei Rigi Versicherungen verliert ihre Runden und Notizen. Die Kopie in .quarantine bleibt, bis Sie sie löschen.">The Rigi Versicherungen application loses its rounds and notes. The copy in .quarantine stays until you delete it.</span>
+          <div class="row" style="justify-content:flex-end"><span class="btn sm focus-ring" data-de="Abbrechen">Cancel</span><span class="btn sm danger" data-de="Datei verwerfen">Discard file</span></div>
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+
+<section class="wf-notes">
+  <h2>Repair Center · IA #28 · spec §4 Validation on open</h2>
+  <dl>
+    <dt>Purpose</dt><dd>List each problem found when the folder opened, with what is wrong, the file and the fixes; the rest of the app keeps working.</dd>
+    <dt>Primary action</dt><dd>Per issue, its best fix (here <b>Accept suggested fix</b>). The header has <b>Revalidate all</b> as a secondary button: there is no page-level primary.</dd>
+    <dt>Components</dt><dd><code>item</code> list, <code>alert</code>, <code>alert-dialog</code> (discard), <code>EmptyState</code></dd>
+    <dt>Empty</dt><dd>"No issues. The data folder was checked when it opened." The sidebar item disappears once the last issue is resolved; the palette still reaches the page.</dd>
+    <dt>Cross-links</dt><dd>Issues also appear on Home → Needs attention. Affected applications show a link here.</dd>
+  </dl>
+  <h3>Notes</h3>
+  <ol>
+    <li><span class="co">1</span> One sentence says when the check ran and reassures that everything else works (spec §4).</li>
+    <li><span class="co">2</span> Each issue: a plain title, the file path (monospace, selectable), the exact error, where the file went (never deleted), a suggested fix when there is one, then the actions from spec §4.</li>
+    <li><span class="co">3</span> Discard asks with an <code>alert-dialog</code>: one sentence on the consequence, focus on Cancel, the destructive button names the action.</li>
+    <li>Issue kinds to design copy for (spec §4 fixtures): missing manifest, invalid YAML, wrong field type, newer / older <code>schemaVersion</code>, missing directory, dangling reference, tampered snapshot, stale lock, sync conflict copy. A newer <code>schemaVersion</code> opens read-only and shows the read-only banner instead.</li>
+  </ol>
+  <h3>Principles traded off</h3>
+  <p><b>Calm (3):</b> five buttons on one issue card. They are the actions spec §4 requires; the suggested fix is the only filled one.</p>
+</section>
+</body>
+</html>

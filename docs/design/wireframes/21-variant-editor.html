@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>career-aid wireframe · Variant editor</title>
+<link rel="stylesheet" href="wireframe.css">
+<script src="shell.js"></script>
+</head>
+<body data-screen="#21 Variant editor · /cvs/:variantId" data-active="cvs">
+<div class="wf-stage">
+  <div class="window">
+    <div class="stripe"></div>
+    <div class="app">
+      <nav data-sidebar></nav>
+      <main class="main tight">
+        <div class="stack" style="gap:6px">
+          <span class="crumbs"><a href="20-cv-library.html" data-de="Lebensläufe">CVs</a> › Data DE</span>
+          <div class="page-head">
+            <h1 style="font-size:22px">Data DE</h1>
+            <span class="row"><span class="co">1</span><span class="seg"><span class="on">DE</span><span>EN <span class="small">· 3 <span data-de="fehlen">missing</span></span></span></span></span>
+            <span class="btn sm"><span data-de="Design:">Theme:</span> compact ⌄</span>
+            <span class="grow"></span>
+            <span class="badge dashed" data-de="Nicht geprüft">Not reviewed</span>
+            <span class="btn primary"><span class="co">2</span><span data-de="Prüfen">Review</span></span>
+          </div>
+        </div>
+
+        <div class="split" style="grid-template-columns: 1fr 6px 1fr">
+          <div class="card stack" style="overflow:hidden; padding:14px 16px">
+            <div class="row between small"><b data-de="Stammprofil">Master profile</b><span class="muted" data-de="Haken = im Lebenslauf · ziehen zum Ordnen">check = in this CV · drag to reorder</span></div>
+            <div class="stack small" style="gap:6px">
+              <div class="row between" style="border:1px solid var(--line); border-radius:8px; padding:6px 8px">
+                <span class="row"><span class="muted">⠿</span><span class="box on">✓</span><b data-de="Kurzprofil">Summary</b><span class="badge dashed" data-de="KI-Entwurf">AI draft</span><span class="co">6</span></span>
+                <span class="row"><span class="btn sm">✦ <span data-de="Kurzprofil schreiben">Write a summary</span></span><span class="btn sm ghost" data-de="Bearbeiten">Edit</span></span>
+              </div>
+              <div class="row"><span class="muted">⠿</span><span class="box on">✓</span><b data-de="Ausbildung">Education</b></div>
+              <div class="stack" style="padding-left:40px; gap:4px">
+                <div class="row"><span class="box on">✓</span>MSc Computer Science · Universität Reusstal</div>
+                <div class="stack" style="padding-left:22px; gap:3px">
+                  <div class="row" style="flex-wrap:nowrap; align-items:flex-start"><span class="box on">✓</span><span style="min-width:0">Courses: Statistical Learning, Applied Statistics, Data Engineering</span><span class="co">3</span><span title="Local override">●</span></div>
+                  <div class="row muted"><span class="box"></span><span data-de="Distributed Systems (2. Formulierung)">Distributed Systems (2nd phrasing)</span></div>
+                </div>
+                <div class="row"><span class="box on">✓</span>BSc Computer Science · Hochschule Aaregg</div>
+              </div>
+              <div class="row"><span class="muted">⠿</span><span class="box on">✓</span><b data-de="Projekte">Projects</b></div>
+              <div class="stack" style="padding-left:40px; gap:4px">
+                <div class="row"><span class="box on">✓</span>Transit delay dashboard</div>
+                <div class="row"><span class="box"></span>Climbing gym booking app</div>
+              </div>
+              <div class="row"><span class="muted">⠿</span><span class="box on">✓</span><b data-de="Berufserfahrung">Experience</b></div>
+              <div class="stack" style="padding-left:40px; gap:4px">
+                <div class="row"><span class="box on">✓</span>Teaching assistant <span class="btn sm ghost" style="margin-left:auto">✦ <span data-de="Punkte umformulieren">Rephrase bullets</span></span></div>
+                <div class="row"><span class="box on">✓</span>Software engineering intern</div>
+                <div class="row unverified" style="border-radius:6px; padding:2px 6px; opacity:.7"><span class="box off"></span>Working student, IT support <span class="co">4</span><span class="badge dashed" data-de="Zuerst bestätigen">Verify first</span></div>
+              </div>
+              <div class="row"><span class="muted">⠿</span><span class="box on">✓</span><b data-de="Kenntnisse">Skills</b> <span class="muted">· 9 / 14</span></div>
+              <div class="row"><span class="muted">⠿</span><span class="box"></span><b data-de="Interessen">Interests</b></div>
+            </div>
+            <div class="small" style="border:1px dashed var(--ink-2); border-radius:8px; padding:6px 10px">
+              ● <span data-de="Lokale Anpassung: «Courses: …» umformuliert nur für diese Variante.">Local override: "Courses: …" rephrased for this variant only.</span> <a class="link" href="#" data-de="Ins Stammprofil übernehmen">Save to master</a>
+            </div>
+          </div>
+
+          <div style="background:var(--line); border-radius:3px"></div>
+
+          <div class="stack" style="overflow:hidden">
+            <div class="row between small"><span data-de="Vorschau · aktualisiert">Preview · updated</span><span class="row"><span class="co">5</span><b data-de="1 von max. 1 Seite">1 of max 1 page</b></span></div>
+            <div class="card a4 tpl-sidebar" style="border-radius:2px; width:82%; margin:0 auto">
+              <div class="side">
+                <span class="ph" style="height:44px; width:44px; border-radius:50%; padding:0" aria-hidden="true"></span>
+                <b class="small">Jane Doe</b>
+                <span class="small muted">Luzern<br>jane.doe@example.com<br>+44 7700 900461</span>
+                <b class="small">Kenntnisse</b><div class="lines"><i></i><i></i><i></i></div>
+                <b class="small">Sprachen</b><div class="lines"><i></i><i></i></div>
+              </div>
+              <div class="body">
+                <div class="small" style="outline:2px solid var(--ink); outline-offset:3px">Informatik-Masterstudentin mit Schwerpunkt Statistical Learning …</div>
+                <b class="small">Ausbildung</b><div class="lines"><i></i><i></i><i></i></div>
+                <b class="small">Projekte</b><div class="lines"><i></i><i></i></div>
+                <b class="small">Berufserfahrung</b><div class="lines"><i></i><i></i><i></i><i></i></div>
+              </div>
+            </div>
+            <div class="small" style="border:1px dashed var(--ink-2); border-radius:8px; padding:6px 10px">△ <span data-de="Beispiel Überlauf: «Seite 2 von max. 1: 6 Zeilen zu viel». Klick zeigt, was überläuft.">Overflow example: "Page 2 of max 1: 6 lines too many". Click shows what overflows.</span></div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+
+<section class="wf-notes">
+  <h2>Variant editor · IA #21 · spec §10 Variant editor, Readiness states</h2>
+  <dl>
+    <dt>Purpose</dt><dd>Build one CV from the master profile: what is in, in which order, which phrasing; see the PDF live.</dd>
+    <dt>Primary action</dt><dd><b>Review</b> → review mode (<code>/cvs/:variantId/review</code>): the rendered CV section by section, <b>Mark as read</b> per section, <b>Needs work</b> with notes at any time, <b>Thumbs up</b> enabled when every section is read.</dd>
+    <dt>Components</dt><dd><code>resizable</code>, master profile tree (<code>SortableList</code> + <code>checkbox</code>), <code>PdfPreview</code>, <code>toggle-group</code> (DE/EN), <code>ReadinessBadge</code>, theme <code>select</code></dd>
+    <dt>D.7</dt><dd>This screen gets a high-fi mock-up (light and dark) in D.7; this wireframe fixes its layout.</dd>
+  </dl>
+  <h3>Notes</h3>
+  <ol>
+    <li><span class="co">1</span> Language toggle shows the number of missing translations for the other language.</li>
+    <li><span class="co">2</span> Review is the primary action; readiness is shown next to it. Any AI change resets readiness to Not reviewed; a user edit after approval shows "Edited after approval" with one-click re-approval of changed sections.</li>
+    <li><span class="co">3</span> A dot marks a local override; <b>Save to master</b> turns it into a new bullet in the library.</li>
+    <li><span class="co">4</span> Unverified master items are disabled with "Verify first", which links to the profile item.</li>
+    <li><span class="co">5</span> Page count against the theme's maximum, and an overflow warning that says by how much.</li>
+    <li><span class="co">6</span> AI drafts (decision 0015): <b>Write a summary</b> writes the introduction text from verified items (stored as a variant override with its source items); <b>Rephrase bullets</b> on any item offers new phrasings. Both arrive as drafts marked "AI draft", pass the grounding check, and stay editable; accepting one resets readiness to Not reviewed.</li>
+    <li>The preview is the real render of the variant's theme: here the <b>sidebar</b> template (contact, skills and languages in the left column). The tree on the left keeps the content order; where each section lands is the template's job.</li>
+  </ol>
+  <h3>Principles traded off</h3>
+  <p><b>Calm (3):</b> the tree has many checkboxes; sections collapse, and only the open section shows its items' bullets.</p>
+</section>
+</body>
+</html>

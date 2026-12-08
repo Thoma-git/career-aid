@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>career-aid wireframe · Profile editor</title>
+<link rel="stylesheet" href="wireframe.css">
+<script src="shell.js"></script>
+</head>
+<body data-screen="#17 Profile editor · /profile/experience" data-active="profile">
+<div class="wf-stage">
+  <div class="window">
+    <div class="stripe"></div>
+    <div class="app">
+      <nav data-sidebar></nav>
+      <main class="main">
+        <div class="page-head">
+          <h1 data-de="Profil">Profile</h1>
+          <span class="grow"></span>
+          <span class="search"><span data-de="Suchen …">Search…</span><span class="kbd">Ctrl K</span></span>
+          <span class="btn ghost">⋯ <span data-de="CV importieren, Öffentliches Profil exportieren">Import a CV, Export public profile</span></span>
+        </div>
+        <div class="tabs"><span class="on" data-de="Stammprofil">Master profile</span><span data-de="Kriterien">Criteria</span><span data-de="Schreibstil">Writing style</span></div>
+
+        <div class="split" style="grid-template-columns: 190px 300px 1fr">
+          <div class="stack small" style="gap:2px">
+            <span class="co">1</span>
+            <span style="padding:4px 8px" data-de="Persönliches">Personal</span>
+            <span style="padding:4px 8px" data-de="Kurzprofil">Headline</span>
+            <span style="padding:4px 8px; background:var(--card); border-radius:8px; font-weight:600" data-de="Berufserfahrung · 3">Experience · 3</span>
+            <span style="padding:4px 8px" data-de="Ausbildung · 2">Education · 2</span>
+            <span style="padding:4px 8px" data-de="Projekte · 2">Projects · 2</span>
+            <span style="padding:4px 8px" class="row between"><span data-de="Kenntnisse · 14">Skills · 14</span><span class="badge dashed">2</span></span>
+            <span style="padding:4px 8px" data-de="Sprachen · 3">Languages · 3</span>
+            <span style="padding:4px 8px" data-de="Zertifikate · 1">Certificates · 1</span>
+            <span style="padding:4px 8px" data-de="Auszeichnungen · 1">Awards · 1</span>
+            <span style="padding:4px 8px" class="muted" data-de="Freiwilligenarbeit · 0">Volunteering · 0</span>
+            <span style="padding:4px 8px" class="muted" data-de="Publikationen · 0">Publications · 0</span>
+            <span style="padding:4px 8px" data-de="Referenzen · 2">References · 2</span>
+            <span style="padding:4px 8px" data-de="Interessen · 2">Interests · 2</span>
+            <span style="padding:4px 8px" data-de="Links · 2">Links · 2</span>
+          </div>
+
+          <div class="stack">
+            <div class="row between"><b data-de="Berufserfahrung">Experience</b><span class="btn sm">+ <span data-de="Hinzufügen">Add</span></span></div>
+            <div class="card stack" style="padding:10px 12px; gap:2px; border-color:var(--ink)"><span class="row"><span class="muted" aria-label="Move">⠿</span><b>Teaching assistant</b></span><span class="small muted">Universität Reusstal · 02.2026 – <span data-de="heute">now</span></span></div>
+            <div class="card stack" style="padding:10px 12px; gap:2px"><span class="row"><span class="muted">⠿</span><b>Software engineering intern</b></span><span class="small muted">Quellwerk Software AG · 08.2024 – 06.2025</span></div>
+            <div class="card stack unverified" style="padding:10px 12px; gap:2px"><span class="row between"><span class="row"><span class="muted">⠿</span><b>Working student, IT support</b></span><span class="row"><span class="co">2</span><span class="badge dashed" data-de="Nicht bestätigt">Unverified</span></span></span><span class="small muted">Hochschule Aaregg · 09.2022 – 07.2024</span></div>
+          </div>
+
+          <div class="card stack" style="overflow:hidden">
+            <div class="row between">
+              <h2 style="margin:0">Teaching assistant, Applied Statistics</h2>
+              <span class="row small"><span class="co">3</span><span class="muted" data-de="Sichtbar:">Visible:</span><span class="check"><span class="box on">✓</span>CV</span><span class="check"><span class="box on">✓</span>Portfolio</span><span class="check"><span class="box"></span><span data-de="Privat">Private</span></span></span>
+            </div>
+            <div class="grid-2" style="gap:10px">
+              <div class="field"><label data-de="Arbeitgeber">Employer</label><div class="input">Universität Reusstal</div></div>
+              <div class="field"><label data-de="Art · Pensum">Type · workload</label><div class="input">Teaching assistant · 20&nbsp;%</div></div>
+            </div>
+            <div class="field">
+              <label class="row between"><span><span class="co">4</span><span data-de="Titel">Title</span></span><span class="seg small"><span class="on">EN</span><span>DE</span></span></label>
+              <div class="input">Teaching assistant, Applied Statistics</div>
+              <span class="small"><span class="muted" data-de="DE fehlt ·">DE missing ·</span> <a class="link" href="#" data-de="Mit KI übersetzen">Translate with AI</a></span>
+            </div>
+            <div class="stack" style="gap:6px">
+              <div class="row between"><label class="small" style="font-weight:600"><span class="co">5</span><span data-de="Aufzählungspunkte (Bibliothek)">Bullets (library)</span></label><span class="btn sm">+ <span data-de="Formulierung">Phrasing</span></span></div>
+              <div class="input small" style="align-items:flex-start">⠿ <span>Ran weekly exercise sessions for 80 students in regression and hypothesis testing <span class="chip">teaching</span> <span class="chip">statistics</span></span></div>
+              <div class="input small" style="align-items:flex-start">⠿ <span>Built Python notebooks for the exercises, reused by 2 later courses <span class="chip">python</span> <span class="chip">technical</span></span></div>
+              <div class="small" style="border:1px dashed var(--ink-2); border-radius:8px; padding:6px 10px">ⓘ <span data-de="Hinweis: Der zweite Punkt hat eine Zahl, der erste nicht. Ergebnis ergänzen?">Hint: the second bullet has a number, the first doesn't. Add a result?</span></div>
+            </div>
+            <div class="row between small muted"><span><span class="co">6</span><span data-de="Verwendet in 2 Lebenslauf-Varianten · Verlauf (4)">Used in 2 CV variants · history (4)</span></span><span class="row"><span class="btn sm" data-de="Duplizieren">Duplicate</span><span class="btn sm" data-de="Löschen">Delete</span></span></div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+
+<section class="wf-notes">
+  <h2>Profile editor · IA #17 · spec §6 Profile editor</h2>
+  <dl>
+    <dt>Purpose</dt><dd>Maintain the master profile, one section per page, list on the left, detail on the right.</dd>
+    <dt>Primary action</dt><dd>None in the header (editing saves as you go). Per section: <b>+ Add</b>.</dd>
+    <dt>Components</dt><dd><code>SortableList</code>, <code>BilingualField</code>, <code>accordion</code> (small screens), <code>LabelBadge</code> "Unverified", <code>EmptyState card</code>, route <code>tabs</code> (Master profile / Criteria / Writing style)</dd>
+    <dt>Empty section</dt><dd>"No experience yet." with <b>Add experience</b>.</dd>
+    <dt>Cross-links</dt><dd>Any "Unverified" badge elsewhere in the app → this screen at that item. "Used in 2 CV variants" → <a href="20-cv-library.html">CV library</a> filtered.</dd>
+  </dl>
+  <h3>Notes</h3>
+  <ol>
+    <li><span class="co">1</span> Section rail with counts; the dashed "2" marks unverified skills (badge only for items needing action). Empty sections stay listed in muted text.</li>
+    <li><span class="co">2</span> Unverified items: dashed border + "Unverified" badge, with <b>Verify</b> in the detail.</li>
+    <li><span class="co">3</span> Visibility per item (CV, portfolio, private). Private items are never sent to an AI provider; the detail says so when Private is checked.</li>
+    <li><span class="co">4</span> <code>BilingualField</code>: EN / DE tabs per text field, a "missing" hint, <b>Translate with AI</b> (result marked unverified until confirmed).</li>
+    <li><span class="co">5</span> Bullet library: several phrasings per achievement with tags; drag to reorder. Completeness hints are inline and non-blocking.</li>
+    <li><span class="co">6</span> Change awareness: editing an item used by variants flags them "Master profile changed". Item history appears when version history is on.</li>
+  </ol>
+  <h3>Principles traded off</h3>
+  <p><b>Built for two languages (7):</b> three columns at 1280 px are tight with German section names ("Freiwilligenarbeit"); below 1100 px the section rail becomes a select above the list.</p>
+</section>
+</body>
+</html>

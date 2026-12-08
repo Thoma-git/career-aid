@@ -430,6 +430,41 @@ Page title, the search field that opens the palette (with `KeyHint` "Ctrl K"), a
 
 A Home card (#4: Today, New, Waiting, Needs attention): `card` with a title, a count in words ("3 due"), up to five `item` rows and "Show all". Hidden while empty, except Today ("Nothing due today").
 
+### 3.7 Added by the D.6 review (decision 0015)
+
+#### `ModelPicker`
+
+Picks one model for a role (primary or backup) in onboarding (#2) and Settings → AI (#29).
+
+- Built from: `toggle-group` (**Local | Cloud**, Local by default), a search `input`, `item` lists (installed, recommended, Hugging Face), a `table` for Hugging Face results (model, quantisation, size, licence, downloads), `CostLabel` / `PrivacyLabel` / `OpennessLabel`, `ProgressRun` for downloads, the key `field` with **Test** for cloud providers.
+- Props: `role: 'primary' | 'backup'`, `value: ModelRef | null`, `localOnly: boolean` (cloud entries shown but blocked with the reason).
+- Hugging Face results are filtered to GGUF and to what fits the machine's memory; models that barely fit say "tight fit".
+- Accessibility: the switch is a tablist; the selected model is a radio in a radiogroup per list.
+
+#### `CompanyHeader`
+
+Logo, company name (largest text on Job detail), industry, size, founding year, place, website, two-line summary, sources with date, **Refresh**, **Watch company**. Each missing fact reads "unknown". Logo `img` has the company name as alt text; with no logo, a neutral placeholder with initials.
+
+#### `AtAGlance`
+
+A row of up to six tiles (level, type and contract length, workload and start, place and commute, salary, deadline). Each tile: label, value, one muted line with the source or detail; the source also in its tooltip (principle 4). Two columns below 900 px.
+
+#### `CriteriaCheck`
+
+The user's criteria against one job: one row per criterion with ✓ met / ✕ not met / ? unknown, the posting's value and the criterion. Not-met rows first. Built on `FilterResult`.
+
+#### `CvBrief`
+
+Tailoring step 1 (#16): sortable section rows (`SortableList`) with include `checkbox` and an items rule (`select`: all, highest only, N most relevant, max N bullets each), plus pages, language, length, design and starting point (`toggle-group`, `select`). Shows the skill's suggestion as applied values, never hidden. **Save as my default brief**.
+
+#### `ProfileMapping`
+
+Tailoring step 2: the master profile tree with a chip per item naming the CV sections it feeds ("→ Projects, Summary"); unused items muted, unverified dashed. Hover and focus link an item to its section card and its text in the preview.
+
+#### `SelectionAssist`
+
+AI on a selection in `MarkdownEditor` (#24). A floating bar at the selection (Rewrite, Shorten, Expand, Paragraph from this, Ask…; Ctrl/⌘ J), and the result as an inline suggestion card under the text it changes: diff, sources, **Accept** (Y) / **Reject** (N) / Try again. Nothing replaces text without Accept. The bar is a `toolbar` with roving focus; the suggestion is announced politely.
+
 ### Drag and drop
 
 dnd-kit is used in three places only (decision of 2026-12-08, D.5): the Tracker board, `SortableList` (profile items, theme section order, dossier order, rounds) and nothing else. Every drag has a keyboard path and a menu path (**Move to…**, Alt+↑/↓). Files dropped from the desktop (Add a job image, Documents upload) use the native drop events with a visible drop zone that is also a button for the file picker.
@@ -441,34 +476,34 @@ The components each screen needs beyond the shell (`sidebar`, `WorkspaceSwitcher
 | # | Screen | Components |
 | --- | --- | --- |
 | 1 | Welcome | `toggle-group` (language), `button`, `alert` (folder refused) |
-| 2 | Onboarding | step indicator (`ol` of steps), `CostLabel`/`PrivacyLabel`/`OpennessLabel`, `command` (model picker), `ProgressRun` (model download), `switch` (Keep my data on this device), `field`s, `EmptyState blocked` |
+| 2 | Onboarding | step indicator (`ol` of steps), `ModelPicker` ×2 (primary, backup), `CostLabel`/`PrivacyLabel`/`OpennessLabel`, `ProgressRun` (model download), `switch` (Keep my data on this device), `field`s, `EmptyState blocked` |
 | 3 | CV import review | `resizable`, `PdfPreview` (highlights), `ImportReviewItem`, `alert-dialog` (Confirm all) |
 | 4 | Home | `HomeCard`, `item`, `DeadlineCountdown`, `FitBadge`, `StatusBadge`, `ReadinessBadge`, `EmptyState card` |
 | 5 | Inbox | `JobList`, `FitBadge`, `DismissMenu`, filters (`popover`), Add a job `dialog`, `EmptyState` (page, filtered) |
 | 6 | Find me … results | `ProgressRun`, `JobList`, `FilterResult`, `WhatWillBeSent` |
-| 7 | Job detail | `FitBadge` + `ScoreExplainer`, `FilterResult`, `CoverageTable`, `SalaryBar`, `MarkdownView`, `DismissMenu`, `EmptyState blocked` |
+| 7 | Job detail | `CompanyHeader`, `AtAGlance`, `CriteriaCheck`, `FitBadge` + `ScoreExplainer`, `CoverageTable` (required / preferred), `SalaryBar`, `MarkdownView`, `DismissMenu`, `EmptyState blocked` |
 | 8 | Sources | `item` lists, `dialog` (saved search), `CostLabel`, `EmptyState` |
 | 9 | Run log | `accordion`, `data-table`, `FilterResult`, `CostLabel` |
 | 10 | Tracker board | `TrackerBoard`, `RoundsChain` mini, `DeadlineCountdown`, `FitBadge` |
 | 11 | Tracker table | `data-table`, `StatusBadge`, `RoundsChain` mini, `FitBadge` |
 | 12 | Contacts | `data-table`, `avatar`, `combobox` (merge) |
 | 13 | Offers | `table`, `SalaryBar` |
-| 14 | Application workspace | `tabs`, `StatusBadge`, `DeadlineCountdown`, `FitBadge`, `ChecklistItem`, `RoundsChain`, `CoverageTable compact`, Mark as submitted `dialog`, `alert` (CV changed, no archive) |
+| 14 | Application workspace | `tabs`, `StatusBadge`, `DeadlineCountdown`, `FitBadge`, `ChecklistItem`, `RoundsChain`, `CoverageTable compact`, Mark as submitted `dialog`, `alert` (CV changed, no archive), `select` (CV variant, recommended preselected), Download all (zip) |
 | 15 | Round panel | `sheet`, `RoundsChain` (header), `date-picker`, `MarkdownEditor`, `WhatWillBeSent` (prep pack), `alert-dialog` (failed) |
-| 16 | Tailoring diff review | `resizable`, `DiffReview`, `GroundingNote`, `CoverageTable`, `ProgressRun` |
+| 16 | Tailoring | step 1: `CvBrief`; step 2: `resizable` (three panels), `ProfileMapping`, `DiffReview` per section, `GroundingNote`, `CoverageTable compact`, `PdfPreview`, `ProgressRun` |
 | 17 | Profile editor | `SortableList`, `BilingualField`, `accordion`, `LabelBadge` via "Unverified", `EmptyState card` |
 | 18 | Criteria | `field`s, `slider` + inputs, `DiffReview` (suggestion) |
 | 19 | Writing style | `MarkdownEditor`, `EmptyState card` |
 | 20 | CV library | `card` grid, `aspect-ratio` thumbnails, `ReadinessBadge`, `dropdown-menu`, `EmptyState` |
-| 21 | Variant editor | `resizable`, master profile tree (`SortableList` + `checkbox`), `PdfPreview`, `toggle-group` (DE/EN), `ReadinessBadge`, review mode sections |
+| 21 | Variant editor | `resizable`, master profile tree (`SortableList` + `checkbox`), `PdfPreview`, `toggle-group` (DE/EN), `ReadinessBadge`, AI draft actions (Write a summary, Rephrase bullets), review mode sections |
 | 22 | Theme editor | `field`s, `SortableList` (section order), `PdfPreview` |
 | 23 | Letters & messages | `item` list grouped, `ReadinessBadge`, `EmptyState` |
-| 24 | Letter / message editor | `resizable`, `MarkdownEditor`, `PdfPreview`, `DiffReview compare`, `GroundingNote`, `ProgressRun` |
-| 25 | Documents | `card`/`item` list, `aspect-ratio`, drop zone, `PdfPreview`, `EmptyState` |
+| 24 | Letter / message editor | `resizable`, `MarkdownEditor` + `SelectionAssist`, `PdfPreview`, `DiffReview compare`, `GroundingNote`, `ProgressRun` |
+| 25 | Documents | `card`/`item` list with type, pages and size, `aspect-ratio`, drop zone, `PdfPreview`, Tools `dropdown-menu`, `EmptyState` |
 | 26 | Dossier builder | `SortableList`, `ChecklistItem` (pre-selection), `progress` (size), `PdfPreview` |
 | 27 | Statistics | `chart` with "View data" `table`, `select` (period), `EmptyState` per chart |
 | 28 | Repair Center | `item` list, `alert`, `alert-dialog` (discard), `EmptyState` |
-| 29 | Settings | `tabs`/sub-nav, `field`s, `switch`, `CostLabel`/`PrivacyLabel`/`OpennessLabel`, `command`, `ProgressRun`, `WhatWillBeSent` (what's sent page) |
+| 29 | Settings | `tabs`/sub-nav, `field`s, `switch`, `ModelPicker` ×2, `CostLabel`/`PrivacyLabel`/`OpennessLabel`, `ProgressRun`, `WhatWillBeSent` (what's sent page) |
 
 ## 5. Principles traded off
 

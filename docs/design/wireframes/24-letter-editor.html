@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>career-aid wireframe · Letter editor</title>
+<link rel="stylesheet" href="wireframe.css">
+<script src="shell.js"></script>
+</head>
+<body data-screen="#24 Letter editor · /letters/:letterId" data-active="letters">
+<div class="wf-stage">
+  <div class="window">
+    <div class="stripe"></div>
+    <div class="app">
+      <nav data-sidebar></nav>
+      <main class="main tight">
+        <div class="stack" style="gap:6px">
+          <span class="crumbs"><a href="#" data-de="Briefe">Letters</a> › Statistikamt Zentralschweiz</span>
+          <div class="page-head">
+            <div class="stack" style="gap:2px">
+              <h1 style="font-size:22px" data-de="Motivationsschreiben">Cover letter</h1>
+              <span class="small muted"><a class="link" href="14-application-workspace.html">Werkstudent:in Data Analytics</a> · DE · <span data-de="passt zu «Data DE»">matches "Data DE"</span></span>
+            </div>
+            <span class="grow"></span>
+            <span class="btn sm"><span data-de="Version 3 von 3">Version 3 of 3</span> ⌄</span><span class="btn sm" data-de="Vergleichen">Compare</span>
+            <span class="badge">✎ <span data-de="Überarbeiten · 1 Notiz">Needs work · 1 note</span></span>
+            <span class="btn primary" data-de="Prüfen">Review</span>
+          </div>
+        </div>
+
+        <div class="row" style="flex-wrap:nowrap">
+          <span class="co">1</span>
+          <div class="input" style="flex:1">✦ <span class="muted" data-de="KI bitten … z. B. «Schreib mir ein Motivationsschreiben aus meinem Profil», «kürzer», «Bachelorarbeit erwähnen»">Ask AI… e.g. "write me a cover letter from my profile", "shorter", "mention the thesis"</span></div>
+          <span class="btn" data-de="Senden">Send</span>
+          <span class="small muted nowrap">~CHF&nbsp;0.00 · <span data-de="lokal">local</span></span>
+        </div>
+
+        <div class="split" style="grid-template-columns: 1.15fr 6px 0.85fr">
+          <div class="card stack" style="overflow:visible; font-family: ui-monospace, monospace; font-size:13px">
+            <div class="row between small" style="font-family:system-ui"><b>Markdown</b><span class="muted" data-de="Absätze = Abschnitte für die Prüfung">paragraphs = sections for review</span></div>
+            <div>**Werkstudent:in Data Analytics, 40–60&nbsp;%**</div>
+            <div>Sehr geehrte Frau Muster</div>
+            <div>Ihre Ausschreibung verbindet zwei Dinge, die mich im Master am meisten beschäftigen: statistische Modelle und offene Verwaltungsdaten. …</div>
+
+            <div class="rel" style="font-family:system-ui">
+              <div class="row" style="margin-bottom:4px"><span class="co">2</span><span class="floatbar"><span data-de="Umschreiben">Rewrite</span><span data-de="Kürzen">Shorten</span><span data-de="Ausbauen">Expand</span><span data-de="Absatz daraus schreiben">Paragraph from this</span><span data-de="Fragen …">Ask…</span></span></div>
+            </div>
+            <div><span class="sel">In meiner Bachelorarbeit habe ich Busverspätungen aus offenen Fahrplandaten vorhergesagt.</span> Diese Erfahrung möchte ich bei Ihnen einbringen.</div>
+
+            <div class="suggest" style="font-family:system-ui; font-size:13px">
+              <div class="row between small"><b><span class="co">3</span><span data-de="Vorschlag: Absatz daraus schreiben">Suggestion: paragraph from this</span></b><span class="muted" data-de="ersetzt die Markierung">replaces the selection</span></div>
+              <div class="diff-ins">In meiner Bachelorarbeit habe ich mit Regressionsmodellen Busverspätungen aus offenen Fahrplandaten vorhergesagt. Genau diese Verbindung aus Statistik und öffentlichen Daten sehe ich in Ihrer Ausschreibung …</div>
+              <div class="small muted">↳ <span data-de="Quellen:">sources:</span> BSc thesis · Transit delay dashboard</div>
+              <div class="row"><span class="btn sm"><span data-de="Annehmen">Accept</span> <span class="kbd">Y</span></span><span class="btn sm"><span data-de="Ablehnen">Reject</span> <span class="kbd">N</span></span><span class="btn sm ghost" data-de="Nochmals">Try again</span></div>
+            </div>
+
+            <div class="lines"><i></i><i></i></div>
+            <div>Freundliche Grüsse<br>Jane Doe</div>
+          </div>
+
+          <div style="background:var(--line); border-radius:3px"></div>
+
+          <div class="stack" style="overflow:hidden">
+            <div class="card a4 stack" style="padding:20px; gap:8px; border-radius:2px; width:86%; margin:0 auto">
+              <span class="small">Jane Doe<br>Pilatusstrasse 12<br>6003 Luzern</span>
+              <span class="small" style="margin-left:50%">Statistikamt Zentralschweiz<br>Frau M. Muster<br>Zug</span>
+              <span class="small">Luzern, 8. Dezember 2026</span>
+              <b class="small">Werkstudent:in Data Analytics, 40–60&nbsp;%</b>
+              <div class="lines"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+              <span class="small">Freundliche Grüsse<br>Jane Doe</span>
+              <span class="small muted">Beilagen: Lebenslauf, Notenauszug, Arbeitszeugnis</span>
+            </div>
+            <div class="row between small"><span class="co">4</span><span data-de="1 Seite · Brief im Schweizer Format (de-CH)">1 page · Swiss letter format (de-CH)</span><span class="btn sm" data-de="PDF herunterladen">Download PDF</span></div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+
+<section class="wf-states">
+  <h2>Other states (not part of the screen above)</h2>
+  <div class="grid-2">
+    <div class="card stack">
+      <span class="state-label">Form answer (new type, decision 0015): same editor, no PDF</span>
+      <div class="field"><label>Question from the form</label><div class="input">Warum möchten Sie bei uns arbeiten?</div></div>
+      <div class="input area small">Mich reizt die Verbindung aus Statistik und offenen Verwaltungsdaten …</div>
+      <div class="row between small"><span class="muted">412 / 1&nbsp;000 characters (the form's limit)</span><span class="row"><span class="btn sm">Copy</span><span class="btn sm">Mark as sent</span></span></div>
+      <span class="small muted">An application can hold several answers, one per form question. The AI uses the master profile, the job and the application.</span>
+    </div>
+    <div class="card stack">
+      <span class="state-label">Message (follow-up, email …)</span>
+      <div class="row"><div class="input" style="flex:1">Subject: Application Werkstudent:in Data Analytics</div></div>
+      <div class="row small"><span class="muted">412 / 600</span><span class="btn sm">Copy</span><span class="btn sm">Copy subject</span><span class="btn sm">Open in mail app</span><span class="btn sm">Mark as sent</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="wf-notes">
+  <h2>Letter / message editor · IA #24 · spec §11 Workflow · decision 0015</h2>
+  <dl>
+    <dt>Purpose</dt><dd>Write, rework, version and copy one letter, message or form answer, with AI help where the user points.</dd>
+    <dt>Primary action</dt><dd><b>Review</b> (letters: per paragraph; messages and form answers: one read-through). Ready letters show <b>Download PDF</b>; ready messages and form answers show <b>Copy</b> as their primary.</dd>
+    <dt>Components</dt><dd><code>resizable</code>, <code>MarkdownEditor</code> with <code>SelectionAssist</code> (new: floating bar + inline suggestion), <code>PdfPreview</code>, <code>DiffReview compare</code>, <code>GroundingNote</code>, <code>ProgressRun</code>, <code>ReadinessBadge</code></dd>
+    <dt>Cross-links</dt><dd>From the application's Write… menu or the palette ("Write follow-up for Statistikamt"): two clicks or one shortcut (IA §6).</dd>
+  </dl>
+  <h3>Notes</h3>
+  <ol>
+    <li><span class="co">1</span> General request: "write me a cover letter from my profile", "shorter". A whole-letter result becomes a new version; Compare shows two versions side by side.</li>
+    <li><span class="co">2</span> Select text → a floating bar appears at the selection: Rewrite, Shorten, Expand, Paragraph from this, Ask… (free request about the selection). Keyboard: Ctrl/⌘ J opens the bar on the current selection or paragraph.</li>
+    <li><span class="co">3</span> The result appears right below the text it changes, as a suggestion with its sources: Accept, Reject, Try again. Nothing replaces text without Accept (principle 1). Grounding violations mark the suggestion and list the claim.</li>
+    <li><span class="co">4</span> Swiss letter format (spec §11): sender, recipient, place and date, bold subject without "Betreff:", "Freundliche Grüsse", attachments line from the checklist.</li>
+  </ol>
+  <h3>Principles traded off</h3>
+  <p><b>Calm (3) vs AI drafts, you decide (1):</b> suggestions push the text down while open. Locality wins: the proposal sits where the change will land, not in a side panel.</p>
+</section>
+</body>
+</html>

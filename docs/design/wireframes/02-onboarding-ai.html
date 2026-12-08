@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>career-aid wireframe · Onboarding: AI setup</title>
+<link rel="stylesheet" href="wireframe.css">
+<script src="shell.js"></script>
+</head>
+<body data-screen="#2 Onboarding · AI setup · /onboarding/ai">
+<div class="wf-stage">
+  <div class="window">
+    <div class="stripe"></div>
+    <div class="app" style="justify-content:center; padding:28px 40px">
+      <div class="stack lg" style="width:860px; max-width:100%">
+        <ol class="steps" aria-label="Setup steps">
+          <li class="done" data-de="Ordner">Folder</li>
+          <li class="on" aria-current="step">AI</li>
+          <li data-de="Profilquelle">Profile source</li>
+          <li data-de="Prüfen">Review</li>
+          <li data-de="Kriterien">Criteria</li>
+          <li data-de="Schreibstil">Writing style</li>
+          <li data-de="Erster Lebenslauf">First CV</li>
+          <li data-de="Fertig">Done</li>
+        </ol>
+
+        <div class="stack" style="gap:4px">
+          <h1 style="font-size:26px;font-weight:600" data-de="KI einrichten">Set up AI</h1>
+          <p class="muted" style="margin:0" data-de="KI entwirft Bewertungen, Lebensläufe und Briefe; Sie entscheiden. Wählen Sie ein Hauptmodell und, wenn Sie möchten, ein Ersatzmodell für den Fall, dass das Hauptmodell nicht antwortet.">AI drafts evaluations, CVs and letters; you decide. Pick a primary model and, if you like, a backup for when the primary doesn't respond.</p>
+        </div>
+
+        <!-- PRIMARY -->
+        <div class="card stack">
+          <div class="row between">
+            <h2 style="margin:0"><span class="co">1</span><span data-de="Hauptmodell">Primary model</span></h2>
+            <span class="row"><span class="co">2</span><span class="seg" role="tablist" aria-label="Where the model runs"><span class="on" data-de="Lokal">Local</span><span>Cloud</span></span></span>
+          </div>
+
+          <div class="row small muted" style="gap:14px">
+            <span>✓ Ollama · localhost:11434</span><span data-de="llama.cpp server, LM Studio: nicht gefunden">llama.cpp server, LM Studio: not found</span><span>16&nbsp;GB <span data-de="Arbeitsspeicher">memory</span></span>
+          </div>
+
+          <div class="input"><span aria-hidden="true">⌕</span><span class="muted" data-de="Lokale Modelle suchen, z. B. «qwen», «gemma», «mistral»">Search local models, e.g. "qwen", "gemma", "mistral"</span></div>
+
+          <div class="stack" style="gap:4px">
+            <span class="small muted" data-de="Installiert">Installed</span>
+            <div class="row between" style="border:2px solid var(--ink); border-radius:10px; padding:8px 12px">
+              <span class="row"><span aria-hidden="true">◉</span><b>qwen3:8b</b><span class="small muted">5.2&nbsp;GB · 32k context · <span data-de="nur Text">text only</span></span></span>
+              <span class="row"><span class="badge outline">⌂ <span data-de="Bleibt auf Ihrem Computer">Stays on your computer</span></span><span class="badge outline" data-de="Kostenlos">Free</span><span class="badge outline">Open source</span></span>
+            </div>
+          </div>
+
+          <div class="stack" style="gap:4px">
+            <span class="small muted"><span class="co">3</span><span data-de="Empfohlen für diesen Computer">Recommended for this computer</span></span>
+            <div class="row between" style="border:1px solid var(--line); border-radius:10px; padding:8px 12px">
+              <span class="row"><span aria-hidden="true">○</span><b>gemma3:12b</b><span class="small muted">8.1&nbsp;GB · 128k context · <span data-de="Text und Bilder">text + images</span> · <span data-de="am besten in unseren Tests">best in our tests</span></span></span>
+              <span class="btn sm" data-de="Herunterladen">Download</span>
+            </div>
+          </div>
+
+          <div class="stack" style="gap:4px">
+            <span class="small muted"><span class="co">4</span><span data-de="Von Hugging Face (GGUF, passt in 16 GB)">From Hugging Face (GGUF, fits 16&nbsp;GB)</span> · <a class="link" href="#" data-de="Alle Grössen zeigen">show all sizes</a></span>
+            <div class="card flush">
+              <table class="t small">
+                <thead><tr><th data-de="Modell">Model</th><th data-de="Variante">Quantisation</th><th class="num" data-de="Grösse">Size</th><th data-de="Lizenz">Licence</th><th class="num" data-de="Downloads">Downloads</th><th><span class="sr-only">Action</span></th></tr></thead>
+                <tbody>
+                  <tr><td>bartowski/Qwen3-14B-GGUF</td><td>Q4_K_M</td><td class="num">9.0&nbsp;GB</td><td>Apache-2.0</td><td class="num">412k</td><td><span class="btn sm" data-de="Herunterladen">Download</span></td></tr>
+                  <tr><td>unsloth/gemma-3-12b-it-GGUF</td><td>Q4_K_M</td><td class="num">7.3&nbsp;GB</td><td>Gemma</td><td class="num">298k</td><td><span class="btn sm" data-de="Herunterladen">Download</span></td></tr>
+                  <tr><td>bartowski/Mistral-Small-24B-GGUF</td><td>Q3_K_M</td><td class="num">11.5&nbsp;GB</td><td>Apache-2.0</td><td class="num">156k</td><td><span class="small muted" data-de="knapp">tight fit</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- BACKUP -->
+        <div class="card stack">
+          <div class="row between">
+            <h2 style="margin:0"><span class="co">5</span><span data-de="Ersatzmodell (optional)">Backup model (optional)</span></h2>
+            <span class="seg"><span data-de="Lokal">Local</span><span class="on">Cloud</span></span>
+          </div>
+          <p class="small muted" style="margin:0" data-de="Wird verwendet, wenn das Hauptmodell nicht antwortet. Von lokal zu Cloud wird jedes Mal zuerst gefragt.">Used when the primary doesn't respond. Switching from local to cloud always asks you first.</p>
+          <div class="divider-list">
+            <div class="row between">
+              <span class="row"><span aria-hidden="true">○</span><b>Google Gemini</b><span class="small muted">gemini-2.5-flash</span></span>
+              <span class="row"><span class="badge outline" data-de="Gratis-Kontingent, Limits gelten">Free tier — limits apply</span><span class="badge dashed" data-de="Gratis-Kontingent kann mit Ihren Daten trainieren">Free tier may train on your data</span><span class="badge outline">Proprietary</span></span>
+            </div>
+            <div class="row between">
+              <span class="row"><span aria-hidden="true">◉</span><b>Anthropic</b><span class="small muted">claude-haiku-5-5</span></span>
+              <span class="row"><span class="badge outline" data-de="ca. CHF 0.01 pro Aktion">about CHF&nbsp;0.01 per action</span><span class="badge outline" data-de="Nicht für Training verwendet">Not used for training</span><span class="badge outline">Proprietary</span></span>
+            </div>
+            <div class="row" style="flex-wrap:nowrap; padding-left:24px">
+              <div class="field" style="flex:1"><label data-de="API-Schlüssel (im Schlüsselbund des Systems gespeichert)">API key (stored in your system keychain)</label><div class="input">••••••••••••••••••••</div></div>
+              <span class="btn" style="align-self:end" data-de="Testen">Test</span>
+              <span class="small" style="align-self:end; padding-bottom:6px">✓ <span data-de="ok">OK</span></span>
+            </div>
+            <div class="row between muted small"><span>OpenAI · Mistral · OpenRouter · <span data-de="Eigener Endpunkt">Custom endpoint</span></span><a class="link" href="#" data-de="Alle zeigen">Show all</a></div>
+          </div>
+        </div>
+
+        <div class="card row between">
+          <span class="row"><span class="toggle"></span><b data-de="Meine Daten auf diesem Gerät behalten">Keep my data on this device</b><span class="co">6</span></span>
+          <span class="small muted" data-de="An: nur lokale Modelle; ein Cloud-Ersatzmodell wird gesperrt.">On: local models only; a cloud backup is blocked.</span>
+        </div>
+
+        <div class="row between">
+          <span class="row"><a class="link" href="#" data-de="Vorerst überspringen">Skip for now</a><span class="small muted" data-de="KI-Funktionen bleiben aus, bis Sie sie einrichten.">AI features stay off until you set them up.</span></span>
+          <span class="row"><span class="btn" data-de="Zurück">Back</span><span class="btn primary" data-de="Diese verwenden">Use these</span></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section class="wf-states">
+  <h2>Other states (not part of the screen above)</h2>
+  <div class="grid-3">
+    <div class="card stack">
+      <span class="state-label">Primary on Cloud</span>
+      <span class="small">The same provider list as the backup card, with labels and key field. A cloud model can always be the primary.</span>
+    </div>
+    <div class="card stack">
+      <span class="state-label">No local runtime found</span>
+      <b class="small">No local AI runtime found</b>
+      <span class="small muted">Install Ollama (free, open source), then come back. <a class="link" href="#">Install guide</a> · <a class="link" href="#">Check again</a></span>
+      <span class="small muted">Or switch to Cloud.</span>
+    </div>
+    <div class="card stack">
+      <span class="state-label">Downloading</span>
+      <div class="row between small"><span>gemma3:12b · 2.3 of 8.1&nbsp;GB · 1 min 40 s</span><span class="btn sm ghost">Stop <span class="kbd">Esc</span></span></div>
+      <div style="height:6px; background:var(--line); border-radius:3px"><div style="width:28%; height:6px; background:var(--ink); border-radius:3px"></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="wf-notes">
+  <h2>Onboarding: AI setup · IA #2 (step "ai") · spec §6 step 2, §14 · decision 0015</h2>
+  <dl>
+    <dt>Purpose</dt><dd>Choose a primary model and an optional backup. Skippable.</dd>
+    <dt>Primary action</dt><dd><b>Use these</b>: saves primary and backup, goes to Profile source.</dd>
+    <dt>Components</dt><dd><code>ModelPicker</code> (new: Local | Cloud <code>toggle-group</code>, search, installed / recommended / Hugging Face lists), <code>CostLabel</code> / <code>PrivacyLabel</code> / <code>OpennessLabel</code>, <code>ProgressRun</code>, <code>switch</code>, <code>field</code></dd>
+    <dt>Reused by</dt><dd>Settings → AI (<a href="29-settings-ai.html">#29</a>) uses the same two pickers.</dd>
+  </dl>
+  <h3>Notes</h3>
+  <ol>
+    <li><span class="co">1</span> Two cards, one per role. The earlier "Models" card (fast and strong tiers) is gone; the primary fills both tiers, and tiers are under Settings → AI → Advanced.</li>
+    <li><span class="co">2</span> Local | Cloud switch, Local by default. The switch only changes what the list shows; the current choice stays selected when switching.</li>
+    <li><span class="co">3</span> Recommended models come from the evals (spec §14, S7). One-click download through Ollama, with size and progress.</li>
+    <li><span class="co">4</span> Hugging Face search: public GGUF models, filtered to what fits memory, sorted by downloads, with licence shown. Download pulls <code>hf.co/&lt;user&gt;/&lt;repo&gt;:&lt;quant&gt;</code> through Ollama. Only shown while Ollama is installed.</li>
+    <li><span class="co">5</span> The backup is optional. Local → cloud switching asks before every action, with "What will be sent" and the cost (decision 0015).</li>
+    <li><span class="co">6</span> With "Keep my data on this device" on, a cloud backup stays listed but is marked blocked, with the reason.</li>
+  </ol>
+  <h3>Principles traded off</h3>
+  <p><b>Calm (3) vs local-first trust (2):</b> every model carries three labels. Trust wins; the Hugging Face table and the cloud list are collapsed to three rows each.</p>
+</section>
+</body>
+</html>

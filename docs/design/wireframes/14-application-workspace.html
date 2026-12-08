@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>career-aid wireframe · Application workspace</title>
+<link rel="stylesheet" href="wireframe.css">
+<script src="shell.js"></script>
+</head>
+<body data-screen="#14 Application workspace · /tracker/:applicationId/checklist" data-active="tracker">
+<div class="wf-stage">
+  <div class="window">
+    <div class="stripe"></div>
+    <div class="app">
+      <nav data-sidebar></nav>
+      <main class="main">
+        <div class="stack" style="gap:6px">
+          <span class="crumbs"><a href="10-tracker-board.html" data-de="Bewerbungen">Tracker</a> › Statistikamt Zentralschweiz</span>
+          <div class="page-head">
+            <div class="stack" style="gap:2px">
+              <h1>Werkstudent:in Data Analytics</h1>
+              <span class="muted">Statistikamt Zentralschweiz · Zug · <span class="nowrap">40–60&nbsp;%</span></span>
+            </div>
+            <span class="grow"></span>
+            <span class="btn">✎ <span data-de="Schreiben …">Write…</span> ⌄</span>
+            <span class="btn primary" data-de="Als eingereicht markieren">Mark as submitted</span>
+          </div>
+        </div>
+
+        <div class="card row" style="padding:10px 16px; gap:18px">
+          <span class="co">1</span>
+          <span class="badge outline">✎ <span data-de="In Vorbereitung">Preparing</span></span>
+          <span>⏱ <b data-de="Noch 12 Tage">12 days left</b> <span class="small muted" data-de="(20.12.2026)">(20 Dec 2026)</span></span>
+          <span class="badge solid">▲ Strong · 82</span>
+          <span class="grow" style="flex:1"></span>
+          <span class="small"><span class="muted" data-de="Nächster Schritt:">Next:</span> <b data-de="Notenauszug hochladen">Upload transcript</b></span>
+        </div>
+
+        <div class="banner small"><span class="co">2</span>⚑ <b data-de="1 blockierender Punkt:">1 blocking item:</b> <span data-de="Notenauszug mit Credits in Statistik fehlt.">Transcript with statistics credits is missing.</span><span style="flex:1"></span><span class="btn sm" data-de="Hochladen">Upload</span></div>
+
+        <div class="tabs">
+          <span data-de="Inserat">Posting</span><span class="on" data-de="Checkliste">Checklist</span><span data-de="Lebenslauf">CV</span><span data-de="Brief">Letter</span><span data-de="Nachrichten">Messages</span><span data-de="Dokumente">Documents</span><span data-de="Kontakte">Contacts</span><span data-de="Notizen">Notes</span><span data-de="Prozess">Process</span>
+        </div>
+
+        <div class="split" style="grid-template-columns: 1.4fr 1fr">
+          <div class="card stack">
+            <h2><span class="co">3</span><span data-de="Unterlagen">Documents asked for</span><span class="meta">2 / 6 <span data-de="bereit">ready</span> · <span class="btn sm">↓ <span data-de="Alle herunterladen (zip)">Download all (zip)</span></span></span></h2>
+            <div class="divider-list">
+              <div class="row between"><span class="row"><span class="badge dashed">○ <span data-de="fehlt">missing</span></span><span><b data-de="Notenauszug mit Credits in Statistik">Transcript with statistics credits</b><br><span class="small muted" data-de="aus dem Inserat">from the posting</span></span></span><span class="btn sm" data-de="Hochladen">Upload</span></div>
+              <div class="row between"><span class="row"><span class="badge">↻ <span data-de="veraltet">needs update</span></span><span><b data-de="Immatrikulationsbestätigung">Enrolment confirmation</b><br><span class="small muted" data-de="HS 2025 · neueres Semester vorhanden?">Autumn 2025 · a newer term exists?</span></span></span><span class="btn sm" data-de="Ersetzen">Replace</span></div>
+              <div class="row between"><span class="row"><span class="badge outline">● <span data-de="verfügbar">available</span></span><span><b data-de="Arbeitsprobe (GitHub-Link)">Work sample (GitHub link)</b><br><span class="small muted">Transit delay dashboard · git.example.com/janedoe</span></span></span><span class="row"><span class="btn sm" data-de="Bestätigen">Confirm</span></span></div>
+              <div class="row between"><span class="row"><span class="badge outline">● <span data-de="verfügbar">available</span></span><span><b>Arbeitszeugnis Quellwerk</b><br><span class="small muted">PDF · 2 p · 0.4&nbsp;MB</span></span></span><span class="row"><span class="btn sm ghost" aria-label="Download">↓</span><span class="btn sm" data-de="Bestätigen">Confirm</span></span></div>
+              <div class="row between"><span class="row"><span class="badge solid">✓ <span data-de="bereit">ready</span></span><b data-de="Lebenslauf">CV</b><span class="co">4</span><span class="input" style="min-height:28px; padding:2px 10px">Data DE <span class="badge outline" style="margin-left:6px" data-de="Empfohlen">Recommended</span><span class="unit">⌄</span></span></span><span class="row"><span class="btn sm ghost" aria-label="Download">↓</span><a class="link small" href="#" data-de="Öffnen">Open</a></span></div>
+              <div class="row between"><span class="row"><span class="badge solid">✓ <span data-de="bereit">ready</span></span><span><b data-de="Motivationsschreiben">Cover letter</b><br><span class="small muted">PDF · 1 p · 0.1&nbsp;MB</span></span></span><span class="row"><span class="btn sm ghost" aria-label="Download">↓</span><a class="link small" href="#" data-de="Öffnen">Open</a></span></div>
+            </div>
+            <span class="small muted">+ <a class="link" href="#" data-de="Punkt hinzufügen">Add item</a></span>
+          </div>
+
+          <div class="stack lg">
+            <div class="card stack">
+              <h2 data-de="Lücken und Hinweise">Gaps and notes</h2>
+              <div class="small stack" style="gap:6px">
+                <span>△ <span data-de="Das Inserat verlangt Credits in Statistik: Ihr Notenauszug muss sie zeigen.">The posting asks for credits in statistics: your transcript must show them.</span></span>
+                <span>ⓘ <span data-de="Immatrikulationsbestätigung könnte nötig sein.">An enrolment confirmation may be needed.</span></span>
+              </div>
+            </div>
+            <div class="card stack">
+              <h2><span class="co">5</span><span data-de="Prozess">Process</span></h2>
+              <span class="chain" aria-label="Rounds: next step unknown"><i class="u"></i></span>
+              <span class="small muted" data-de="Ablauf nicht im Inserat. Nach dem Einreichen erscheint hier «Eingereicht».">Process not in the posting. After submitting, "Submitted" appears here.</span>
+            </div>
+            <div class="card stack">
+              <h2 data-de="Archiv">Archive</h2>
+              <span class="small">✓ <span data-de="Inserat archiviert am 08.12.2026 (HTML, PDF)">Posting archived 8 Dec 2026 (HTML, PDF)</span></span>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+
+<section class="wf-notes">
+  <h2>Application workspace · IA #14 · spec §9 Preparation workspace, Requirements checklist</h2>
+  <dl>
+    <dt>Purpose</dt><dd>Prepare, submit and follow one application; everything about it in one place.</dd>
+    <dt>Primary action</dt><dd><b>Mark as submitted</b> while preparing (dialog: date, channel, files pre-selected from the checklist; then the snapshot is written). After submission the primary action becomes the round's next step (e.g. <b>Add what's next</b>).</dd>
+    <dt>Components</dt><dd>route <code>tabs</code>, <code>StatusBadge</code>, <code>DeadlineCountdown</code>, <code>FitBadge</code>, <code>ChecklistItem</code>, <code>RoundsChain</code>, <code>CoverageTable compact</code>, Mark as submitted <code>dialog</code>, <code>alert</code> (CV changed, no archive), <code>dropdown-menu</code> (Write…)</dd>
+    <dt>Cross-links (IA §6)</dt><dd>Checklist <b>Upload</b> → Documents upload with the category pre-filled (one click). CV tab → Use as is / Tailor a copy (→ <a href="16-tailoring-review.html">#16</a>) / Create from master. Write… → <a href="24-letter-editor.html">Letter editor</a>. Documents tab → <a href="26-dossier-builder.html">Dossier builder</a>.</dd>
+  </dl>
+  <h3>Notes</h3>
+  <ol>
+    <li><span class="co">1</span> Top bar (spec §9): status, deadline countdown, fit, next action. Always visible on every tab.</li>
+    <li><span class="co">2</span> Blocking checklist items pinned above the tabs until ready; the user can still continue (never a hard block). Other banners in this slot: "CV changed since you applied", "No archive of the posting yet".</li>
+    <li><span class="co">3</span> Checklist states: missing (dashed ○), needs update (↻), available (●), ready (solid ✓), not applicable (struck). Each row has one action.</li>
+    <li><span class="co">4</span> CV choice right in the checklist (decision 0015): a dropdown of every CV variant, with the <code>cv-variant-match</code> pick marked "Recommended" and preselected. Choosing another one is always possible; the CV tab shows the full ranking with "covers 7/9 — missing: R". Each ready or available item has ↓ Download; <b>Download all (zip)</b> names files with the download pattern (<code>Doe_Jane_CV_DE.pdf</code>).</li>
+    <li><span class="co">5</span> Before submission the Process card shows one "?" node (or the planned rounds when the posting states them).</li>
+    <li>A fresh application opens on Checklist. The CV tab before a variant is linked shows the reuse-before-create ranking ("Data DE — covers 7/9 requirements, Ready — missing: R").</li>
+    <li>Process tab after submission: the full <code>RoundsChain</code>; clicking a node opens the round panel (<code>sheet</code>, #15) over it.</li>
+  </ol>
+  <h3>Principles traded off</h3>
+  <p><b>Calm (3):</b> nine tabs is a lot; they are all part of spec §9. The checklist is the default tab, so the user lands on what to do next. In DE the tab row wraps to two lines below 1100 px rather than hiding tabs behind "More".</p>
+</section>
+</body>
+</html>

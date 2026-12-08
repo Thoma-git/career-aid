@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>career-aid wireframe · Tracker board</title>
+<link rel="stylesheet" href="wireframe.css">
+<script src="shell.js"></script>
+</head>
+<body data-screen="#10 Tracker board · /tracker" data-active="tracker">
+<div class="wf-stage">
+  <div class="window">
+    <div class="stripe"></div>
+    <div class="app">
+      <nav data-sidebar></nav>
+      <main class="main">
+        <div class="page-head">
+          <h1 data-de="Bewerbungen">Tracker</h1>
+          <span class="grow"></span>
+          <span class="search"><span data-de="Suchen …">Search…</span><span class="kbd">Ctrl K</span></span>
+        </div>
+
+        <div class="row between">
+          <div class="tabs" style="border:0"><span class="co">1</span><span class="on" data-de="Board">Board</span><a href="11-tracker-table.html" style="text-decoration:none"><span data-de="Tabelle">Table</span></a><span data-de="Kontakte">Contacts</span><span data-de="Angebote">Offers</span></div>
+          <div class="input" style="width:300px"><span class="muted" data-de="Stellen, Notizen, Kontakte filtern …">Filter jobs, notes, contacts…</span></div>
+        </div>
+
+        <div class="board">
+          <div class="col">
+            <h3><span data-de="Interessiert">Interested</span><span class="muted">1</span></h3>
+            <div class="tcard"><b>Data Engineer Werkstudent</b><span class="muted">Brünigmed Health · Bern</span><span class="row between"><span class="badge outline">◇ Partial · 55</span></span></div>
+          </div>
+          <div class="col">
+            <h3><span data-de="In Vorbereitung">Preparing</span><span class="muted">2</span></h3>
+            <div class="tcard focus-ring">
+              <b>Werkstudent:in Data Analytics</b><span class="muted">Statistikamt Zentralschweiz · Zug</span>
+              <span class="row between"><span class="badge solid">▲ Strong · 82</span><span class="small"><span class="co">2</span>⏱ <b data-de="12 Tage">12 days</b></span></span>
+              <span class="small muted">⚑ <span data-de="Notenauszug hochladen">Upload transcript</span></span>
+            </div>
+            <div class="tcard"><b>Working Student Software Engineering</b><span class="muted">Alpenlinie Verkehrsbetriebe · Luzern</span><span class="row between"><span class="badge">◆ Good · 71</span><span class="small muted" data-de="keine Frist">no deadline</span></span></div>
+          </div>
+          <div class="col">
+            <h3><span data-de="Eingereicht">Submitted</span><span class="muted">2</span></h3>
+            <div class="tcard"><b>Junior Data Engineer</b><span class="muted">Limmatgrund Gesundheitsdaten AG</span><span class="row between"><span class="chain" aria-label="Rounds: submitted passed, next unknown"><i class="p"></i><i class="u"></i></span><span class="small muted" data-de="wartet 6 Tage">waiting 6 days</span></span></div>
+            <div class="tcard"><b>Software Developer 40&nbsp;%</b><span class="muted">Seetal Logistik</span><span class="row between"><span class="chain"><i class="p"></i><i class="u"></i></span><span class="small muted" data-de="wartet 19 Tage">waiting 19 days</span></span></div>
+            <div class="dropzone"><span class="co">3</span><span data-de="Hier ablegen: «Als eingereicht markieren» wird geöffnet">Drop here: opens "Mark as submitted"</span></div>
+          </div>
+          <div class="col">
+            <h3><span data-de="Im Prozess">In process</span><span class="muted">1</span></h3>
+            <div class="tcard"><b>Data Analyst Praktikum</b><span class="muted">Rigi Versicherungen</span><span class="row between"><span class="chain" aria-label="Rounds: submitted passed, phone screen passed, interview on 15 Dec, case study planned"><i class="p"></i><i class="p"></i><i class="c"></i><i></i></span></span><span class="small"><span data-de="Interview">Interview</span> · <b data-de="Di 15.12., 10:00">Tue 15 Dec, 10:00</b></span></div>
+          </div>
+          <div class="col">
+            <h3><span data-de="Angebot">Offer</span><span class="muted">0</span></h3>
+            <div class="small muted" style="padding:8px" data-de="Angebote erscheinen hier.">Offers appear here.</div>
+          </div>
+        </div>
+
+        <div class="card row between" style="padding:10px 16px">
+          <span class="row"><span class="co">4</span><b data-de="Abgeschlossen">Closed</b><span class="muted small" data-de="3 abgelehnt · 1 ohne Antwort · 1 zurückgezogen">3 rejected · 1 ghosted · 1 withdrawn</span></span>
+          <span class="small">⌄ <span data-de="Zeigen">Show</span></span>
+        </div>
+
+        <div class="small" style="border:1px dashed var(--ink-2); border-radius:10px; padding:8px 12px; background:var(--card)">
+          <span class="co">5</span>⊘ <span data-de="«Junior Data Engineer» kann nicht zurück zu «In Vorbereitung»: Eingereichte Bewerbungen bleiben eingereicht. Sie können sie zurückziehen.">"Junior Data Engineer" can't move back to Preparing: a submitted application stays submitted. You can withdraw it instead.</span>
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+
+<section class="wf-notes">
+  <h2>Tracker board · IA #10 · spec §12 Tracker, §9 Status lifecycle</h2>
+  <dl>
+    <dt>Purpose</dt><dd>Every live application by status, at a glance.</dd>
+    <dt>Primary action</dt><dd>None in the header: applications start from a job (Inbox). The screen's main act is opening a card.</dd>
+    <dt>Components</dt><dd><code>TrackerBoard</code> (dnd-kit), <code>RoundsChain</code> mini, <code>DeadlineCountdown</code>, <code>FitBadge</code>, route <code>tabs</code> for the view switch</dd>
+    <dt>Cross-links</dt><dd>Card → <a href="14-application-workspace.html">Application workspace</a>. Table view → <a href="11-tracker-table.html">#11</a>.</dd>
+    <dt>Empty</dt><dd>"No applications yet. Start one from a job in the Inbox." with a link to the Inbox.</dd>
+  </dl>
+  <h3>Notes</h3>
+  <ol>
+    <li><span class="co">1</span> Board / Table / Contacts / Offers are links styled as tabs (they change the route). Offers is hidden until an offer exists; drawn here to show its place.</li>
+    <li><span class="co">2</span> Cards show only what drives the next decision: fit, deadline countdown (bold when ≤ 7 days), next action or days waiting, mini RoundsChain.</li>
+    <li><span class="co">3</span> Dropping into Submitted opens the Mark as submitted dialog, because submitting needs a snapshot (spec §9). Every drag also has a keyboard path (Space to lift, arrows, Space to drop) and a "Move to…" menu.</li>
+    <li><span class="co">4</span> Closed states (accepted, rejected, ghosted, withdrawn, closed) collapse into one group under the board.</li>
+    <li><span class="co">5</span> Illegal moves snap back and say why, inline, with the legal alternative.</li>
+  </ol>
+  <h3>Principles traded off</h3>
+  <p><b>Built for two languages (7):</b> five columns at 1280 px leave about 180 px per card; "Werkstudent:in Data Analytics" wraps to two lines. Below 900 px the board scrolls horizontally rather than squeezing columns.</p>
+</section>
+</body>
+</html>

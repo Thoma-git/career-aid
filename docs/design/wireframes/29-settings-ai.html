@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>career-aid wireframe · Settings → AI</title>
+<link rel="stylesheet" href="wireframe.css">
+<script src="shell.js"></script>
+</head>
+<body data-screen="#29 Settings → AI · /settings/ai" data-active="settings">
+<div class="wf-stage">
+  <div class="window">
+    <div class="stripe"></div>
+    <div class="app">
+      <nav data-sidebar></nav>
+      <main class="main">
+        <div class="page-head">
+          <h1 data-de="Einstellungen">Settings</h1>
+          <span class="grow"></span>
+          <span class="search"><span data-de="Suchen …">Search…</span><span class="kbd">Ctrl K</span></span>
+        </div>
+
+        <div class="split" style="grid-template-columns: 200px 1fr">
+          <div class="stack small" style="gap:2px">
+            <span class="co">1</span>
+            <span style="padding:4px 8px" data-de="Arbeitsbereiche">Workspaces</span>
+            <span style="padding:4px 8px; background:var(--card); border-radius:8px; font-weight:600">AI</span>
+            <span style="padding:4px 8px" data-de="Suche und Zeitplan">Search &amp; schedule</span>
+            <span style="padding:4px 8px" data-de="Erinnerungen">Reminders</span>
+            <span style="padding:4px 8px" data-de="Dokumente">Documents</span>
+            <span style="padding:4px 8px" data-de="Sprache und Region">Language &amp; locale</span>
+            <span style="padding:4px 8px" data-de="Sicherungen">Backups</span>
+            <span style="padding:4px 8px" data-de="Darstellung">Appearance</span>
+            <span style="padding:4px 8px" data-de="Über">About</span>
+          </div>
+
+          <div class="stack lg" style="max-width:780px">
+            <div class="card stack">
+              <div class="row between">
+                <span class="row"><span class="toggle on"></span><b data-de="Meine Daten auf diesem Gerät behalten">Keep my data on this device</b><span class="co">2</span></span>
+                <span class="badge outline">● <span data-de="Nur lokal">Local only</span></span>
+              </div>
+              <span class="small muted" data-de="Alle Stufen und Skills verwenden lokale Modelle; Cloud-Aufrufe und eingebaute Suche sind blockiert. Stellenseiten, Suchanfragen und die Verbindungssuche gehen weiterhin online.">Every tier and skill uses local models; cloud calls and built-in search are blocked. Job pages, search queries and the commute lookup still go online.</span>
+            </div>
+
+            <div class="card stack">
+              <h2><span class="co">4</span><span data-de="Modelle">Models</span></h2>
+              <div class="divider-list">
+                <div class="row between">
+                  <span class="row"><b style="width:90px" data-de="Hauptmodell">Primary</b><span>qwen3:8b · Ollama</span><span class="badge outline">⌂ <span data-de="Lokal">Local</span></span></span>
+                  <span class="row small"><span class="muted" data-de="diesen Monat CHF 0.00">this month CHF&nbsp;0.00</span><span class="btn sm" data-de="Ändern">Change</span></span>
+                </div>
+                <div class="row between">
+                  <span class="row"><b style="width:90px" data-de="Ersatz">Backup</b><span>claude-haiku-5-5 · Anthropic</span><span class="badge dashed">⊘ <span data-de="Gesperrt: nur lokal">Blocked: local only</span></span></span>
+                  <span class="row small"><span class="muted" data-de="0 Wechsel diesen Monat">0 switches this month</span><span class="btn sm" data-de="Ändern">Change</span></span>
+                </div>
+              </div>
+              <span class="small"><a class="link" href="#" data-de="Erweitert: schnelle und starke Stufe, pro Skill überschreiben (0 aktiv)">Advanced: fast and strong tier, per-skill overrides (0 active)</a></span>
+            </div>
+
+            <div class="card stack">
+              <h2><span data-de="Anbieter">Providers</span> <span class="meta"><a class="link" href="#" data-de="+ Anbieter">+ Provider</a></span></h2>
+              <div class="divider-list">
+                <div class="row between">
+                  <span><b>Ollama</b> <span class="small muted">localhost:11434 · 2 <span data-de="Modelle">models</span></span></span>
+                  <span class="row"><span class="badge outline">⌂ <span data-de="Bleibt auf Ihrem Computer">Stays on your computer</span></span><span class="badge outline">Open source</span><span class="btn sm ghost">⋯</span></span>
+                </div>
+                <div class="row between">
+                  <span><b>Anthropic</b> <span class="small muted" data-de="Schlüssel gespeichert">key stored</span></span>
+                  <span class="row"><span class="badge dashed">⊘ <span data-de="Blockiert (nur lokal)">Blocked (local only)</span></span><span class="btn sm" data-de="Testen">Test</span><span class="btn sm" data-de="Entfernen">Remove</span></span>
+                </div>
+                <div class="row between">
+                  <span><b>llama.cpp server</b> <span class="small muted">192.168.1.20:8080</span></span>
+                  <span class="row"><span class="check small"><span class="box on">✓</span><span data-de="Das ist mein eigener Rechner">This is my own machine</span></span><span class="co">3</span></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card stack">
+              <h2 data-de="Suchquellen">Search sources</h2>
+              <div class="row between">
+                <span><b>Brave Search</b> <span class="small muted" data-de="Gratis-Kontingent">free quota</span></span>
+                <span class="small nowrap"><span class="co">5</span><span data-de="412 von 2&nbsp;000 diesen Monat · Pause bei 90&nbsp;%">412 of 2&nbsp;000 this month · pauses at 90&nbsp;%</span></span>
+              </div>
+              <div style="height:6px; background:var(--line); border-radius:3px; position:relative"><div style="width:21%; height:6px; background:var(--ink); border-radius:3px"></div><div style="position:absolute; left:90%; top:-3px; height:12px; border-left:2px dashed var(--ink-2)"></div></div>
+            </div>
+
+            <div class="card row between">
+              <span><b data-de="Monatsbudget">Monthly budget</b> <span class="small muted" data-de="Warnung bei 80&nbsp;%, geplante Läufe stoppen bei 100&nbsp;%">warn at 80&nbsp;%, scheduled runs stop at 100&nbsp;%</span></span>
+              <div class="input" style="width:140px">CHF&nbsp;5.00</div>
+            </div>
+            <span class="small muted" data-de="Weitere Abschnitte: Schwärzung (nur Cloud), Was gesendet wird (Standard)">More sections: Redaction (cloud only), What's sent (default view)</span>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+
+<section class="wf-notes">
+  <h2>Settings → AI · IA #29 · spec §15 Settings pages, §14</h2>
+  <dl>
+    <dt>Purpose</dt><dd>Everything about AI in one page: providers, local runtimes, keys, models per tier, search sources, budget, privacy.</dd>
+    <dt>Primary action</dt><dd>None: settings take effect at once (switches) or on leaving a field.</dd>
+    <dt>Components</dt><dd>sub-nav, <code>field</code>s, <code>switch</code>, <code>CostLabel</code> / <code>PrivacyLabel</code> / <code>OpennessLabel</code>, <code>command</code> (model picker), <code>ProgressRun</code> (download), <code>WhatWillBeSent</code></dd>
+    <dt>Nothing configured</dt><dd>The onboarding AI step in place (<a href="02-onboarding-ai.html">#2</a>).</dd>
+  </dl>
+  <h3>Notes</h3>
+  <ol>
+    <li><span class="co">1</span> Nine settings pages in a sub-nav (spec §15); German labels fit 200 px.</li>
+    <li><span class="co">2</span> The local-only switch is first, because it changes what everything below may do. Turning it on while a tier uses a cloud model lists the affected tiers and asks for local replacements.</li>
+    <li><span class="co">3</span> "This is my own machine" per endpoint makes a LAN runtime count as local (decision 0011).</li>
+    <li><span class="co">4</span> Primary and backup (decision 0015), each with <b>Change</b>, which opens the same <code>ModelPicker</code> as onboarding. The backup shows how often it took over this month. Tiers and per-skill overrides are under Advanced, with a count, so they don't crowd the page.</li>
+    <li><span class="co">5</span> Quota guard: usage against the free quota with the 90&nbsp;% stop line (counts are shared across workspaces that use the same key).</li>
+    <li>Keys show "key stored" with Test and Remove, never a masked key (spec §14).</li>
+  </ol>
+  <h3>Principles traded off</h3>
+  <p><b>Calm (3) vs local-first trust (2):</b> trust wins; a blocked provider stays visible with its reason rather than being hidden.</p>
+</section>
+</body>
+</html>

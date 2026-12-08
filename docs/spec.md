@@ -30,6 +30,11 @@ This is the build brief for an AI coding agent. Build the app milestone by miles
 | Snapshot | Read-only frozen copy of exactly what was sent to an employer. |
 | Skill | A versioned prompt file that defines one AI task (e.g. write a cover letter). |
 | Checklist | Per-application list of required documents and requirements, with what is available or missing. |
+| Primary model | The model AI actions use first; local or cloud (decision 0015). |
+| Backup model | Optional model used when the primary fails; a local-to-cloud switch always asks first (decision 0015). |
+| Company record | Facts about one employer (size, founding year, summary, logo), each with its source, shared by all its jobs (decision 0015). |
+| CV brief | The user's settings for one tailoring run: sections, items per section, page limit, language, length (decision 0015). |
+| Form answer | Plain text for an employer's application form, written instead of a PDF cover letter (decision 0015). |
 
 ## 2. Product vision and principles
 
@@ -176,6 +181,7 @@ One data folder holds everything about one person. Files are the source of truth
     variants/<variant-id>/render.pdf
   letters/<letter-id>/letter.yaml   # meta + body (Markdown)
   letters/<letter-id>/render.pdf
+  companies/<company-id>/company.yaml    # facts per employer + logo file (decision 0015)
   jobs/<job-id>/job.yaml
   jobs/<job-id>/evaluation.yaml
   jobs/<job-id>/posting/text.md          # always, once extracted
@@ -200,7 +206,7 @@ One data folder holds everything about one person. Files are the source of truth
 ```
 
 - All ids are ULIDs. All timestamps are ISO 8601 with offset. All text files are UTF-8 with LF line endings.
-- The manifest `career-aid.json` contains: `app: "career-aid"`, `schemaVersion` (integer), `createdAt`, `createdWithAppVersion`, `profileName`, `defaultDocumentLanguage`, `locale` (e.g. `de-CH`).
+- The manifest `career-aid.json` contains: `app: "career-aid"`, `schemaVersion` (integer), `createdAt`, `createdWithAppVersion`, `profileName`, `defaultDocumentLanguage`, `locale` (e.g. `de-CH`), `defaultThemeId` (the theme new CV variants start with; decision 0015).
 - The `schemaVersion` of the data format is independent of the app version.
 
 ### Writing safely (MUST)
@@ -347,7 +353,7 @@ interface Criteria {
   roles: string[];                     // "software engineer", "AI engineer", "full-stack"
   keywords: string[]; excludeKeywords: string[];
   seniority: Array<"student"|"intern"|"junior"|"mid"|"senior">;
-  workload: { minPercent: number; maxPercent: number; acceptFullTimeIfStrongFit: boolean };
+  workload: { minPercent: number; maxPercent: number; strongFitMaxPercent?: number };  // above maxPercent, up to this, only for a strong fit (decision 0015)
   location: { origin: string; maxCommuteMinutes: number; transport: "public"; remote: "no"|"hybrid-ok"|"remote-only"|"any" };  // car and bike routing: after v1 (open question 6)
   languagesSpoken: Lang[];
   salary?: { minimum: number; currency: string; period: "year"|"month"|"hour"; basis: "fte"|"actual" };
@@ -365,7 +371,8 @@ interface Criteria {
 interface Job {
   id: Id;
   sources: Array<{ kind: "scheduled"|"search"|"watchlist"|"link"|"text"|"image"; url?: string; site?: string; seenAt: ISODateTime; runId?: Id }>;
-  company: string; title: string; location: string; remote?: "onsite"|"hybrid"|"remote";
+  company: string; companyId?: Id;    // companyId → companies/<id>/company.yaml
+  title: string; location: string; remote?: "onsite"|"hybrid"|"remote";
   workload?: { minPercent?: number; maxPercent?: number; text?: string };
   seniority?: string; employmentType?: string; contractDuration?: string;
   postingLanguage: Lang | string;
@@ -387,6 +394,21 @@ interface Job {
 }
 ```
 
+### Company (`companies/<id>/company.yaml`)
+
+```ts
+interface Company {
+  id: Id; name: string; aliases: string[];          // aliases help dedup ("Statistikamt ZS")
+  website?: string; logoFile?: string;               // logo stored in the company folder
+  facts: Array<{
+    field: "size"|"founded"|"headquarters"|"industry"|"summary";
+    value: string;                                  // "50–200 employees", "1998", two-line summary …
+    source: { kind: "posting"|"website"|"wikidata"|"user"; url?: string; retrievedAt: ISODateTime };
+  }>;                                               // a field no source states is absent and shown as "unknown"
+  watch?: boolean;                                  // also in searches/watchlist.yaml (section 7)
+}
+```
+
 ### Evaluation (`jobs/<id>/evaluation.yaml`)
 
 ```ts
@@ -399,6 +421,8 @@ interface Evaluation {
   fitLabel: "strong"|"good"|"partial"|"weak";
   pros: string[]; cons: string[];
   gaps: Array<{ requirement: string; suggestion: string }>;
+  coverage: Array<{ requirement: string; layer: "required"|"preferred"; status: "covered"|"partly"|"missing";
+                    evidence: Array<{ profileItemId?: Id; note?: string }> }>;   // the requirements coverage table
   salary?: SalaryEstimate;            // section 8
 }
 ```
@@ -495,7 +519,7 @@ interface DocumentRecord {
   id: Id; title: string;
   category: "cv"|"letter"|"reference-letter"|"diploma"|"transcript"|"language-certificate"|"certificate"|"work-sample"|"photo"|"identity"|"other";
   language?: Lang; issuedAt?: ISODate; issuer?: string; expiresAt?: ISODate;
-  files: Array<{ path: string; sha256: string; pages?: number }>;
+  files: Array<{ path: string; sha256: string; pages?: number; sizeBytes: number; mimeType: string }>;
   tags: Tag[]; sensitive: boolean; notes?: string;
 }
 
@@ -511,9 +535,10 @@ The master profile is built once, verified item by item, and then maintained in 
 1. **Data folder** (section 4).
 2. **AI setup (skippable).**
    - The app first looks for local model runtimes and shows what it found (section 14).
-   - Choose one or more providers from a list with no preselection: local open-source options first, then the rest by cost, free first. Each option shows a cost label, a privacy label and an openness label.
-   - For a cloud provider, paste the API key (stored in the OS keychain) and run a test call.
-   - The app pre-fills a model for each tier from its suggestions for the chosen provider; a single local model fills both tiers. **Use these** accepts them, or the user picks others (section 14).
+   - Choose a **primary model** and, optionally, a **backup model** (decision 0015). Each picker has a **Local | Cloud** switch that starts on Local; nothing is preselected.
+     - Local: installed models of every detected runtime, the recommended models, and a search of GGUF models on Hugging Face filtered to what fits the computer's memory, downloaded through Ollama.
+     - Cloud: providers by cost, free first, each with a cost label, a privacy label and an openness label. Paste the API key (stored in the OS keychain) and run a test call.
+   - A cloud model can always be the primary. The app suggests one from the bundled list (section 14); **Use these** accepts the suggestion.
    - The **Keep my data on this device** switch is offered here.
    - Skipping disables AI features with a visible explanation.
 3. **Profile source.** Choose **Import a CV (PDF)**, **Start from scratch**, or **Import JSON Resume** (`resume.json`, for people coming from other tools).
@@ -620,6 +645,14 @@ The watchlist finds new postings at companies the user names, without any search
 - A merged job keeps all source URLs.
 - Every job ever shown (including dismissed ones) stays in the index, so it is never re-recommended. A reposted job that was dismissed stays dismissed. A reposted job the user saved shows a "reposted" badge.
 
+### Company records
+
+Every job links to a company record (`companies/<id>/company.yaml`, section 5; decision 0015), created on first sight of a company and matched by name and aliases.
+
+- Facts come only from free sources: the posting, the company's own website (its about page, fetched under the rules below), and Wikidata (open data, no key). The logo is the website's declared icon or Wikidata's logo, stored in the company folder.
+- The two-line summary is written by the fast-tier model from those sources only; the sources are untrusted input (section 14). Each fact keeps its source and `retrievedAt`. A fact no source states is shown as "unknown", never guessed.
+- Records are refreshed only on request (**Refresh company info**) or when older than 180 days and a new job of that company arrives.
+
 ### Fair use of sites (MUST)
 
 - Fetch only public pages, at most 1 request per second per host, and respect `robots.txt` for automated (scheduled, search and watchlist) fetching.
@@ -644,7 +677,7 @@ Each filter returns `pass`, `fail` or `unknown`. Unknown is not a fail: it shows
 
 | Filter | Rule |
 | --- | --- |
-| Workload | The posting's range overlaps the criteria range. Full-time passes only if `acceptFullTimeIfStrongFit` is set and the fit is strong. |
+| Workload | The posting's range overlaps the criteria range. A posting above `maxPercent` passes only if it starts at or below `strongFitMaxPercent` and the fit is strong (decision 0015). |
 | Commute | Public-transport time from the criteria origin to the job location is at most the maximum. Use the transport.opendata.ch connections API for Swiss locations (cache per location; attribution "Timetable data: opentransportdata.swiss"). Elsewhere, use Transitous (free for open-source projects; attribution and a contact in the user agent required, for which the app uses the project URL, never the user's email). If neither applies, use a model estimate marked "estimate". Hybrid or remote roles apply the limit only to on-site days and note that. |
 | Seniority / experience | The posting doesn't require more years or a higher level than the criteria allow. |
 | Language | The required languages are in `languagesSpoken` at the required level. |
@@ -659,7 +692,7 @@ Each filter returns `pass`, `fail` or `unknown`. Unknown is not a fail: it shows
 - Each dimension is scored 0–100 by the `job-evaluate` skill with a rationale and evidence. Evidence is either a profile item id or a short quote from the posting.
 - `fitScore` = weighted mean using `criteria.weights` (defaults: skills 30, interest 25, growth 15, workload 10, commute 10, company 5, seniority-fit 5). If any hard filter fails, the score is capped at 40.
 - Labels: strong ≥ 75, good 60–74, partial 40–59, weak < 40.
-- **Requirements coverage table:** each requirement from the posting → covered / partly / not covered, with the profile evidence. This table is reused by the CV reuse check and the letter skill.
+- **Requirements coverage table:** each requirement from the posting → covered / partly / not covered, with the profile evidence, in two layers: **required** (the posting's `requirements`) and **preferred** (`niceToHave`). This table is reused by the CV reuse check and the letter skill. Must-haves (section 10) are the required layer.
 - Pros, cons and gaps are short, specific sentences. Each gap has a suggestion ("Mention the statistics courses from the MSc", "Link the data-analysis project as a work sample").
 - An evaluation is **stale** when the profile or criteria hash changed. Show "Re-evaluate" without re-running automatically.
 
@@ -709,6 +742,7 @@ Starting an application archives the posting, builds the requirements checklist 
 - Item states: **missing** (nothing found), **available** (found, e.g. "Transcript MSc, issued 2026-09"), **needs-update** (found but older than the latest term, or in the wrong language), **ready** (the user confirmed the exact file), **not-applicable**.
 - The checklist also lists **requirement gaps** from the evaluation ("Posting asks for credits in statistics: your transcript must show them") and **eligibility notes** ("Enrolment confirmation may be needed").
 - Blocking items are shown at the top of the workspace until ready. The user can still continue.
+- Each ready or available item has **Download**, and the checklist has **Download all (zip)**, named with the download pattern (section 13).
 
 ### Preparation workspace
 
@@ -789,6 +823,8 @@ A CV = a theme (how it looks) + a variant (which master-profile content, in whic
 - **Right:** live PDF preview (debounced around 300 ms), page count, and an overflow warning when it exceeds the theme's maximum pages.
 - **Top:** language toggle (shows missing translations), theme picker, readiness control.
 - Unverified master items can't be checked in. They show as disabled with "Verify first".
+- The preview is the real render of the variant's theme, whatever its layout (one column, sidebar, user template).
+- **AI drafts in the editor** (decision 0015): **Write a summary** (the introduction text at the top of a CV) and **Rephrase bullets**, built from verified master items only, stored as local overrides with their source items, checked by the grounding check, and editable at any time.
 
 ### Readiness states
 
@@ -813,7 +849,7 @@ Opening the CV tab of an application runs the `cv-variant-match` step:
    - **Use as is.** Only offered when the variant is thumbs-up and covers all must-haves that the profile can cover at all.
    - **Tailor a copy.** Fork the best variant and run `cv-tailor` on the copy.
    - **Create from master.** Run `cv-tailor` starting from the full master profile.
-4. The chosen variant is linked to the application (`cvVariantId`).
+4. The chosen variant is linked to the application (`cvVariantId`). The CV tab also has a dropdown of every variant, with the top-ranked one marked "Recommended" and preselected; the user can always pick another.
 
 ### Tailoring rules (`cv-tailor` skill, MUST)
 
@@ -822,9 +858,8 @@ Opening the CV tab of an application runs the `cv-variant-match` step:
 - Every output bullet carries `sourceItemIds`. The grounding check (section 14) rejects any number or proper noun not present in those items.
 - The skill may **suggest** master items to include ("The posting asks for R; your course 'Applied Statistics' lists R. Include it?"), and may suggest new master bullets the user could write. It never writes them itself.
 - Output language = the posting language by default. The user can override it.
-- Respect the theme's maximum pages. When something must go, drop the least relevant items first.
-- The result is shown as a **diff against the source** (master or base variant): each change with a one-line reason, accept or reject per change, then save. The saved variant starts as Generated.
-- A **coverage report** is shown next to it: requirements covered, with where in the CV.
+- **CV brief first** (decision 0015): before the skill runs, the user sets sections and their order, items per section ("highest education only", "all projects"), maximum pages, language and length. The brief is pre-filled from the theme and the skill's suggestion. Respect the brief's maximum pages; when something must go, drop the least relevant items first.
+- The result is shown in three panels: the master profile (which items feed which CV section), the coverage report (requirements covered, with where in the CV) and the PDF preview. Each generated section shows its changes as a **diff against the source** (master or base variant) with one-line reasons and its source items, and can be accepted, edited or regenerated; then save. The saved variant starts as Generated.
 
 ### Example (from the owner's real search)
 
@@ -850,6 +885,7 @@ Cover letters are formal, rendered documents. Messages are short plain texts to 
 | `offer-accept` / `offer-decline` / `withdraw` | Plain text + subject | Polite, short |
 | `negotiation` | Plain text + subject | Uses the salary estimate and offer data (section 12) |
 | `reference-request` | Plain text | Asks a reference person for permission or a letter |
+| `form-answer` | Plain text, the form's limit | Answer to one question of an employer's application form, sent instead of a PDF letter. Stores the question and its character limit; several per application (decision 0015) |
 
 ### Inputs to every writing skill
 
@@ -874,6 +910,7 @@ Cover letters are formal, rendered documents. Messages are short plain texts to 
 - **Write…** menu on the application and in the global command palette (Ctrl/Cmd+K: "Write follow-up for \<company>").
 - Generated drafts open in an editor (Markdown for letters with live PDF preview; plain text for messages) with Generated state, then Needs work or Thumbs up as for CVs. Messages need one read-through confirmation, not per-section review.
 - **Regenerate with instruction** ("shorter", "more technical", "mention the thesis") creates a new version. All versions are kept and can be compared.
+- **AI on a selection** (decision 0015): select text and choose Rewrite, Shorten, Expand or Write a paragraph from this, or type a request. The result appears as a suggestion next to the text it changes, to accept or reject; nothing replaces text without the user's action.
 - Messages: **Copy**, **Copy subject**, **Open in mail app** (a `mailto:` link with subject and body; attachments are added by the user). The app never sends anything itself.
 - A message marked as sent is stored on the application with its time (and in the next snapshot if it went with a submission). Sending a follow-up resets the follow-up reminder.
 
@@ -955,6 +992,8 @@ Every document a user might need for an application is in one place, ready to do
 
 - Categories (`DocumentRecord.category`): CVs (rendered variants, with the latest thumbs-up per language pinned at the top), cover letters, reference letters (Arbeitszeugnisse), diplomas, transcripts (Notenauszug, credit overview), language certificates, other certificates and courses, work samples (PDFs or links to repositories), photo, identity or permit documents, other.
 - Upload by drag and drop or file picker. The app copies the file into `documents/<id>/`, computes a hash, counts pages, and suggests title, category, language and issue date with a cheap model call or simple rules. The user confirms.
+- The list shows each file's type, page count and size ("PDF · 3 pages · 2.4 MB"), to help when a portal refuses a file.
+- **Tools** (decision 0015): resize and recompress images (Electron `nativeImage`), images to PDF (Typst), split and extract pages (pdf-lib), merge (the dossier builder). Each tool writes a new document and keeps the original. Lowering the resolution of images inside an existing PDF waits for spike S8.
 - Each document: preview (PDF and images), metadata editing, tags, expiry date (with a reminder before expiry), notes, and "used in": applications whose snapshots include it.
 - Documents marked `sensitive` (identity, permit) are never sent to an AI provider and are excluded from automatic suggestions. They are only attached when the user picks them explicitly.
 - Snapshots appear in a read-only "Sent" group per application.
@@ -1014,7 +1053,12 @@ interface AiProvider {
   - a **privacy label**: "Stays on your computer", "Free tier may train on your data", "Not used for training";
   - an **openness label**: "Open source", "Proprietary service".
   - Gemini's free-tier privacy label depends on the user's region. The region comes from the profile's locale preset (`de-CH` means Switzerland). When the preset doesn't settle it, the stricter label is shown.
-- **Model tiers per task:** `fast` (extraction, dedup judge, filters, document classification) and `strong` (evaluation, tailoring, letters, prep). Once a provider is chosen, the app pre-fills both tiers from a bundled list of suggested models, shipped with the models.dev snapshot and backed by the evals; **Use these** accepts them. The user can pick a provider and model per tier in Settings, and can override it per skill (advanced). Models come from the provider's model list or can be typed by id. Capabilities and prices of cloud models come from a bundled models.dev snapshot (with `retrievedAt`) and OpenRouter's live prices, fetched only when OpenRouter is configured.
+- **Model tiers per task:** `fast` (extraction, dedup judge, filters, document classification) and `strong` (evaluation, tailoring, letters, prep). Once a provider is chosen, the app pre-fills both tiers from a bundled list of suggested models, shipped with the models.dev snapshot and backed by the evals; **Use these** accepts them. The user can pick a provider and model per tier in Settings, and can override it per skill (advanced). In the UI the user picks a **primary** and an optional **backup** model; the primary fills both tiers unless the user sets them apart under Advanced (decision 0015). Models come from the provider's model list or can be typed by id. Capabilities and prices of cloud models come from a bundled models.dev snapshot (with `retrievedAt`) and OpenRouter's live prices, fetched only when OpenRouter is configured.
+- **Backup model** (decision 0015). The runner switches to the backup when the primary fails: runtime unreachable, timeout, 5xx after retries, quota or budget block, or a context too small for the prompt.
+  - Primary and backup both local, or both cloud: the switch is automatic, and the result says which model did the work and why.
+  - Primary local, backup cloud: the app asks before every such action, with "What will be sent" and the cost. Without a yes, nothing is sent.
+  - While **Keep my data on this device** is on, a cloud backup is blocked, with the reason shown.
+  - Every switch is logged in the usage log with its reason.
 - **Context check (MUST).** Before every call, the runner estimates the prompt's tokens. If the prompt plus `maxTokens` won't fit the model's context, the call fails with a readable error instead of being sent.
 - **Web search** (decision 0004):
   - **One search path** (decision 0011). All web search goes through one `SearchSource` interface, and no skill gets a search tool. A skill that needs web sources names a query skill in its frontmatter (`search`). The runner runs that skill to write the queries, runs them through the configured source with the quota guard, fetches the top results under the fair-use rules (section 7), and passes the pages to the skill as untrusted `sources`.
@@ -1122,7 +1166,7 @@ One installation can manage several data folders, so the owner can help a friend
 | Page | Contents |
 | --- | --- |
 | Workspaces | Known data folders, switch, add, remove from list (never deletes files), reveal in file manager. The UI calls a profile a "workspace" (decision 0013) |
-| AI | Providers (several at once, with cost, privacy and openness labels), local runtimes and model download, **This is my own machine** per endpoint, **Keep my data on this device**, keys (keychain), provider + model per tier and per-skill overrides, search sources and quota guard, budget, redaction on/off (cloud only), "what's sent" default |
+| AI | Providers (several at once, with cost, privacy and openness labels), local runtimes and model download, **This is my own machine** per endpoint, **Keep my data on this device**, keys (keychain), primary and backup model, per tier and per-skill overrides (advanced), search sources and quota guard, budget, redaction on/off (cloud only), "what's sent" default |
 | Search & schedule | Start at login (minimised to tray), close to tray, catch-up behaviour, notification preferences. Saved searches, the company watchlist and run logs live in Inbox → Sources (decision 0013) |
 | Reminders | Defaults from section 12 |
 | Documents | File-naming pattern, dossier order, size limit |

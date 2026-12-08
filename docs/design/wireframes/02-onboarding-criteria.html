@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>career-aid wireframe · Criteria wizard</title>
+<link rel="stylesheet" href="wireframe.css">
+<script src="shell.js"></script>
+</head>
+<body data-screen="#2 / #18 Criteria wizard · /onboarding/criteria">
+<div class="wf-stage">
+  <div class="window">
+    <div class="stripe"></div>
+    <div class="app" style="justify-content:center; padding:28px 40px">
+      <div class="stack lg" style="width:820px; max-width:100%">
+        <ol class="steps" aria-label="Setup steps">
+          <li class="done" data-de="Ordner">Folder</li><li class="done">AI</li><li class="done" data-de="Profilquelle">Profile source</li><li class="done" data-de="Prüfen">Review</li>
+          <li class="on" aria-current="step" data-de="Kriterien">Criteria</li><li data-de="Schreibstil">Writing style</li><li data-de="Erster Lebenslauf">First CV</li><li data-de="Fertig">Done</li>
+        </ol>
+
+        <div class="row between">
+          <div class="stack" style="gap:4px">
+            <h1 style="font-size:26px;font-weight:600" data-de="Was suchen Sie?">What are you looking for?</h1>
+            <p class="muted" style="margin:0" data-de="Damit wird jede Stelle gefiltert und bewertet. Sie können alles später unter Profil → Kriterien ändern.">Every job is filtered and scored against this. You can change it any time in Profile → Criteria.</p>
+          </div>
+          <span class="row"><span class="co">1</span><span class="seg"><span data-de="1 Rolle">1 Role</span><span class="on" data-de="2 Wo und wann">2 Where &amp; when</span><span data-de="3 Lohn und Vorlieben">3 Pay &amp; preferences</span></span></span>
+        </div>
+
+        <div class="card stack">
+          <h2 class="muted"><span data-de="1 · Rolle">1 · Role</span> <span class="meta"><a class="link" href="#" data-de="Bearbeiten">Edit</a></span></h2>
+          <div class="small">Software engineer · Data engineer · Data analyst · ML engineer — <span data-de="Student, Praktikum">student, intern</span> — Python, SQL, TypeScript</div>
+        </div>
+
+        <div class="card stack">
+          <h2 data-de="2 · Wo und wann">2 · Where &amp; when</h2>
+          <div class="grid-2">
+            <div class="field">
+              <label data-de="Pensum">Workload</label>
+              <div class="row" style="flex-wrap:nowrap"><div class="input" style="width:90px">40 <span class="unit">%</span></div><span>–</span><div class="input" style="width:90px">60 <span class="unit">%</span></div></div>
+              <div class="slider"><b style="left:40%; width:20%"></b></div>
+              <span class="row small" style="flex-wrap:nowrap"><span class="box on">✓</span><span data-de="Bei starker Passung auch bis">If the fit is strong, also accept up to</span><span class="input" style="width:80px; min-height:26px; padding:2px 8px">80 <span class="unit">%</span></span><span class="co">4</span></span>
+            </div>
+            <div class="field">
+              <label data-de="Startdatum frühestens">Earliest start</label>
+              <div class="input">01.02.2027 <span class="unit">▦</span></div>
+            </div>
+            <div class="field">
+              <label><span data-de="Arbeitsweg ab (Haltestelle oder Ort)">Commute from (a stop or town)</span><span class="co">2</span></label>
+              <div class="input">Luzern, Pilatusplatz <span class="unit">⌄</span></div>
+              <span class="small muted" data-de="Wird an die Verbindungssuche gesendet. Ihre Adresse nicht.">Sent to the commute lookup. Your address is not.</span>
+            </div>
+            <div class="field">
+              <label data-de="Höchstens, mit ÖV">At most, by public transport</label>
+              <div class="row" style="flex-wrap:nowrap"><div class="input" style="width:110px">60 <span class="unit">min</span></div><div class="slider" style="flex:1"><b style="left:0; width:50%"></b></div></div>
+            </div>
+            <div class="field">
+              <label data-de="Homeoffice">Remote</label>
+              <div class="seg"><span data-de="Nein">No</span><span class="on" data-de="Hybrid ok">Hybrid OK</span><span data-de="Nur remote">Remote only</span><span data-de="Egal">Any</span></div>
+            </div>
+            <div class="field">
+              <label data-de="Sprachen, die Sie sprechen">Languages you speak</label>
+              <div class="chips"><span class="chip">Deutsch · <span data-de="Muttersprache">native</span> ✕</span><span class="chip">English · C1 ✕</span><span class="chip">Français · B1 ✕</span><span class="chip" data-de="+ Sprache">+ Language</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card stack">
+          <h2 class="muted"><span data-de="3 · Lohn und Vorlieben">3 · Pay &amp; preferences</span> <span class="meta" data-de="als Nächstes">next</span></h2>
+          <div class="small muted" data-de="Lohnuntergrenze (optional), bevorzugte und gemiedene Branchen und Firmen, und in Ihren eigenen Worten: was Sie suchen.">Salary floor (optional), industries and companies to prefer or avoid, and in your own words: what you're looking for.</div>
+        </div>
+
+        <div class="row between">
+          <span class="row"><span class="co">3</span><span class="small muted" data-de="Alles gespeichert">All saved</span></span>
+          <span class="row"><span class="btn" data-de="Zurück">Back</span><span class="btn primary" data-de="Weiter">Continue</span></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section class="wf-notes">
+  <h2>Criteria wizard · IA #2 (step "criteria") and #18 · spec §6 step 5, §5 Criteria</h2>
+  <dl>
+    <dt>Purpose</dt><dd>Capture what Jane is looking for, in three short groups, so evaluation and search have something to work with.</dd>
+    <dt>Primary action</dt><dd><b>Continue</b> (next group; after group 3, next onboarding step).</dd>
+    <dt>Components</dt><dd><code>field</code>, <code>slider</code> + number inputs, <code>toggle-group</code>, <code>combobox</code> (stop picker, language chips), <code>date-picker</code></dd>
+    <dt>Group 1 · Role</dt><dd>Roles (combobox chips), seniority (checkboxes), keywords and exclude keywords.</dd>
+    <dt>Group 3 · Pay &amp; preferences</dt><dd>Salary floor with currency, period (hour / month / year) and basis (actual / FTE); prefer/avoid industries and companies; free text "Describe in your own words what you're looking for." Soft-fit weights are not asked here; they have defaults and live under Profile → Criteria (advanced).</dd>
+    <dt>Later: Profile → Criteria (#18)</dt><dd>The same three groups shown as one long form, with criteria suggestions from dismiss patterns at the top ("Lower max commute to 90 min?", accept / ignore).</dd>
+  </dl>
+  <h3>Notes</h3>
+  <ol>
+    <li><span class="co">1</span> Three groups, not ten screens: done groups collapse to a one-line summary with <b>Edit</b>, so the user sees all answers at once before continuing.</li>
+    <li><span class="co">2</span> The origin is a stop or town, and the helper line says what is sent where (principle 2).</li>
+    <li><span class="co">3</span> Answers are saved as the user goes; leaving onboarding and coming back keeps them.</li>
+    <li><span class="co">4</span> Strong-fit ceiling (decision 0015): a posting above the range (Jane: 60&nbsp;%) still passes the workload filter if it starts at or below this value and the fit is strong. Unchecked means no exception. Replaces the earlier "accept full time if the fit is strong", which only knew 100&nbsp;%.</li>
+  </ol>
+  <h3>Principles traded off</h3>
+  <p><b>Built for two languages (7):</b> "Bei starker Passung auch bis 80&nbsp;%" is longer than the English; the row wraps before the number field rather than truncating.</p>
+</section>
+</body>
+</html>
