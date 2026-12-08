@@ -1,6 +1,79 @@
 # career-aid — agent rules
 
-Placeholder until roadmap step M0.1 writes the full rules (decision 0008). Start with [`docs/roadmap.md`](docs/roadmap.md): it names the current step and how a step runs.
+career-aid is a local-first Electron desktop app for one person's job search. This repository is **public** and holds code only, never anyone's real data.
+
+## Where to start
+
+- **Work:** [`docs/roadmap.md`](docs/roadmap.md) names the `▶ Current step`, the Definition of Done and the milestone gate. Run a step with the `career-aid-step` skill: one step per session, on a `step/<id>-<slug>` branch, merged only after the owner says yes.
+- **What to build:** [`docs/spec.md`](docs/spec.md). Read the sections (§n) the step names. MUST is a hard requirement: when one is in the way, stop and ask the owner.
+- **Why it is built this way:** [`docs/decisions/`](docs/decisions/). Read the notes that touch the area you change. Decision 0008 lists the agent traps for this stack.
+- **Design (any UI work):** [`docs/design/`](docs/design/): tokens, components, wireframes, mock-ups, voice and copy.
+
+## Layout
+
+```
+apps/desktop/        Electron app: src/main (NodePlatform, IPC router), src/preload, src/renderer (React UI)
+packages/core/       Zod schemas, services, state machines, migrations, repair (pure; reaches out only via Platform)
+packages/ai/         providers, skill runner, grounding, cost log
+packages/render/     render-model builders for the Typst CLI
+templates/  skills/  examples/jane-doe/  docs/  scripts/
+```
+
+Core, AI and render run in the main process and reach files, keychain, HTTP and binaries only through the `Platform` interface (`NodePlatform` in the app, `InMemoryPlatform` in tests). The renderer is sandboxed and reaches core only through typed IPC.
+
+## Stack pins
+
+Exact versions live in the package manifests; these are the majors and the reasons agents get them wrong.
+
+- **Electron 45**, built with electron-vite, packaged with electron-builder. Node **24** in development and CI (Electron's own Node major).
+- **TypeScript 6.0.** TypeScript 7 lacks the API typescript-eslint needs.
+- **ESLint 10, flat config only** (`eslint.config.*`), with typescript-eslint, Prettier, react-hooks, jsx-a11y.
+- **pnpm 12** workspaces and catalogs. pnpm settings live in `pnpm-workspace.yaml`; install scripts run only for packages listed under `allowBuilds`.
+- **Vitest `projects`** in the root config, coverage with v8, fast-check for property tests. Playwright `_electron` + axe for E2E (Linux).
+- **Zod** for every schema; JSON Schema is generated from Zod into `docs/schema/`.
+
+## Agent traps (decision 0008)
+
+Training data is older than this stack. Write it this way:
+
+- **Base UI, not Radix.** shadcn/ui components use Base UI's `render` prop to swap the element: `<Button render={<a href="…" />} />`. Radix's `asChild` does not exist here.
+- **TanStack Table v9.** The hook is `useTable`; v8's `useReactTable` is gone.
+- **AI SDK: provider instances.** Pass a model as `anthropic('model-id')` or `ollama('model-id')`. A bare string such as `'anthropic/model-id'` routes through Vercel's AI Gateway.
+- **Electron tutorials before 2024 are insecure.** Follow the security baseline below, not a tutorial.
+- **TanStack Query** runs with `networkMode: 'always'`, because every query is local IPC.
+- **German UI text** uses Swiss spelling: "ss", never "ß" ([`docs/design/voice-and-copy.md`](docs/design/voice-and-copy.md)).
+
+## Electron security baseline (spec §3, MUST)
+
+A test checks this baseline. Keep every item; a change that needs one weakened goes to the owner first.
+
+- Renderer: `sandbox: true`, `contextIsolation: true`, `nodeIntegration: false`.
+- Preload exposes only the electron-trpc link.
+- App pages load from the `app://` protocol with a strict Content Security Policy, never from `file://`.
+- Permission requests, navigation away from the app and new windows are denied.
+- Every IPC input is validated with Zod; the router's `allow` check accepts only the app's own `app://` pages. The capture window uses its own session.
+- Release builds set fuses that turn off `RunAsNode` and the Node CLI/inspect options. Only the separate E2E build enables `EnableNodeCliInspectArguments`.
+- API keys live only in the OS keychain and are injected into request headers in the main process. They never reach the renderer, logs or the data folder.
+
+## AI calls: local first (🔑)
+
+- Development uses local models through **Ollama**. Tests use the `MockProvider`, always.
+- A call to a cloud or paid AI API (Anthropic, OpenAI, Gemini, OpenRouter, Mistral …) needs the owner's explicit yes **for that call**, after you have said what you will call, why, and roughly what it costs. Without a yes, close the step on its local criteria and add a row to `## Pending owner approvals` in the roadmap.
+
+## Data and privacy
+
+- **Jane Doe only.** Examples, fixtures, tests, screenshots and bug reproductions use the fictional persona in `examples/jane-doe/` ([`docs/design/persona.md`](docs/design/persona.md)): `example.com` addresses, reserved phone ranges, fictional employers.
+- **Real data stays outside the repository.** From R1 on, the owner has a real data folder elsewhere. Open it only when the owner asks. Roadmap findings describe screens and behaviour, with no company names, people or posting text.
+- **The privacy guard** (from M0.3) blocks a commit with a `career-aid.json`, PDF, DOCX or image outside the allowed paths, real-looking emails or phone numbers, or secrets. When it blocks, fix the content; keep the guard as it is.
+- **Logs** record ids, sizes and timings, never profile content, posting text, prompts or keys.
+- **Dependencies** that ship use MIT, Apache-2.0, BSD, ISC or MPL-2.0 only (decision 0007). Third-party binaries come from official releases with a verified checksum; list bundled third-party material in `THIRD_PARTY_NOTICES.md`.
+
+## Code
+
+- Core first, test first: Zod schema and pure logic (red → green → refactor) → service on `InMemoryPlatform` → `NodePlatform` → tRPC procedure → UI.
+- Every user-visible string goes through i18next, in German and English.
+- Data files are YAML or Markdown a person can read. Corrupt or unknown data is quarantined and reported, never deleted or overwritten. A schema change that breaks existing files bumps `schemaVersion` and ships a migration with a test (from v0.6.0).
+- Commits follow Conventional Commits (`feat(core): …`, `fix(ui): …`, `docs: …`). See [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## Agent skills
 

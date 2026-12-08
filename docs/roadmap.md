@@ -4,7 +4,7 @@ Started 2026-12-08 · Owner: Thoma-git · Decisions: [0012](decisions/0012-roadm
 
 This is the single place that tracks progress from an empty repository to a polished v1.0. The spec says **what** to build; this file says **in which order, in which steps, and how each step is checked**. Evidence (spike results, demo notes) goes to [`milestones.md`](milestones.md); decisions go to [`decisions/`](decisions/).
 
-> **▶ Current step:** M0.1 — Repository basics
+> **▶ Current step:** M0.2 — Monorepo
 
 ---
 
@@ -25,7 +25,7 @@ This is the single place that tracks progress from an empty repository to a poli
 
 Every step runs in a **fresh Claude Code session**, one step at a time, driven by the project skill `career-aid-step`:
 
-1. Read `AGENTS.md` (once M0.1 has created it), this file (the ▶ Current step), and the spec sections the step names.
+1. Read `AGENTS.md`, this file (the ▶ Current step), and the spec sections the step names.
 2. Create branch `step/<id>-<slug>` (e.g. `step/m1.3-atomic-writes`).
 3. Plan briefly. If the spec is silent, choose the simplest option and write a decision note; if it is ambiguous, stop and ask.
 4. Build the step as a vertical slice, core first: Zod schema and pure logic (test-first) → service on `InMemoryPlatform` → `NodePlatform` part → tRPC procedure → UI → E2E where the milestone needs it.
@@ -153,7 +153,7 @@ Spec §3, §16, §17 M0. 🔒
 
 ### Guards and scaffold
 
-- [ ] **M0.1** · M · Repository basics: `AGENTS.md` (< 200 lines: Electron 45 baseline, TS 6, ESLint flat config, pnpm settings, Base UI `render` prop, TanStack Table v9, provider instances never bare model strings, the agent traps of decision 0008, the 🔑 rule, the real-data rule from R1), `CLAUDE.md` importing it, `.gitignore` per §16, `README.md` skeleton, `CONTRIBUTING.md` (licence headers, Conventional Commits), `SECURITY.md`, `CODE_OF_CONDUCT.md`, `CHANGELOG.md`, `THIRD_PARTY_NOTICES.md`, `docs/milestones.md`.
+- [x] **M0.1** · M · Repository basics: `AGENTS.md` (< 200 lines: Electron 45 baseline, TS 6, ESLint flat config, pnpm settings, Base UI `render` prop, TanStack Table v9, provider instances never bare model strings, the agent traps of decision 0008, the 🔑 rule, the real-data rule from R1), `CLAUDE.md` importing it, `.gitignore` per §16, `README.md` skeleton, `CONTRIBUTING.md` (licence headers, Conventional Commits), `SECURITY.md`, `CODE_OF_CONDUCT.md`, `CHANGELOG.md`, `THIRD_PARTY_NOTICES.md`, `docs/milestones.md`. — 2026-12-09, PR #18
 - [ ] **M0.2** · M · Monorepo: pnpm 12 workspaces and catalogs, Node 24, TypeScript 6 project references, ESLint 10 flat + typescript-eslint + Prettier + react-hooks + jsx-a11y, knip, Vitest `projects` (not the deprecated workspace file) with v8 coverage, fast-check; empty `packages/core`, `packages/ai`, `packages/render` with one passing test each; root scripts `dev`, `build`, `typecheck`, `lint`, `knip`, `test`, `e2e`, `eval`.
 - [ ] **M0.3** · M · Privacy guard (TDD): `scripts/privacy-guard.ts` blocks a staged `career-aid.json` outside allowed paths, PDF/DOCX/images outside the folders spec §16 allows (including `docs/design/`, `docs/images/` and `apps/desktop/build/`), emails/phones outside reserved ranges, and secrets; lefthook pre-commit + commit-msg (commitlint); Claude Code PreToolUse hook running the same guard. Acceptance: a test commit with a PDF outside `examples/` and a fake API key is blocked (spec §17 M0).
 - [ ] **M0.4** · L · Electron shell (electron-vite): `app://` protocol, strict CSP, `sandbox` + `contextIsolation`, no `nodeIntegration`, deny permissions/navigation/new windows, single-instance lock, release fuses (`RunAsNode` off etc.), a separate E2E build with `EnableNodeCliInspectArguments`. A Vitest test asserts the whole baseline (§3 Electron security baseline).
