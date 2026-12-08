@@ -4,7 +4,7 @@ Started 2026-12-08 · Owner: Thoma-git · Decisions: [0012](decisions/0012-roadm
 
 This is the single place that tracks progress from an empty repository to a polished v1.0. The spec says **what** to build; this file says **in which order, in which steps, and how each step is checked**. Evidence (spike results, demo notes) goes to [`milestones.md`](milestones.md); decisions go to [`decisions/`](decisions/).
 
-> **▶ Current step:** D.10 — Voice and copy
+> **▶ Current step:** D.gate — Owner design review
 
 ---
 
@@ -140,7 +140,7 @@ All output lives in `docs/design/` (HTML and Markdown readable by coding agents,
 - [x] **D.7** · L · High-fi mock-ups in light and dark: Home, Variant editor, Tracker. These set the visual language; every other screen follows the components. — 2026-12-09, PR #12
 - [x] **D.8** · M · CV and letter template sketches (`template-sketches.md`, plus Typst sources and their PDFs/PNGs): classic, sidebar, compact, letter (Swiss format, spec §11), with Jane Doe content. S2, M2.13 and M3.3 compile these sources. — 2026-12-09, PR #13
 - [x] **D.9** · S · App icon: a simple monogram SVG plus the PNG/ICO/ICNS sizes electron-builder needs, in `docs/design/icon/` (M0.11 copies them to `apps/desktop/build/`). — 2026-12-09, PR #14
-- [ ] **D.10** · S · `voice-and-copy.md`: UI tone in DE and EN, Swiss orthography (ss, never ß, in de-CH), terms list (Pensum, Arbeitszeugnis, Notenauszug …), error-message pattern ("what happened, what you can do").
+- [x] **D.10** · S · `voice-and-copy.md`: UI tone in DE and EN, Swiss orthography (ss, never ß, in de-CH), terms list (Pensum, Arbeitszeugnis, Notenauszug …), error-message pattern ("what happened, what you can do"). — 2026-12-09, PR #15
 - [ ] **D.gate** · S · 👤 Owner reviews the design sheet, wireframes and hi-fi screens (a canvas link plus a short checklist). Changes are folded in before M0.8.
 
 **Exit:** the owner has approved the design sheet and wireframes.
