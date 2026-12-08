@@ -420,7 +420,7 @@ What a screen or card shows when it has nothing yet (IA §4 "Empty" column, prin
 
 - Built from: shadcn `empty`. A 20 px Lucide icon in `muted-foreground`, a title, one sentence saying what will appear, **one** primary action, an optional secondary link. No illustrations, no apology, no celebration.
 - Variants: `page` (centred in the main area), `card` (inside a Home card or a tab, left-aligned, smaller), `filtered` ("Your filters hide all 41 jobs." + **Clear filters**), `blocked` (a feature needs setup: "Evaluation needs an AI model." + link to Settings → AI).
-- Copy for each screen comes from IA §4; D.10 finalises the wording.
+- Copy for each screen comes from IA §4; [`voice-and-copy.md`](voice-and-copy.md) (D.10) finalises the wording.
 
 #### `PageHeader`
 
