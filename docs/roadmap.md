@@ -4,7 +4,7 @@ Started 2026-12-08 · Owner: Thoma-git · Decisions: [0012](decisions/0012-roadm
 
 This is the single place that tracks progress from an empty repository to a polished v1.0. The spec says **what** to build; this file says **in which order, in which steps, and how each step is checked**. Evidence (spike results, demo notes) goes to [`milestones.md`](milestones.md); decisions go to [`decisions/`](decisions/).
 
-> **▶ Current step:** D.gate — Owner design review
+> **▶ Current step:** M0.1 — Repository basics
 
 ---
 
@@ -96,8 +96,8 @@ No other community skills (Matt Pocock's are the agreed exception). `typescript-
 | Phase | Goal | Tag | Target | Status |
 | --- | --- | --- | --- | --- |
 | [P](#p--preparation) | Tooling, project skills, this roadmap | — | Dec 2026 | ✓ done |
-| [D](#d--design) | Design sheet, IA, wireframes, templates — approved before UI code | — | Dec 2026 | ◐ in progress |
-| [M0](#m0--foundations) | Guards, monorepo, secure Electron shell, CI, UI shell, i18n, Linux releases, spikes S1–S7 | v0.1.0 | Jan 2027 | ☐ |
+| [D](#d--design) | Design sheet, IA, wireframes, templates — approved before UI code | — | Dec 2026 | ✓ done |
+| [M0](#m0--foundations) | Guards, monorepo, secure Electron shell, CI, UI shell, i18n, Linux releases, spikes S1–S7 | v0.1.0 | Jan 2027 | ◐ in progress |
 | [M1](#m1--data-folder) | Data folder: safe writes, lock, backups, migrations, validation, Repair Center, locale presets, profiles | v0.2.0 | Feb 2027 | ☐ |
 | [M2](#m2--master-profile-and-ai-basics) | Master profile editor, providers, keychain, local AI, skill runner, CV import + review | v0.3.0 | Feb 2027 | ☐ |
 | [M3](#m3--cv-rendering) | Typst templates, themes, variant editor, readiness, CV library | v0.4.0 | Mar 2027 | ☐ |
@@ -141,7 +141,7 @@ All output lives in `docs/design/` (HTML and Markdown readable by coding agents,
 - [x] **D.8** · M · CV and letter template sketches (`template-sketches.md`, plus Typst sources and their PDFs/PNGs): classic, sidebar, compact, letter (Swiss format, spec §11), with Jane Doe content. S2, M2.13 and M3.3 compile these sources. — 2026-12-09, PR #13
 - [x] **D.9** · S · App icon: a simple monogram SVG plus the PNG/ICO/ICNS sizes electron-builder needs, in `docs/design/icon/` (M0.11 copies them to `apps/desktop/build/`). — 2026-12-09, PR #14
 - [x] **D.10** · S · `voice-and-copy.md`: UI tone in DE and EN, Swiss orthography (ss, never ß, in de-CH), terms list (Pensum, Arbeitszeugnis, Notenauszug …), error-message pattern ("what happened, what you can do"). — 2026-12-09, PR #15
-- [ ] **D.gate** · S · 👤 Owner reviews the design sheet, wireframes and hi-fi screens (a canvas link plus a short checklist). Changes are folded in before M0.8.
+- [x] **D.gate** · S · 👤 Owner reviews the design sheet, wireframes and hi-fi screens (a canvas link plus a short checklist). Changes are folded in before M0.8. — 2026-12-09, PR #16
 
 **Exit:** the owner has approved the design sheet and wireframes.
 
