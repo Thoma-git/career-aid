@@ -4,7 +4,7 @@ Dec 4, 2026 · @Someone
 
 ## 1. How to use this spec
 
-This is the build brief for an AI coding agent. Build the app milestone by milestone (section 17), and don't start a milestone until the previous one passes its acceptance criteria.
+This is the build brief for an AI coding agent. Build the app milestone by milestone (section 17), and don't start a milestone until the previous one passes its acceptance criteria (section 17 says how criteria that need a cloud model are handled). The order of steps, the Definition of Done and progress are tracked in `docs/roadmap.md` (decision 0012).
 
 - **Normative words.** MUST / MUST NOT = hard requirement. SHOULD = default unless there is a written reason. MAY = optional.
 - **When the spec is silent,** pick the simplest option that keeps the principles in section 2. Record it as a short decision note in `docs/decisions/NNNN-title.md` (context, decision, consequences).
@@ -347,7 +347,7 @@ interface Criteria {
   keywords: string[]; excludeKeywords: string[];
   seniority: Array<"student"|"intern"|"junior"|"mid"|"senior">;
   workload: { minPercent: number; maxPercent: number; acceptFullTimeIfStrongFit: boolean };
-  location: { origin: string; maxCommuteMinutes: number; transport: "public"; remote: "no"|"hybrid-ok"|"remote-only"|"any" };  // car and bike routing: open question 6
+  location: { origin: string; maxCommuteMinutes: number; transport: "public"; remote: "no"|"hybrid-ok"|"remote-only"|"any" };  // car and bike routing: after v1 (open question 6)
   languagesSpoken: Lang[];
   salary?: { minimum: number; currency: string; period: "year"|"month"|"hour"; basis: "fte"|"actual" };
   industries: { prefer: string[]; avoid: string[] };
@@ -581,7 +581,7 @@ Jobs enter through four channels that share one pipeline: extract → deduplicat
 
 ### Channel B: on-demand AI search
 
-- A search bar on the Jobs page: "Find me …". The prompt is combined with criteria. The user can turn criteria off for this search (e.g. to explore 100 % roles).
+- A search bar on the Inbox page: "Find me …". The prompt is combined with criteria. The user can turn criteria off for this search (e.g. to explore 100 % roles).
 - It runs the same pipeline as Channel A with live progress ("Searching 12 queries… found 41 postings… 18 after filters…"). The user can stop it any time.
 - Results appear in a results list. All results are recorded as seen.
 - The search can be saved as a scheduled search.
@@ -1017,7 +1017,7 @@ interface AiProvider {
 - **Context check (MUST).** Before every call, the runner estimates the prompt's tokens. If the prompt plus `maxTokens` won't fit the model's context, the call fails with a readable error instead of being sent.
 - **Web search** (decision 0004):
   - **One search path** (decision 0011). All web search goes through one `SearchSource` interface, and no skill gets a search tool. A skill that needs web sources names a query skill in its frontmatter (`search`). The runner runs that skill to write the queries, runs them through the configured source with the quota guard, fetches the top results under the fair-use rules (section 7), and passes the pages to the skill as untrusted `sources`.
-  - **Built-in search first.** When a configured cloud provider supports built-in search (in v1: Anthropic and OpenAI), search setup offers it first as a one-click choice. It needs no extra account (decision 0010). It is a `SearchSource` adapter: one fast-tier call per query, with the search tool limited to one use, and the result URLs read from the tool result. Its label shows a measured cost per scheduled run, with the date measured ("billed with your AI usage: about CHF x per run"), because result tokens usually cost more than the per-search fee.
+  - **Built-in search first.** When a configured cloud provider supports built-in search (in v1: Anthropic and OpenAI), search setup offers it first as a one-click choice. It needs no extra account (decision 0010). It is a `SearchSource` adapter: one fast-tier call per query, with the search tool limited to one use, and the result URLs read from the tool result. Its label shows a measured cost per scheduled run, with the date measured ("billed with your AI usage: about CHF x per run"), because result tokens usually cost more than the per-search fee. Until a measurement exists, the label shows a cost computed from the price table, marked "estimate".
   - Listed next to it: SearXNG (self-hosted, open source, free), then Tavily, Exa and Brave (free monthly quotas), each with its own key. Each source has a cost label and an openness label. Nothing is chosen silently.
   - The company watchlist (section 7, Channel D) needs no search source at all.
   - **Quota guard (MUST):** for free-quota sources, the app counts usage per key and month, across every profile that shares the key, in the app's own data directory (never in a data folder), and guards every search.
@@ -1110,7 +1110,7 @@ This runs after every generating skill (`cv-tailor`, `letter-write`, `message-wr
 ### Testing AI features
 
 - A `MockProvider` (built on the AI SDK's mock models) replays recorded responses from fixtures, so unit and E2E tests never call a real API.
-- An `evals/` folder holds small graded sets per critical skill: extraction (Jane Doe's PDF → expected JSON, field-level accuracy), tailoring (no grounding violations, coverage at least as good as the base), dedup (labelled pairs). They run manually with real keys (`pnpm eval <skill>`, using vitest-evals), and their results are stored for comparison when prompts change.
+- An `evals/` folder holds small graded sets per critical skill: extraction (Jane Doe's PDF → expected JSON, field-level accuracy), tailoring (no grounding violations, coverage at least as good as the base), dedup (labelled pairs). They run manually against real models (`pnpm eval <skill>`, using vitest-evals): a local model by default, and a cloud model only with the owner's approval (decision 0012). Their results are stored for comparison when prompts change.
 
 ## 15. Settings, profiles, languages and locale
 
@@ -1160,7 +1160,7 @@ The repository is public from the first commit, so privacy guards come before fe
 
 ### Repository basics
 
-- Licence: MIT or Apache-2.0 (owner decides, section 18), with a `LICENSE` file and a licence header policy in `CONTRIBUTING.md`.
+- Licence: MIT (section 18, decision 0012), with a `LICENSE` file and a licence header policy in `CONTRIBUTING.md`.
 - `README.md`: what it is, screenshots (Jane Doe only), install, build from source, first run, privacy model (local-first, what goes to AI providers), and a link to `docs/`.
 - `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md` (how to report a vulnerability privately), `CHANGELOG.md` (Keep a Changelog format).
 - Conventional Commits, semantic versioning for the app; the data `schemaVersion` is separate.
@@ -1180,7 +1180,7 @@ The repository is public from the first commit, so privacy guards come before fe
 - `.gitignore` excludes `*.db`, `.quarantine/`, `.backups/`, `.lock`, `.env*`, and any folder containing a `career-aid.json` outside `examples/` and `tests/fixtures/`.
 - A pre-commit hook (lefthook) runs `scripts/privacy-guard`, which blocks the commit when any of these are staged:
   - a `career-aid.json` outside allowed paths;
-  - PDF, DOCX or image files outside `examples/`, `templates/`, `tests/fixtures/` or `apps/desktop/public/`;
+  - PDF, DOCX or image files outside `examples/`, `templates/`, `tests/fixtures/`, `apps/desktop/public/`, `apps/desktop/build/` (app icons), `docs/design/` or `docs/images/` (README screenshots, Jane Doe only);
   - email addresses or phone numbers outside allowed paths, unless they use reserved example domains or ranges;
   - secrets (via gitleaks rules: API key patterns).
 - CI runs the same guard plus gitleaks (the MIT binary, not the gitleaks GitHub Action) on every push and pull request. Coding agents get the same guard through a Claude Code PreToolUse hook.
@@ -1204,7 +1204,7 @@ The repository is public from the first commit, so privacy guards come before fe
 
 ### CI and release
 
-- GitHub Actions: lint (ESLint, Prettier), knip, typecheck, unit tests, privacy guard, gitleaks, licence check, OSV-Scanner, validation of the Jane Doe folder, and E2E on Linux. A build matrix for macOS, Windows and Linux runs on tags.
+- GitHub Actions: lint (ESLint, Prettier), knip, typecheck, unit tests, privacy guard, gitleaks, licence check, OSV-Scanner, validation of the Jane Doe folder, and E2E on Linux. A build matrix for macOS, Windows and Linux runs on tags; until milestone M9 it builds Linux only (decision 0012).
 - Releases: pushing a version tag builds installers with electron-builder and publishes them as a GitHub Release with SHA256SUMS:
   - Linux: AppImage (static runtime), deb (with an AppArmor profile) and rpm.
   - Windows: NSIS.
@@ -1217,7 +1217,9 @@ The repository is public from the first commit, so privacy guards come before fe
 
 ## 17. Milestones and acceptance criteria
 
-M0–M5 are the MVP: a user can import a CV, add a job by hand, get an evaluation, tailor a CV and letter, submit with a snapshot, and track rounds. M6–M8 add automation and polish. Each milestone ends with its criteria passing in CI (or a manual check where noted) and a short demo note in `docs/milestones.md`.
+M0–M5 are the MVP: a user can import a CV, add a job by hand, get an evaluation, tailor a CV and letter, submit with a snapshot, and track rounds. M6–M8 add automation and polish, and M9 makes v1.0 releasable. Each milestone ends with its criteria passing in CI (or a manual check where noted) and a short demo note in `docs/milestones.md`.
+
+`docs/roadmap.md` breaks each milestone into steps and adds three phases (decision 0012): **D (Design)** before M0, approved by the owner before UI code; **R1 (Real-use checkpoint)** after M5, two weeks of the owner's real job search with blocking findings fixed before M6; and **M9 (Hardening and v1.0)** after M8. Criteria that need a cloud AI model are checked only with the owner's approval; development otherwise uses local models. Without approval, the milestone closes on its other criteria and the cloud check stays listed under Pending owner approvals in the roadmap.
 
 ### M0 — Foundations
 
@@ -1309,33 +1311,38 @@ M0–M5 are the MVP: a user can import a CV, add a job by hand, get an evaluatio
 - [ ] Offers and the comparison table; negotiation message.
 - [ ] Criteria suggestions from dismiss patterns.
 
-### M8 — Polish and v1.0
+### M8 — Features and polish
 
 - [ ] Statistics page with funnel and breakdowns.
 - [ ] Dossier builder (merge, order, cover page, size warning).
 - [ ] All locale presets; complete DE/EN translations; accessibility checks pass.
-- [ ] Documented unsigned installers for all OSes, including the manual login-item step on macOS; opt-in update notice; full docs; v1.0.0 release.
+
+### M9 — Hardening and v1.0
+
+- [ ] Accessibility audit, performance pass and full security review.
+- [ ] Documented unsigned installers for all OSes, including the manual login-item step on macOS; opt-in update notice; full docs.
+- [ ] Open question 13 resolved; migration tests from every older `schemaVersion`; a second real-use round; v1.0.0 release.
 
 ## 18. Open questions for the owner
 
-These are not settled yet. Each has a default the agent uses until the owner decides; changing one later should be cheap.
+Questions raised while writing the spec. Most are decided. An open one has a default the agent uses until the owner decides, and changing it later should be cheap.
 
 | # | Question | Default until decided |
 | --- | --- | --- |
 | 1 | App name (repo, binary, window title) | Decided: career-aid (repo Thoma-git/career-aid); use it for the repo, binary, window title and README |
-| 2 | Licence: MIT or Apache-2.0? | MIT |
+| 2 | Licence: MIT or Apache-2.0? | Decided: MIT (decision 0012) |
 | 3 | UI framework: React or Svelte? | Decided: React |
 | 4 | Default AI provider and models per tier | Decided: no default provider; a labelled list, with provider and model per tier chosen in Settings (decision 0003) |
 | 5 | Which search sources? | Decided: the configured provider's built-in search, offered first as a paid one-click choice (Anthropic and OpenAI in v1), then SearXNG, Tavily, Exa and Brave; nothing preselected (decisions 0004, 0010, 0011) |
-| 6 | Commute: is public transport enough, or also support car/bike routing? | Public transport only: transport.opendata.ch (CH), Transitous elsewhere, model estimate last |
-| 7 | Version history: require git, or bundle a git library? | Use system git if present, zip backups otherwise |
-| 8 | Unverified profile items: hard block in generation, or allowed with a warning? | Hard block |
-| 9 | Ghosted threshold and follow-up timing | 21 days ghost check, 10 working days follow-up |
+| 6 | Commute: is public transport enough, or also support car/bike routing? | Decided: public transport only in v1: transport.opendata.ch (CH), Transitous elsewhere, model estimate last; car/bike after v1 (decision 0012) |
+| 7 | Version history: require git, or bundle a git library? | Decided: system git if present, zip backups otherwise (decision 0012) |
+| 8 | Unverified profile items: hard block in generation, or allowed with a warning? | Decided: hard block (decision 0012) |
+| 9 | Ghosted threshold and follow-up timing | Decided: 21 days ghost check, 10 working days follow-up, both configurable (decision 0012) |
 | 10 | Ship a Claude Code plugin later, so people can use a subscription instead of API keys? | Not in v1. There is no CLI any more (decision 0002); revisit after v1 |
 | 11 | Which job sites get optional site adapters first? | Decided: schema.org JSON-LD and ATS feeds (Greenhouse, Lever, Ashby, Personio, Recruitee) in v1; Bundesagentur für Arbeit API after v1 (decision 0004) |
-| 12 | Should the portfolio site read `public-profile.json` from a release asset, or should the user commit it to the portfolio repo by hand? | By hand in v1 |
-| 13 | Google's Gemini terms limit API clients offered to users in the EEA, Switzerland and the UK to paid services. Does that apply to a bring-your-own-key app? | Keep Gemini in v1; check before v1.0 |
-| 14 | Brave's terms forbid storing search results. Is keeping only the fetched URLs in run logs enough? | Store only the fetched URLs |
-| 15 | Ask the Federal Statistical Office before any automated use of Salarium? | No automated use; link only |
+| 12 | Should the portfolio site read `public-profile.json` from a release asset, or should the user commit it to the portfolio repo by hand? | Decided: by hand in v1 (decision 0012) |
+| 13 | Google's Gemini terms limit API clients offered to users in the EEA, Switzerland and the UK to paid services. Does that apply to a bring-your-own-key app? | Keep Gemini in v1; checked in roadmap step M9.7 before v1.0 |
+| 14 | Brave's terms forbid storing search results. Is keeping only the fetched URLs in run logs enough? | Decided: store only the fetched URLs (decision 0012) |
+| 15 | Ask the Federal Statistical Office before any automated use of Salarium? | Decided: no automated use; link only (decision 0012) |
 | 16 | Apply to SignPath Foundation for free Windows signing? | Decided: no; personal use, unsigned installers (decision 0010) |
-| 17 | Acceptable time to open a data folder with 500 jobs (spike S6)? | Under 2 seconds on a mid-range laptop |
+| 17 | Acceptable time to open a data folder with 500 jobs (spike S6)? | Decided: under 2 seconds on a mid-range laptop (decision 0012) |
