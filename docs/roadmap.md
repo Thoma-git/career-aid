@@ -223,7 +223,7 @@ Spec §6, §14, §15 (AI settings), §17 M2. 🔒
 - [ ] **M2.1** · M · Profile service: CRUD per section, reorder, duplicate, bullet library, skill evidence links, visibility, verified flags; change events that later mark CV variants `changedSinceApproval`.
 - [ ] **M2.2** · L · Profile editor part 1: section pages with list/detail, React Hook Form + Zod, DE/EN tabs per text field, drag to reorder (dnd-kit); experience, education, projects.
 - [ ] **M2.3** · L · Profile editor part 2: skills (evidence picker, "no evidence linked" hint), languages, certificates, awards, volunteering, publications, references, interests, links, person; completeness hints; "Unverified" dashed style everywhere.
-- [ ] **M2.4** · M · Criteria wizard (station/town as commute origin, workload range, remote, languages, seniority, salary floor, start date, free text, weights) and writing-style input.
+- [ ] **M2.4** · M · Criteria wizard (station/town as commute origin, workload range with the strong-fit ceiling `strongFitMaxPercent` (decision 0015), remote, languages, seniority, salary floor, start date, free text, weights) and writing-style input.
 - [ ] **M2.5** · M · JSON Resume import; public profile export (`portfolio` items only; never phone, address, birth date, nationality, permit, references, private items — unit test).
 
 ### AI plumbing
@@ -231,9 +231,9 @@ Spec §6, §14, §15 (AI settings), §17 M2. 🔒
 - [ ] **M2.6** · M · Keychain service: `@napi-rs/keyring` (service `career-aid`, accounts per §14), probe only when needed, clear refusal messages, opt-in `CAREER_AID_KEY_<PROVIDER>` env vars; keys never reach the renderer after entry.
 - [ ] **M2.7** · L · Main-process HTTP layer: per-provider key-injecting `fetch` (base-URL match, HTTPS or loopback only), retries with backoff on 429/5xx, cancellation, local/cloud classification (loopback or "This is my own machine"; Ollama `-cloud` tags count as cloud), **Keep my data on this device** blocking every cloud call (unit test).
 - [ ] **M2.8** · L · Provider adapters on the AI SDK: Anthropic, OpenAI, Gemini, Mistral, OpenRouter, Ollama (`ai-sdk-ollama`, `num_ctx` per call), OpenAI-compatible (llama.cpp, LM Studio, custom); `MockProvider` replaying fixtures; capabilities per model; bundled models.dev snapshot, price table with `retrievedAt`, suggested models per tier. Tested with mocks and Ollama only.
-- [ ] **M2.9** · M · Local runtime detection (Ollama, llama.cpp server, LM Studio), capabilities and context length from the runtime, one-click Ollama download of the recommended model (from S7) with size and progress, install guide when none is found.
+- [ ] **M2.9** · M · Local runtime detection (Ollama, llama.cpp server, LM Studio), capabilities and context length from the runtime, one-click Ollama download of the recommended model (from S7) with size and progress, Hugging Face GGUF search filtered by memory and pulled as `hf.co/…` (decision 0015), install guide when none is found.
 - [ ] **M2.10** · L · Skill runner: `SKILL.md` frontmatter, strict `{{input}}` renderer (output never re-rendered), input builder (verified, non-private items only — unit test), context-size check, structured output validation + one retry, redaction markers for cloud only, usage log `usage/<yyyy-mm>.jsonl`, monthly budget (warn 80 %, block scheduled runs at 100 %), user skill overrides from the data folder.
-- [ ] **M2.11** · L · AI settings + onboarding AI step: local runtimes first, then providers by cost, each with cost/privacy/openness labels and check dates; no preselection; key entry + test call; tiers with **Use these**; per-skill overrides; the local-only switch with its replacement flow; "AI disabled because …" states.
+- [ ] **M2.11** · L · AI settings + onboarding AI step: local runtimes first, then providers by cost, each with cost/privacy/openness labels and check dates; no preselection; key entry + test call; **primary and backup model** pickers with a Local | Cloud switch (decision 0015), tiers and per-skill overrides under Advanced; backup switching in the runner (automatic within local or within cloud, asks before local → cloud; unit tests); the local-only switch with its replacement flow; "AI disabled because …" states.
 
 ### Import and review
 
@@ -254,7 +254,7 @@ Spec §10, §17 M3. 🔒
 - [ ] **M3.2** · M · Render pipeline on the Typst runner from M2.12: render model → `model.json` → PDF/PNG/SVG, `SOURCE_DATE_EPOCH` from the variant's `updatedAt`, bundled OFL fonts listed in `THIRD_PARTY_NOTICES.md`; < 1 s per Jane Doe render; byte-identical across two runs.
 - [ ] **M3.3** · M · `classic` template from D.8 and the visual regression harness (Typst PNG + pixelmatch, stored images under `tests/fixtures/visual/`).
 - [ ] **M3.4** · L · `sidebar` and `compact` templates; shared letter header so CV and letter match; selectable text, standard headings, PDF metadata.
-- [ ] **M3.5** · M · Theme service and theme editor (template, accent, font, size, margins, photo, personal details, date format, section order, max pages) with live preview.
+- [ ] **M3.5** · M · Theme service, workspace default theme (`defaultThemeId`, decision 0015) and theme editor (template, accent, font, size, margins, photo, personal details, date format, section order, max pages) with live preview.
 - [ ] **M3.6** · L · Variant service: section/item/bullet selection, local overrides, save-to-master, readiness rules (AI change → Generated; user edit after approval → "Edited after approval"; master change → "Master profile changed" with what changed), unverified items blocked.
 - [ ] **M3.7** · L · Variant editor UI: profile tree with checkboxes and drag, override dots, live preview (300 ms debounce, latency recorded), page count and overflow warning, language toggle with missing translations, theme picker.
 - [ ] **M3.8** · M · Review mode: rendered section by section, Mark as read, Needs work notes, Thumbs up only when all read, one-click re-approval of changed sections.
@@ -278,7 +278,8 @@ Spec §7 (channel C, dedup, fair use, Inbox), §8, §14 (search path, untrusted 
 - [ ] **M4.7** · L · Hard filters (workload, commute, seniority, language, freshness, deadline, exclusions, eligibility) with pass/fail/unknown; commute via transport.opendata.ch (CH) and Transitous (elsewhere) with cache and attribution, model estimate marked "estimate".
 - [ ] **M4.8** · L · `job-evaluate`: soft dimensions with evidence, weighted `fitScore` capped at 40 on a failed filter, labels, requirements coverage table, pros/cons/gaps, staleness by profile/criteria hash.
 - [ ] **M4.9** · L · `SearchSource` interface with a **SearXNG** adapter (local container for development: free, no account), `research-queries`, untrusted `sources` passed to skills; `salary-estimate` with sources or "insufficient data" (validator unit test: never a bare number), Salarium as link + user-entered figure.
-- [ ] **M4.10** · L · Inbox (sorted by fit, filters, J/K/S/D/Enter, dismiss reasons 1–9) and job detail with evaluation, coverage table and salary card.
+- [ ] **M4.9a** · L · Company records (decision 0015): `companies/<id>/company.yaml`, matching by name and aliases, facts from posting, company website and Wikidata with source and `retrievedAt`, logo file, fast-tier summary from those sources only, "unknown" when unstated; tests against a local server and Wikidata fixtures.
+- [ ] **M4.10** · L · Inbox (sorted by fit, salary column, filters, J/K/S/D/Enter, dismiss reasons 1–9) and job detail in the order of decision 0015: company header, at a glance, your criteria, required and preferred requirements, posting, then fit details and salary card.
 - [ ] **M4.11** · S · Architecture checkpoint: `improve-codebase-architecture` across the code so far; agreed refactors become steps here.
 - [ ] **M4.gate** · M · Spec §17 M4 criteria · E2E: add job by text, evaluate (mock), dismiss with reason · `/security-review` + `pr-review-toolkit` · 👤 demo with real public postings and Ollama · tag v0.5.0 · retro.
 
@@ -290,13 +291,13 @@ Spec §9, §10 (reuse, tailoring), §11, §12 (tracker, home), §13, §14 (groun
 
 - [ ] **M5.1** · M · Application service and status state machine: every legal transition and every illegal one tested (100 %), `statusHistory` with `auto` flag.
 - [ ] **M5.2** · M · Start application: job → `applying`, posting archive (HTML without scripts, PDF, images, optional MHTML), process suggestion (planned rounds or one "?"), deadline reminders (data only; notifications in M7).
-- [ ] **M5.3** · L · Documents library: upload, hash, page count, `document-classify`, preview, metadata, tags, `sensitive` handling, expiry; downloads with the naming pattern, multi-download zip.
+- [ ] **M5.3** · L · Documents library: upload, hash, page count, `document-classify`, preview, metadata, tags, `sensitive` handling, expiry; downloads with the naming pattern, multi-download zip; type, page count and size per file.
 - [ ] **M5.4** · M · Requirements checklist: sources (posting, defaults, user), `requirements-check`, matching against documents and profile, needs-update recency logic, gaps and eligibility notes, blocking items on top.
-- [ ] **M5.5** · M · Reuse before create: `cv-variant-match` ranking, "covers 7/9 — missing …", Use as is / Tailor a copy / Create from master.
+- [ ] **M5.5** · M · Reuse before create: `cv-variant-match` ranking, "covers 7/9 — missing …", Use as is / Tailor a copy / Create from master; a dropdown of every variant with the recommended one preselected (decision 0015).
 - [ ] **M5.6** · M · Grounding check (pure, property tests): source ids exist and are verified; numbers, dates, organisations, degrees and technologies traceable; violations listed; Thumbs up blocked until resolved; "I confirm this is true" → offer to add to master.
-- [ ] **M5.7** · L · `cv-tailor`: output as a diff against the source with one-line reasons, accept/reject per change, coverage report, page limit respected, checked by the grounding check (M5.6); `evals/cv-tailor` (no grounding violations, coverage ≥ base).
-- [ ] **M5.8** · L · `letter-write` and the letter editor: CodeMirror Markdown, live PDF, Swiss letter format for de-CH, attachments line from the checklist, banned clichés per language with one regeneration.
-- [ ] **M5.9** · M · `message-write` for every type in §11, versions and comparison, Regenerate with instruction, Copy / Copy subject / `mailto:`, mark as sent; "Write…" entries in the command palette.
+- [ ] **M5.7** · L · `cv-tailor` with a CV brief first (sections, items per section, page limit, language, length; decision 0015), result in three panels (master profile mapping, coverage, preview); output as a diff against the source with one-line reasons, accept/reject per change, coverage report, page limit respected, checked by the grounding check (M5.6); `evals/cv-tailor` (no grounding violations, coverage ≥ base).
+- [ ] **M5.8** · L · `letter-write` and the letter editor: CodeMirror Markdown, live PDF, AI on a selection with suggestions to accept or reject (decision 0015), Swiss letter format for de-CH, attachments line from the checklist, banned clichés per language with one regeneration.
+- [ ] **M5.9** · M · `message-write` for every type in §11 including `form-answer` (question and character limit, several per application), versions and comparison, Regenerate with instruction, Copy / Copy subject / `mailto:`, mark as sent; "Write…" entries in the command palette.
 - [ ] **M5.10** · M · Submission snapshot: copies, SHA-256 per file, read-only on disk, tamper detection in the Repair Center, "CV changed since you applied".
 - [ ] **M5.11** · L · `RoundsChain` (full and mini) with every node state and the "?" rules; round side panel (date, duration, place/link, interviewers, attachments) with .ics export; failed round → rejected after confirmation.
 - [ ] **M5.12** · M · Preparation workspace tabs and top bar (status, deadline countdown, fit, next action).
@@ -356,7 +357,9 @@ Spec §12, §17 M7. 🔒
 Spec §12 (statistics), §13 (dossier), §15 (locales), §16 (Jane Doe), §17 M8. 🔒
 
 - [ ] **M8.1** · L · Statistics: funnel, response rate and time to first response by channel / CV variant / fit label, dismiss reasons over time, search runs and AI cost per run; each chart with a "view data" table.
+- [ ] **M8.1a** · S · **S8** spike: lower the resolution of images inside an existing PDF with permissive licences only (pdf-lib + Electron `nativeImage` on JPEG streams; Ghostscript and MuPDF are AGPL); size before and after on 5 fictional scans; decide whether it ships in M8.2a.
 - [ ] **M8.2** · L · Dossier builder: pick and order documents, optional cover page and outline, merge with Typst, size shown, warning above the limit with image compression.
+- [ ] **M8.2a** · M · Document tools (decision 0015): resize and recompress images (`nativeImage`), images to PDF (Typst), split and extract pages (pdf-lib), PDF image downsampling if S8 says so; each writes a new document and keeps the original.
 - [ ] **M8.3** · M · The remaining locale presets (de-DE, de-AT, en-CH) on the mechanism from M1.12; all five checked with `Intl` formatting.
 - [ ] **M8.4** · M · Translation pass: complete DE and EN, native-quality review of German UI copy against D.10.
 - [ ] **M8.5** · M · Command palette complete (navigation, actions, "Write follow-up for …").

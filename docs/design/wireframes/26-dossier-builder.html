@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>career-aid wireframe · Dossier builder</title>
+<link rel="stylesheet" href="wireframe.css">
+<script src="shell.js"></script>
+</head>
+<body data-screen="#26 Dossier builder · /documents/dossier?application=…" data-active="documents">
+<div class="wf-stage">
+  <div class="window">
+    <div class="stripe"></div>
+    <div class="app">
+      <nav data-sidebar></nav>
+      <main class="main">
+        <div class="stack" style="gap:6px">
+          <span class="crumbs"><a href="25-documents.html" data-de="Dokumente">Documents</a> › <span data-de="Dossier">Dossier</span></span>
+          <div class="page-head">
+            <div class="stack" style="gap:2px">
+              <h1 data-de="Dossier erstellen">Build a dossier</h1>
+              <span class="small muted"><span class="co">1</span><span data-de="Für">For</span> <a class="link" href="14-application-workspace.html">Statistikamt Zentralschweiz · Werkstudent:in Data Analytics</a> · <span data-de="aus der Checkliste vorausgewählt">pre-selected from its checklist</span></span>
+            </div>
+            <span class="grow"></span>
+            <span class="btn primary" data-de="Dossier erstellen">Build dossier</span>
+          </div>
+        </div>
+
+        <div class="split" style="grid-template-columns: 1.2fr 1fr">
+          <div class="stack lg">
+            <div class="card stack">
+              <h2><span class="co">2</span><span data-de="Reihenfolge">Order</span><span class="meta" data-de="Standard: Brief, Lebenslauf, Zeugnisse, Diplome, Notenauszüge, Zertifikate">default: letter, CV, references, diplomas, transcripts, certificates</span></h2>
+              <div class="divider-list">
+                <div class="row"><span class="muted" aria-label="Move cover page">⠿</span><span class="box on">✓</span><span data-de="Deckblatt">Cover page</span><span class="muted small" style="margin-left:auto">1 p</span></div>
+                <div class="row"><span class="muted">⠿</span><span class="box on">✓</span><span data-de="Inhaltsverzeichnis">Table of contents</span><span class="muted small" style="margin-left:auto">1 p</span></div>
+                <div class="row"><span class="muted">⠿</span><span class="box on">✓</span><span><b data-de="Motivationsschreiben">Cover letter</b> · v3</span><span class="badge outline" style="margin-left:auto">👍 <span data-de="Bereit">Ready</span></span><span class="muted small">1 p</span></div>
+                <div class="row focus-ring" style="border-radius:6px"><span class="muted">⠿</span><span class="box on">✓</span><span><b data-de="Lebenslauf">CV</b> · Data DE</span><span class="badge dashed" style="margin-left:auto" data-de="Nicht geprüft">Not reviewed</span><span class="muted small">1 p</span></div>
+                <div class="row"><span class="muted">⠿</span><span class="box on">✓</span><span>Arbeitszeugnis Quellwerk Software AG</span><span class="muted small" style="margin-left:auto">2 p</span></div>
+                <div class="row"><span class="muted">⠿</span><span class="box on">✓</span><span>Bachelor-Diplom Hochschule Aaregg</span><span class="muted small" style="margin-left:auto">1 p</span></div>
+                <div class="row"><span class="muted">⠿</span><span class="box on">✓</span><span>Notenauszug MSc HS 2026</span><span class="muted small" style="margin-left:auto">3 p</span></div>
+                <div class="row muted"><span>⠿</span><span class="box"></span><span>Cambridge C1 Advanced</span><span class="small" style="margin-left:auto">1 p</span></div>
+              </div>
+              <span class="small muted">+ <a class="link" href="#" data-de="Dokument hinzufügen">Add document</a> · <span class="kbd">Alt</span>+<span class="kbd">↑</span>/<span class="kbd">↓</span> <span data-de="verschieben">move</span></span>
+            </div>
+          </div>
+
+          <div class="stack lg">
+            <div class="card stack">
+              <h2><span class="co">3</span><span data-de="Grösse">Size</span></h2>
+              <div class="row between small"><b>11.4 MB</b><span class="muted" data-de="Limit 10 MB">limit 10 MB</span></div>
+              <div style="height:8px; background:var(--line); border-radius:4px; position:relative"><div style="width:100%; height:8px; background:var(--ink); border-radius:4px"></div><div style="position:absolute; left:88%; top:-4px; height:16px; border-left:2px dashed var(--ink-2)"></div></div>
+              <div class="small" style="border:1px dashed var(--ink-2); border-radius:8px; padding:6px 10px">△ <span data-de="1.4 MB über dem Limit. Grösste Datei: Bachelor-Diplom (Foto, JPG, 6.2 MB).">1.4 MB over the limit. Largest: Bachelor diploma (photo, JPG, 6.2 MB).</span> <span class="btn sm" data-de="Bilder komprimieren">Compress images</span></div>
+              <span class="small muted" data-de="11 Seiten · Dateiname: Doe_Jane_Dossier_DE.pdf">11 pages · file name: Doe_Jane_Dossier_DE.pdf</span>
+            </div>
+            <div class="card stack">
+              <h2 data-de="Vorschau">Preview</h2>
+              <div class="row" style="gap:8px; flex-wrap:nowrap">
+                <div class="ph a4" style="flex:1" data-de="Deckblatt">Cover</div>
+                <div class="ph a4" style="flex:1" data-de="Inhalt">Contents</div>
+                <div class="ph a4" style="flex:1" data-de="Brief">Letter</div>
+                <div class="ph a4" style="flex:1">CV</div>
+              </div>
+            </div>
+            <div class="small"><span class="co">4</span><span data-de="Der Lebenslauf ist noch nicht geprüft. Trotzdem erstellen ist möglich.">The CV isn't reviewed yet. You can still build the dossier.</span></div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+
+<section class="wf-notes">
+  <h2>Dossier builder · IA #26 · spec §13 Downloads</h2>
+  <dl>
+    <dt>Purpose</dt><dd>Merge chosen documents into one PDF in the order Swiss portals expect.</dd>
+    <dt>Primary action</dt><dd><b>Build dossier</b> (Typst merge; the result is a download, a copy; originals are never changed).</dd>
+    <dt>Components</dt><dd><code>SortableList</code>, <code>ChecklistItem</code> (pre-selection), <code>progress</code> (size against the limit), <code>PdfPreview</code> (page strip), <code>ReadinessBadge</code></dd>
+    <dt>Opened alone</dt><dd>Nothing pre-selected: "Pick the documents to merge." with the library as a picker.</dd>
+  </dl>
+  <h3>Notes</h3>
+  <ol>
+    <li><span class="co">1</span> Opened from an application (Documents tab → Build dossier): pre-filled from its checklist, with the application named.</li>
+    <li><span class="co">2</span> Drag to reorder, with a keyboard path (Alt+↑/↓) and a per-row "Move to…" menu; checkboxes include or leave out. Page counts per item.</li>
+    <li><span class="co">3</span> Size with the configurable limit as a dashed marker; above it, the largest file is named and <b>Compress images</b> is offered for uploaded images. Images inside uploaded PDFs are not recompressed in v1 (spec §13), so the hint only offers it when an image file is among the largest.</li>
+    <li><span class="co">4</span> Readiness is shown but never blocks (principle 1: the user decides).</li>
+  </ol>
+  <h3>Principles traded off</h3>
+  <p>None.</p>
+</section>
+</body>
+</html>

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>career-aid wireframe · Tailoring step 2: review</title>
+<link rel="stylesheet" href="wireframe.css">
+<script src="shell.js"></script>
+</head>
+<body data-screen="#16 Tailoring · step 2, review · /tracker/:applicationId/cv/tailor/review" data-active="tracker">
+<div class="wf-stage">
+  <div class="window">
+    <div class="stripe"></div>
+    <div class="app">
+      <nav data-sidebar></nav>
+      <main class="main tight">
+        <div class="stack" style="gap:6px">
+          <span class="crumbs"><a href="10-tracker-board.html" data-de="Bewerbungen">Tracker</a> › <a href="14-application-workspace.html">Statistikamt Zentralschweiz</a> › <a href="16a-tailoring-brief.html" data-de="Lebenslauf anpassen">Tailor a CV</a></span>
+          <div class="page-head">
+            <div class="stack" style="gap:2px">
+              <h1 style="font-size:22px" data-de="Angepassten Lebenslauf prüfen">Review the tailored CV</h1>
+              <span class="small muted"><span data-de="Schritt 2 von 2 · 6 Abschnitte · qwen3:8b · Bleibt auf Ihrem Computer">Step 2 of 2 · 6 sections · qwen3:8b · stays on your computer</span> · <a class="link" href="16a-tailoring-brief.html" data-de="Vorgabe ändern">change the brief</a></span>
+            </div>
+            <span class="grow"></span>
+            <span class="small"><span class="co">1</span><b>3</b> <span data-de="angenommen">accepted</span> · <b>3</b> <span data-de="offen">open</span></span>
+            <span class="btn primary" data-de="Variante speichern">Save variant</span>
+          </div>
+        </div>
+
+        <div class="banner small"><span class="co">2</span>⚠ <b data-de="1 Behauptung ohne Quelle:">1 claim without a source:</b> <span data-de="«Erfahrung mit R» kommt in Ihrem Profil nicht vor.">"experience with R" isn't in your profile.</span><span style="flex:1"></span><span class="btn sm" data-de="Bearbeiten">Edit</span><span class="btn sm" data-de="Entfernen">Remove</span><span class="btn sm ghost" data-de="Ich bestätige, dass das stimmt">I confirm this is true</span></div>
+
+        <div class="split" style="grid-template-columns: 0.9fr 1.3fr 1fr">
+          <!-- master profile -->
+          <div class="card stack small" style="overflow:hidden; padding:14px">
+            <h2><span class="co">3</span><span data-de="Stammprofil">Master profile</span></h2>
+            <div class="stack" style="gap:6px">
+              <b data-de="Ausbildung">Education</b>
+              <div class="row between" style="padding-left:10px"><span>MSc Computer Science</span><span class="chip">→ <span data-de="Ausbildung">Education</span></span></div>
+              <div class="row between" style="padding-left:10px"><span>BSc Computer Science</span><span class="chip">→ <span data-de="Ausbildung">Education</span></span></div>
+              <b data-de="Projekte">Projects</b>
+              <div class="row between" style="padding-left:10px; background:var(--fill); border-radius:6px"><span>Transit delay dashboard</span><span class="chip">→ <span data-de="Projekte, Kurzprofil">Projects, Summary</span></span></div>
+              <div class="row between muted" style="padding-left:10px"><span>Climbing gym booking app</span><span data-de="nicht verwendet">not used</span></div>
+              <b data-de="Berufserfahrung">Experience</b>
+              <div class="row between" style="padding-left:10px"><span>Teaching assistant</span><span class="chip">→ <span data-de="Erfahrung, Kurzprofil">Experience, Summary</span></span></div>
+              <div class="row between" style="padding-left:10px"><span>Software engineering intern</span><span class="chip">→ <span data-de="Erfahrung">Experience</span></span></div>
+              <div class="row between muted unverified" style="padding:2px 10px; border-radius:6px"><span>Working student, IT support</span><span data-de="nicht bestätigt">unverified</span></div>
+              <b data-de="Kenntnisse">Skills</b>
+              <div class="small muted" style="padding-left:10px">9 / 14 → <span data-de="Kenntnisse">Skills</span></div>
+            </div>
+          </div>
+
+          <!-- coverage + sections -->
+          <div class="stack" style="overflow:hidden">
+            <div class="card stack" style="padding:12px 16px">
+              <h2 style="margin:0"><span class="co">4</span><span data-de="Abdeckung">Coverage</span><span class="meta"><span data-de="Pflicht">required</span> 4 / 5 · <span data-de="Wunsch">preferred</span> 2 / 3 · <span data-de="vorher">before</span> 3 / 5</span></h2>
+              <div class="chips small"><span class="badge outline">● Python, pandas</span><span class="badge outline">● <span data-de="Statistische Modelle">Statistical models</span></span><span class="badge outline">● SQL</span><span class="badge outline">● <span data-de="Master">Master's</span></span><span class="badge dashed">○ R</span><span class="badge">≈ <span data-de="Bias-Analysen">Bias analysis</span></span></div>
+            </div>
+
+            <div class="change focus-ring">
+              <div class="row between small"><b data-de="Kurzprofil · neu">Summary · new</b><span class="co">5</span></div>
+              <div class="diff-ins" data-de="Informatik-Masterstudentin mit Schwerpunkt Statistical Learning; sagt in der Bachelorarbeit Busverspätungen aus offenen Fahrplandaten voraus und betreut Übungen in Angewandter Statistik.">Computer science master's student focused on statistical learning; predicted bus delays from open timetable data in her bachelor's thesis and runs exercise sessions in applied statistics.</div>
+              <div class="small muted">↳ <span data-de="Quellen:">sources:</span> MSc · Transit delay dashboard · Teaching assistant</div>
+              <div class="row"><span class="btn sm"><span data-de="Annehmen">Accept</span> <span class="kbd">Y</span></span><span class="btn sm" data-de="Bearbeiten">Edit</span><span class="btn sm" data-de="Neu erzeugen">Regenerate</span></div>
+            </div>
+
+            <div class="change">
+              <div class="small"><b data-de="Ausbildung · MSc · Kurse">Education · MSc · courses</b></div>
+              <div><span class="diff-del">Distributed Systems,</span> <span class="diff-ins">Statistical Learning, Applied Statistics,</span> Data Engineering</div>
+              <div class="small muted">↳ <span data-de="Statistik-Kurse zuerst: verlangt sind statistische Modelle.">Statistics courses first: the posting asks for statistical models.</span></div>
+              <div class="row"><span class="btn sm" data-de="Annehmen">Accept</span><span class="btn sm" data-de="Bearbeiten">Edit</span><span class="btn sm" data-de="Neu erzeugen">Regenerate</span></div>
+            </div>
+
+            <div class="change done">
+              <div class="row between small"><b data-de="Projekte">Projects</b><span class="badge outline">✓ <span data-de="angenommen">accepted</span></span></div>
+              <div class="small" data-de="Regressionsmodell für Busverspätungen aus offenen Fahrplandaten …">Regression model predicting bus delays from open timetable data …</div>
+            </div>
+            <div class="small muted" data-de="+ Berufserfahrung (angenommen), Kenntnisse (angenommen), Sprachen (offen)">+ Experience (accepted), Skills (accepted), Languages (open)</div>
+          </div>
+
+          <!-- preview -->
+          <div class="stack" style="overflow:hidden">
+            <div class="row between small"><span class="co">6</span><b data-de="1 von max. 1 Seite">1 of max 1 page</b></div>
+            <div class="card a4 tpl-sidebar" style="border-radius:2px">
+              <div class="side">
+                <span class="ph" style="height:44px; width:44px; border-radius:50%; padding:0" aria-hidden="true"></span>
+                <b class="small">Jane Doe</b>
+                <div class="lines"><i></i><i></i></div>
+                <b class="small" data-de="Kenntnisse">Skills</b>
+                <div class="lines"><i></i><i></i><i></i></div>
+                <b class="small" data-de="Sprachen">Languages</b>
+                <div class="lines"><i></i><i></i></div>
+              </div>
+              <div class="body">
+                <div class="lines" style="outline:2px solid var(--ink); outline-offset:3px"><i></i><i></i></div>
+                <b class="small" data-de="Ausbildung">Education</b>
+                <div class="lines"><i></i><i></i><i></i></div>
+                <b class="small" data-de="Projekte">Projects</b>
+                <div class="lines"><i></i><i></i></div>
+                <b class="small" data-de="Berufserfahrung">Experience</b>
+                <div class="lines"><i></i><i></i><i></i></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+
+<section class="wf-states">
+  <h2>Other states (not part of the screen above)</h2>
+  <div class="grid-2">
+    <div class="card stack">
+      <span class="state-label">Generating</span>
+      <div class="row between small"><span>Writing the summary… section 2 of 6 · 0:42</span><span class="btn sm ghost">Stop <span class="kbd">Esc</span></span></div>
+      <div style="height:6px; background:var(--line); border-radius:3px"><div style="width:33%; height:6px; background:var(--ink); border-radius:3px"></div></div>
+      <span class="small muted">Sections appear one by one as they finish.</span>
+    </div>
+    <div class="card stack">
+      <span class="state-label">Skill failed</span>
+      <span class="small"><b>The CV couldn't be generated.</b> The model's answer didn't match the expected format twice. <span class="btn sm">Try again</span> <a class="link" href="#">Use the backup model</a></span>
+    </div>
+  </div>
+</section>
+
+<section class="wf-notes">
+  <h2>Tailoring step 2: review · IA #16 · spec §10 Tailoring rules · decision 0015</h2>
+  <dl>
+    <dt>Purpose</dt><dd>See which master-profile items became which part of the CV, what the CV now covers, and how it looks; accept, edit or regenerate each section.</dd>
+    <dt>Primary action</dt><dd><b>Save variant</b>: saves accepted sections; the variant starts as "Not reviewed" and is linked to the application. Disabled, with the reason in its tooltip, while a grounding violation is open.</dd>
+    <dt>Components</dt><dd><code>resizable</code> (three panels), <code>ProfileMapping</code> (new: master tree with "→ section" chips), <code>CoverageTable compact</code>, <code>DiffReview</code> per section, <code>GroundingNote</code>, <code>PdfPreview</code>, <code>ProgressRun</code></dd>
+    <dt>Cross-links</dt><dd>Back to <a href="16a-tailoring-brief.html">step 1</a> keeps the brief; after saving → <a href="21-variant-editor.html">Variant editor</a> review mode.</dd>
+  </dl>
+  <h3>Notes</h3>
+  <ol>
+    <li><span class="co">1</span> Tally of accepted and open sections; open sections count as rejected on save, and the tooltip says so.</li>
+    <li><span class="co">2</span> Grounding violations first, with the three choices from spec §10.</li>
+    <li><span class="co">3</span> Master profile, left: each item shows which CV section it feeds ("→ Projects, Summary"); unused items are muted, unverified ones dashed and never used. Hovering an item highlights its text in the preview and its section card.</li>
+    <li><span class="co">4</span> Coverage on top of the middle panel: required and preferred, after and before.</li>
+    <li><span class="co">5</span> One card per generated section: its text as a diff against the source (new text underlined, removed struck through), the reason, the source items, and Accept / Edit / Regenerate. J/K moves, Y accepts.</li>
+    <li><span class="co">6</span> The preview renders the real theme (here the sidebar template); the focused section is outlined.</li>
+  </ol>
+  <h3>Principles traded off</h3>
+  <p><b>Calm (3):</b> three panels at once. At 720&nbsp;px they become tabs (Profile · Sections · Preview) instead of squeezing.</p>
+</section>
+</body>
+</html>

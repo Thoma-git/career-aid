@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>career-aid · Low-fi wireframes (D.6)</title>
+<link rel="stylesheet" href="wireframe.css">
+<style>
+  body { background: var(--page); }
+  .doc { max-width: 1040px; margin: 0 auto; padding: 32px 24px 60px; display: grid; gap: 28px; }
+  .doc h1 { font-size: 26px; }
+  .doc h2 { font-size: 18px; margin-bottom: 8px; }
+  .doc p { margin: 0 0 8px; max-width: 76ch; }
+  .doc td a { font-weight: 600; }
+</style>
+</head>
+<body>
+<main class="doc">
+  <header class="stack" style="gap:6px">
+    <h1>Low-fi wireframes</h1>
+    <p class="muted">Roadmap step D.6 · career-aid · Jane Doe data · December 2026</p>
+    <p>Greyscale HTML wireframes for the 16 screens the roadmap names (19 pages: the Tracker, Documents and Tailoring each have two). The owner's review on 2026-12-08 is folded in (<a href="../../decisions/0015-design-review-d6.md">decision 0015</a>): primary and backup model, company records, a job page ordered by what matters first, the CV brief, AI on a selection, form answers and document tools. They fix <b>layout, hierarchy, content and states</b>; colour, type and radii come from <a href="../tokens.json">tokens.json</a> and are applied in the D.7 mock-ups. Read them with the <a href="../information-architecture.md">information architecture</a> (screen numbers #1–#29 are its §4), the <a href="../components.md">component inventory</a> (component names in the notes are its names) and the <a href="../principles.md">principles</a>.</p>
+  </header>
+
+  <section>
+    <h2>How to read a page</h2>
+    <ul>
+      <li>Open any page in a browser; no build step. The dark bar at the top is the wireframe's toolbar, not the app.</li>
+      <li><b>Labels EN / DE</b> swaps every label that has a working German string (IA §2, D.10 settles the final wording), to check layouts with the longer German text (principle 7). The choice is remembered across pages. <code>?lang=de</code> in the URL does the same.</li>
+      <li><b>Width 1280 / 720</b> shows the full window and half a 14" screen (the persona's usual setup). Below 900 px the sidebar collapses to icons with badge dots, and split views stack. The window's bottom-right corner can be dragged to any width.</li>
+      <li>A dashed grey <b>Other states</b> strip under some frames shows empty, error and loading states. It is not part of the screen above it.</li>
+      <li>Black numbered dots <span class="co">1</span> point to the yellow notes under the frame: purpose, primary action, components, cross-links, states not drawn, and the principles the screen trades off.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Greyscale legend</h2>
+    <p>Without colour, every status must already read by word and shape (principle 5). D.7 adds the token colours on top of these shapes; it never replaces them.</p>
+    <div class="card">
+      <table class="t small">
+        <tbody>
+          <tr><td>Fit</td><td><span class="badge solid">▲ Strong · 82</span> <span class="badge">◆ Good · 71</span> <span class="badge outline">◇ Partial · 52</span> <span class="badge dashed">Not evaluated</span></td></tr>
+          <tr><td>Readiness</td><td><span class="badge dashed">Not reviewed</span> <span class="badge">✎ Needs work</span> <span class="badge outline">👍 Ready</span></td></tr>
+          <tr><td>Checklist / coverage</td><td><span class="badge dashed">○ missing</span> <span class="badge">↻ needs update</span> <span class="badge outline">● available</span> <span class="badge solid">✓ ready</span> · <span class="badge">≈ partly</span></td></tr>
+          <tr><td>RoundsChain</td><td><span class="chain full" aria-label="passed, failed, current, planned, unknown"><i class="p"></i><i class="f"></i><i class="c"></i><i></i><i class="u"></i></span> <span class="small muted">passed ✓ · failed ✕ · current (thick ring) · planned (thin ring) · unknown (dashed ?)</span></td></tr>
+          <tr><td>Unverified item</td><td><span class="badge dashed">Unverified</span> on a dashed card (spec §6)</td></tr>
+          <tr><td>Diff</td><td><span class="diff-del">removed</span> (struck through) · <span class="diff-ins">added</span> (underlined)</td></tr>
+          <tr><td>Primary action</td><td><span class="btn primary sm">Filled black</span> — at most one per screen (principle 3)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Screens</h2>
+    <div class="card flush">
+      <table class="t">
+        <thead><tr><th>Roadmap D.6 item</th><th>Wireframe</th><th>IA #</th><th>Route</th><th>Spec</th></tr></thead>
+        <tbody>
+          <tr><td>Welcome / first run</td><td><a href="01-welcome.html">01-welcome</a></td><td>1</td><td><code>/welcome</code></td><td>§4</td></tr>
+          <tr><td>Onboarding AI setup</td><td><a href="02-onboarding-ai.html">02-onboarding-ai</a></td><td>2</td><td><code>/onboarding/ai</code></td><td>§6, §14</td></tr>
+          <tr><td>Criteria wizard</td><td><a href="02-onboarding-criteria.html">02-onboarding-criteria</a></td><td>2, 18</td><td><code>/onboarding/criteria</code></td><td>§6, §5</td></tr>
+          <tr><td>CV import review (split view)</td><td><a href="03-cv-import-review.html">03-cv-import-review</a></td><td>3</td><td><code>/onboarding/review</code></td><td>§6</td></tr>
+          <tr><td>Inbox</td><td><a href="05-inbox.html">05-inbox</a></td><td>5</td><td><code>/inbox</code></td><td>§7, §8</td></tr>
+          <tr><td>Job detail + evaluation</td><td><a href="07-job-detail.html">07-job-detail</a></td><td>7</td><td><code>/inbox/:jobId</code></td><td>§8</td></tr>
+          <tr><td rowspan="2">Tracker board + table</td><td><a href="10-tracker-board.html">10-tracker-board</a></td><td>10</td><td><code>/tracker</code></td><td>§12, §9</td></tr>
+          <tr><td><a href="11-tracker-table.html">11-tracker-table</a></td><td>11</td><td><code>/tracker/table</code></td><td>§12</td></tr>
+          <tr><td>Application workspace</td><td><a href="14-application-workspace.html">14-application-workspace</a></td><td>14</td><td><code>/tracker/:id/checklist</code></td><td>§9</td></tr>
+          <tr><td rowspan="2">Tailoring diff review</td><td><a href="16a-tailoring-brief.html">16a-tailoring-brief</a></td><td>16</td><td><code>/tracker/:id/cv/tailor</code></td><td>§10</td></tr>
+          <tr><td><a href="16-tailoring-review.html">16-tailoring-review</a></td><td>16</td><td><code>/tracker/:id/cv/tailor/review</code></td><td>§10</td></tr>
+          <tr><td>Profile editor</td><td><a href="17-profile-editor.html">17-profile-editor</a></td><td>17</td><td><code>/profile/experience</code></td><td>§6</td></tr>
+          <tr><td>CV library</td><td><a href="20-cv-library.html">20-cv-library</a></td><td>20</td><td><code>/cvs</code></td><td>§10</td></tr>
+          <tr><td>Variant editor</td><td><a href="21-variant-editor.html">21-variant-editor</a></td><td>21</td><td><code>/cvs/:variantId</code></td><td>§10</td></tr>
+          <tr><td>Letter editor</td><td><a href="24-letter-editor.html">24-letter-editor</a></td><td>24</td><td><code>/letters/:letterId</code></td><td>§11</td></tr>
+          <tr><td rowspan="2">Documents + dossier builder</td><td><a href="25-documents.html">25-documents</a></td><td>25</td><td><code>/documents</code></td><td>§13</td></tr>
+          <tr><td><a href="26-dossier-builder.html">26-dossier-builder</a></td><td>26</td><td><code>/documents/dossier</code></td><td>§13</td></tr>
+          <tr><td>Repair Center</td><td><a href="28-repair-center.html">28-repair-center</a></td><td>28</td><td><code>/repair</code></td><td>§4</td></tr>
+          <tr><td>Settings → AI</td><td><a href="29-settings-ai.html">29-settings-ai</a></td><td>29</td><td><code>/settings/ai</code></td><td>§15, §14</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small muted" style="margin-top:8px">Not wireframed here, by the roadmap's choice: <b>Home</b> (#4) goes straight to a high-fi mock-up in D.7, together with the Variant editor and Tracker. The other IA screens (Find me… results, Sources, Run log, Contacts, Offers, Round panel, Criteria page, Writing style, Theme editor, Letters list, Statistics, the other Settings pages) are built from the same components and the patterns above when their milestone comes.</p>
+  </section>
+
+  <section>
+    <h2>Cross-link check (IA §6)</h2>
+    <p>IA §6 asks that Jane's most frequent paths take at most two clicks or one shortcut. Checked against these wireframes:</p>
+    <div class="card flush">
+      <table class="t small">
+        <thead><tr><th>From → to</th><th>How</th><th>Clicks</th><th>Shown in</th></tr></thead>
+        <tbody>
+          <tr><td>Home → Today item → application / round</td><td>Click the item</td><td>1</td><td>D.7 (Home)</td></tr>
+          <tr><td>Home → New → Job detail</td><td>Click a recommendation</td><td>1</td><td>D.7 (Home)</td></tr>
+          <tr><td>Inbox row → Application workspace</td><td><span class="kbd">A</span> on the focused row, or Start application in Job detail</td><td>1 key / 2</td><td><a href="05-inbox.html">05</a>, <a href="07-job-detail.html">07</a></td></tr>
+          <tr><td>Application CV tab → Variant editor / Tailoring</td><td>CV dropdown in the checklist, or Tailor a copy → brief → review</td><td>1 / 2</td><td><a href="14-application-workspace.html">14</a>, <a href="16a-tailoring-brief.html">16a</a></td></tr>
+          <tr><td>Checklist → all documents on disk</td><td><b>Download all (zip)</b></td><td>1</td><td><a href="14-application-workspace.html">14</a></td></tr>
+          <tr><td>Checklist missing item → Documents upload</td><td><b>Upload</b> on the item, category pre-filled</td><td>1</td><td><a href="14-application-workspace.html">14</a></td></tr>
+          <tr><td>Application → Letter / message editor</td><td>Write… menu, or palette "Write follow-up for …"</td><td>2 / 1 shortcut</td><td><a href="14-application-workspace.html">14</a>, <a href="24-letter-editor.html">24</a></td></tr>
+          <tr><td>Application Documents tab → Dossier builder</td><td><b>Build dossier</b></td><td>2</td><td><a href="26-dossier-builder.html">26</a></td></tr>
+          <tr><td>CV library card → applications it was sent to</td><td>"in 3 applications"</td><td>1</td><td><a href="20-cv-library.html">20</a></td></tr>
+          <tr><td>Document → applications whose snapshots include it</td><td>"Used in"</td><td>2</td><td><a href="25-documents.html">25</a></td></tr>
+          <tr><td>Unverified badge → Profile editor at that item</td><td>Click the badge</td><td>1</td><td><a href="17-profile-editor.html">17</a>, <a href="21-variant-editor.html">21</a></td></tr>
+          <tr><td>AI-off explanation → Settings → AI</td><td>Link in the explanation</td><td>1</td><td><a href="07-job-detail.html">07</a> notes, <a href="29-settings-ai.html">29</a></td></tr>
+          <tr><td>Job detail → Sources (watchlist)</td><td>⋯ → Watch this company</td><td>2</td><td><a href="07-job-detail.html">07</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>German label check (IA §7)</h2>
+    <p>IA §7 asks D.6 to check that the longest German nav labels ("Lebensläufe", "Einstellungen", "Reparatur-Center") fit the 220 px sidebar at 14 px next to a badge. Measured with DE labels on (system font Noto Sans 14 px, since Inter isn't installed on the dev machine): "Bewerbungen" 92 px, "Einstellungen" 89 px and "Lebensläufe" 80 px fit with room to spare; <b>"Reparatur-Center" with its count badge fills its 115 px slot exactly, with 0 px to spare</b>. It doesn't truncate, but it has no margin, and Inter is slightly wider than Noto Sans. D.7 re-measures it with Inter; if it doesn't fit, the fallbacks in order are: the shorter label "Reparaturen" (D.10's call), or the 8 px icon gap instead of 10 px. Other German strings that wrap, all allowed because they carry meaning (wrap, never truncate):</p>
+    <ul>
+      <li>Criteria: "Vollzeit nur bei starker Passung akzeptieren" wraps under its checkbox.</li>
+      <li>Tracker board: job titles wrap to two or three lines in 180 px columns; below 900 px the board scrolls sideways.</li>
+      <li>Application workspace: nine tab labels fit at 1280 px; narrower, the tab row wraps rather than hiding tabs behind "More".</li>
+      <li>Dismiss reasons: "… Firma, Lohn, Sprache, anderswo beworben" wraps in the popover.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Principles traded off</h2>
+    <p>Each page's notes name its trade-offs (principles.md, "How to use these"). The recurring one is <b>calm (3) vs explained numbers (4) and trust (2)</b>: Job detail, onboarding AI and Settings → AI are dense because every number and provider carries its reason and labels. The rule applied: keep the decision inputs visible, collapse the rest, and keep one filled button per screen.</p>
+  </section>
+</main>
+</body>
+</html>

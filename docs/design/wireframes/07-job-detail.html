@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>career-aid wireframe · Job detail + evaluation</title>
+<link rel="stylesheet" href="wireframe.css">
+<script src="shell.js"></script>
+</head>
+<body data-screen="#7 Job detail + evaluation · /inbox/:jobId" data-active="inbox">
+<div class="wf-stage">
+  <div class="window">
+    <div class="stripe"></div>
+    <div class="app">
+      <nav data-sidebar></nav>
+      <main class="main" style="gap:16px">
+        <span class="crumbs"><a href="05-inbox.html" data-de="Eingang">Inbox</a> › <span data-de="Neu und gemerkt">New &amp; saved</span></span>
+
+        <!-- 1 Company -->
+        <div class="row" style="flex-wrap:nowrap; gap:16px; align-items:flex-start">
+          <span class="ph logo">logo</span>
+          <div class="stack" style="gap:2px; flex:1">
+            <div class="row"><span style="font-size:26px; font-weight:600; letter-spacing:-.01em">Statistikamt Zentralschweiz</span><span class="co">1</span></div>
+            <span class="small muted"><span data-de="Öffentliche Verwaltung">Public administration</span> · 50–200 <span data-de="Mitarbeitende">employees</span> · <span data-de="gegründet 1998">founded 1998</span> · Zug · <a class="link" href="#">statistik-zs.example.com</a></span>
+            <span class="small" data-de="Statistisches Amt der Zentralschweizer Kantone. Erhebt und veröffentlicht Daten zu Bevölkerung, Wirtschaft und Verkehr; seit 2022 mit eigenem Data-Science-Team.">Statistics office of the central Swiss cantons. Collects and publishes data on population, economy and transport; its own data-science team since 2022.</span>
+            <span class="small muted"><span data-de="Quellen: Website, Wikidata · 08.12.2026">Sources: website, Wikidata · 8 Dec 2026</span> · <a class="link" href="#" data-de="Aktualisieren">Refresh</a></span>
+          </div>
+          <span class="btn sm ghost">☆ <span data-de="Firma beobachten">Watch company</span></span>
+        </div>
+
+        <!-- 2 Title and actions -->
+        <div class="row between" style="border-top:1px solid var(--line); padding-top:14px">
+          <div class="row">
+            <h1 style="font-size:22px">Werkstudent:in Data Analytics</h1>
+            <span class="badge solid">▲ Strong · 82</span>
+          </div>
+          <div class="row">
+            <span class="btn"><span data-de="Merken">Save</span> <span class="kbd">S</span></span>
+            <span class="btn"><span data-de="Verwerfen …">Dismiss…</span> <span class="kbd">D</span></span>
+            <span class="btn primary" data-de="Bewerbung starten">Start application</span>
+          </div>
+        </div>
+
+        <!-- 3 At a glance -->
+        <div class="card flush">
+          <div class="glance">
+            <div><span class="k"><span class="co" style="margin:0 4px 0 0">2</span><span data-de="Stufe">Level</span></span><span class="v" data-de="Studierende">Student</span><span class="small muted" data-de="Master verlangt">master's required</span></div>
+            <div><span class="k" data-de="Anstellung">Type</span><span class="v" data-de="Werkstudium, befristet">Working student, fixed-term</span><span class="small muted" data-de="12 Monate, Verlängerung möglich">12 months, renewable</span></div>
+            <div><span class="k" data-de="Pensum">Workload</span><span class="v nowrap">40–60&nbsp;%</span><span class="small muted" data-de="ab 01.02.2027">from 1 Feb 2027</span></div>
+            <div><span class="k" data-de="Ort">Place</span><span class="v">Zug · 31 min</span><span class="small muted" data-de="1 Tag Homeoffice">1 day remote</span></div>
+            <div><span class="k" data-de="Lohn">Salary</span><span class="v nowrap">CHF&nbsp;30–36 / h</span><span class="small muted" data-de="Schätzung, 3 Quellen">estimate, 3 sources</span></div>
+            <div><span class="k" data-de="Frist">Deadline</span><span class="v" data-de="20.12.2026">20 Dec 2026</span><span class="small muted" data-de="noch 12 Tage">12 days left</span></div>
+          </div>
+        </div>
+
+        <div class="banner small">⧉ <span data-de="Möglicherweise dieselbe Stelle wie «Data Analytics Werkstudent» (jobs.example.com, vor 4 Tagen).">Possibly the same job as "Data Analytics Werkstudent" (jobs.example.com, 4 days ago).</span><span style="flex:1"></span><span class="btn sm" data-de="Zusammenführen">Merge</span><span class="btn sm ghost" data-de="Getrennt halten">Keep separate</span></div>
+
+        <!-- 4 Your criteria + 5 Requirements -->
+        <div class="split auto" style="grid-template-columns: 1fr 1.7fr">
+          <div class="card stack">
+            <h2><span class="co">3</span><span data-de="Ihre Kriterien">Your criteria</span><span class="meta" data-de="7 erfüllt · 1 unbekannt">7 met · 1 unknown</span></h2>
+            <div class="divider-list small">
+              <div class="row between"><span>✓ <span data-de="Pensum">Workload</span></span><span class="muted nowrap">40–60&nbsp;% <span data-de="in Ihrem Bereich">in your range</span></span></div>
+              <div class="row between"><span>✓ <span data-de="Arbeitsweg">Commute</span></span><span class="muted">31 ≤ 60 min</span></div>
+              <div class="row between"><span>✓ <span data-de="Lohn">Salary</span></span><span class="muted nowrap">≥ CHF&nbsp;30 / h</span></div>
+              <div class="row between"><span>✓ <span data-de="Start">Start</span></span><span class="muted" data-de="Feb 2027">Feb 2027</span></div>
+              <div class="row between"><span>✓ <span data-de="Sprache">Language</span></span><span class="muted">Deutsch</span></div>
+              <div class="row between"><span>✓ <span data-de="Stufe">Level</span></span><span class="muted" data-de="Studierende">student</span></div>
+              <div class="row between"><span>✓ <span data-de="Branche">Industry</span></span><span class="muted" data-de="öffentlich (bevorzugt)">public (preferred)</span></div>
+              <div class="row between"><span>? <span data-de="Berechtigung">Eligibility</span></span><span class="muted" data-de="Immatrikulation nötig?">enrolment needed?</span></div>
+            </div>
+          </div>
+
+          <div class="card stack">
+            <h2><span class="co">4</span><span data-de="Was sie erwarten">What they expect</span><span class="meta" data-de="Pflicht 4 / 5 · Wunsch 1 / 3">required 4 / 5 · preferred 1 / 3</span></h2>
+            <div class="grid-2" style="gap:16px">
+              <div class="stack" style="gap:4px">
+                <b class="small" data-de="Pflicht">Required</b>
+                <div class="divider-list small">
+                  <div class="row between"><span>Python, pandas</span><span class="badge outline">● <span data-de="ja">yes</span></span></div>
+                  <div class="row between"><span data-de="Statistische Modelle">Statistical models</span><span class="badge outline">● <span data-de="ja">yes</span></span></div>
+                  <div class="row between"><span>SQL</span><span class="badge outline">● <span data-de="ja">yes</span></span></div>
+                  <div class="row between"><span data-de="Master-Studium Informatik/Statistik">Master's in CS or statistics</span><span class="badge outline">● <span data-de="ja">yes</span></span></div>
+                  <div class="row between"><span>R</span><span class="badge dashed">○ <span data-de="nein">no</span></span></div>
+                </div>
+              </div>
+              <div class="stack" style="gap:4px">
+                <b class="small" data-de="Wünschenswert">Preferred</b>
+                <div class="divider-list small">
+                  <div class="row between"><span data-de="Bias-Analysen">Bias analysis</span><span class="badge">≈ <span data-de="teilweise">partly</span></span></div>
+                  <div class="row between"><span data-de="Erfahrung öffentliche Verwaltung">Public-sector experience</span><span class="badge dashed">○ <span data-de="nein">no</span></span></div>
+                  <div class="row between"><span>Git, CI</span><span class="badge outline">● <span data-de="ja">yes</span></span></div>
+                </div>
+              </div>
+            </div>
+            <span class="small muted" data-de="Klick auf eine Zeile zeigt den Beleg aus Ihrem Profil oder die Lücke mit Vorschlag.">Click a row for the evidence from your profile, or the gap with a suggestion.</span>
+          </div>
+        </div>
+
+        <!-- 6 Posting + salary -->
+        <div class="split auto" style="grid-template-columns: 1.7fr 1fr">
+          <div class="card stack">
+            <h2><span class="co">5</span><span data-de="Inserat">Posting</span><span class="meta"><a class="link" href="#" data-de="Original öffnen">open original</a></span></h2>
+            <div class="lines"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <a class="link small" href="#" data-de="Ganzen Text zeigen">Show full text</a>
+          </div>
+          <div class="card stack">
+            <h2><span data-de="Lohn">Salary</span><span class="meta" data-de="mittlere Sicherheit">medium confidence</span></h2>
+            <div class="nowrap">CHF&nbsp;30–36 <span class="muted">/ h</span></div>
+            <div class="small muted" data-de="ca. CHF 2 600–3 100 / Monat bei 50 %">about CHF&nbsp;2&nbsp;600–3&nbsp;100 / month at 50&nbsp;%</div>
+            <div style="position:relative; height:28px">
+              <div style="position:absolute; top:12px; left:0; right:0; height:4px; background:var(--line)"></div>
+              <div style="position:absolute; top:8px; left:20%; width:55%; height:12px; background:var(--ink-3); border-radius:6px"></div>
+              <div style="position:absolute; top:4px; left:46%; width:2px; height:20px; background:var(--ink)"></div>
+              <div style="position:absolute; top:2px; left:20%; height:24px; border-left:2px dashed var(--ink)"></div>
+            </div>
+            <div class="small muted row between"><span data-de="┆ Ihre Untergrenze CHF 30 / h">┆ your floor CHF&nbsp;30 / h</span><span data-de="│ Median CHF 33">│ median CHF&nbsp;33</span></div>
+            <div class="small"><span data-de="Quellen:">Sources:</span> <a class="link" href="#" data-de="Lohnklassen Kanton">canton pay scale</a> · <a class="link" href="#">Salarium</a> · <a class="link" href="#" data-de="Lohnumfrage">salary survey</a></div>
+          </div>
+        </div>
+
+        <!-- 7 Fit analysis, lower priority -->
+        <div class="card stack">
+          <h2><span class="co">6</span><span data-de="Passung im Detail, Pro und Contra, Lücken">Fit in detail, pros and cons, gaps</span><span class="meta">⌄ <span data-de="Aufklappen">Expand</span></span></h2>
+          <div class="small muted" data-de="Kenntnisse 88 · Interesse 85 · Entwicklung 70 · Pensum 100 · Arbeitsweg 90 · Firma 80 · Stufe 90 — gewichteter Mittelwert 82">Skills 88 · interest 85 · growth 70 · workload 100 · commute 90 · company 80 · level 90 — weighted mean 82</div>
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+
+<section class="wf-states">
+  <h2>Other states (not part of the screen above)</h2>
+  <div class="grid-3">
+    <div class="card stack">
+      <span class="state-label">Company facts not found</span>
+      <div class="row" style="flex-wrap:nowrap"><span class="ph logo" style="width:40px;height:40px">?</span><span class="small"><b>Seetal Logistik</b><br><span class="muted">Size unknown · founded unknown · no summary yet</span></span></div>
+      <span class="small muted">"Unknown" means no source states it; nothing is guessed.</span>
+    </div>
+    <div class="card stack">
+      <span class="state-label">No AI model</span>
+      <span class="small">Glance row and criteria that need no AI are filled (workload, commute, deadline, salary in posting). Requirements, fit and summary show: <b>Evaluation needs an AI model.</b> <a class="link" href="#">Settings → AI</a></span>
+    </div>
+    <div class="card stack">
+      <span class="state-label">Salary with no sources</span>
+      <span class="small">Glance tile and card say <b>Insufficient data</b>, with "Enter a figure from Salarium". Never a number.</span>
+    </div>
+  </div>
+</section>
+
+<section class="wf-notes">
+  <h2>Job detail + evaluation · IA #7 · spec §7 Company records, §8 · decision 0015</h2>
+  <dl>
+    <dt>Purpose</dt><dd>One posting and its evaluation: the place to decide. Ordered by what the user wants to know first: who, what kind of job, does it meet my criteria, what do they expect, what does it pay.</dd>
+    <dt>Primary action</dt><dd><b>Start application</b>. Save and Dismiss… are the other two decisions; Watch company sits with the company.</dd>
+    <dt>Components</dt><dd><code>CompanyHeader</code> (new), <code>AtAGlance</code> (new), <code>CriteriaCheck</code> (new; built on <code>FilterResult</code>), <code>CoverageTable</code> with required / preferred layers, <code>FitBadge</code> + <code>ScoreExplainer</code>, <code>SalaryBar</code>, <code>MarkdownView</code>, <code>DismissMenu</code>, <code>EmptyState blocked</code>, <code>breadcrumb</code></dd>
+    <dt>Cross-links</dt><dd>Start application → <a href="14-application-workspace.html">Application workspace</a> (Checklist tab). Watch company → Inbox → Sources. Breadcrumb back to the Inbox with filters restored.</dd>
+  </dl>
+  <h3>Notes</h3>
+  <ol>
+    <li><span class="co">1</span> Company header: logo, name as the largest text on the page, then industry, size, founding year, place and website, a two-line summary, and the sources with their date (spec §7 Company records). One record per company, shared by all its jobs.</li>
+    <li><span class="co">2</span> At a glance: level, employment type with contract length, workload and start, place and commute, salary, deadline. Each tile says where its value comes from on hover and focus (principle 4).</li>
+    <li><span class="co">3</span> Your criteria (the hard filters, in the user's words): met ✓, not met ✕, unknown ?. A not-met criterion lists first.</li>
+    <li><span class="co">4</span> What they expect, in the posting's two layers: Required and Preferred, each with yes / partly / no from the requirements coverage table. Must-haves for CV reuse are the Required layer.</li>
+    <li><span class="co">5</span> The posting next to the salary card: the two things the user reads before deciding.</li>
+    <li><span class="co">6</span> Fit details, pros and cons and gaps are collapsed into one line at the bottom; the fit badge at the title still opens the explainer.</li>
+  </ol>
+  <h3>Principles traded off</h3>
+  <p><b>Calm (3) vs every number explained (4):</b> six glance tiles plus two cards above the posting. Locality decides the grouping: who (company), what (title, glance), match (criteria, requirements), money (salary next to posting), analysis last.</p>
+</section>
+</body>
+</html>

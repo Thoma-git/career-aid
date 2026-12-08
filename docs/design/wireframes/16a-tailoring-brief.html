@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>career-aid wireframe · Tailoring step 1: CV brief</title>
+<link rel="stylesheet" href="wireframe.css">
+<script src="shell.js"></script>
+</head>
+<body data-screen="#16 Tailoring · step 1, CV brief · /tracker/:applicationId/cv/tailor" data-active="tracker">
+<div class="wf-stage">
+  <div class="window">
+    <div class="stripe"></div>
+    <div class="app">
+      <nav data-sidebar></nav>
+      <main class="main">
+        <div class="stack" style="gap:6px">
+          <span class="crumbs"><a href="10-tracker-board.html" data-de="Bewerbungen">Tracker</a> › <a href="14-application-workspace.html">Statistikamt Zentralschweiz</a> › <span data-de="Lebenslauf">CV</span></span>
+          <div class="page-head">
+            <div class="stack" style="gap:2px">
+              <h1 style="font-size:22px" data-de="Lebenslauf anpassen">Tailor a CV</h1>
+              <span class="small muted" data-de="Schritt 1 von 2: Aufbau festlegen · Schritt 2: Ergebnis prüfen">Step 1 of 2: set the brief · step 2: review the result</span>
+            </div>
+            <span class="grow"></span>
+            <span class="btn primary" data-de="Lebenslauf erzeugen">Generate CV</span>
+          </div>
+        </div>
+
+        <div class="banner small"><span class="co">1</span>✦ <span data-de="Vorschlag für diese Stelle: Ausbildung mit Statistik-Kursen zuerst, Projekte vor Berufserfahrung, 1 Seite. Übernommen; alles änderbar.">Suggested for this job: education with statistics courses first, projects before experience, 1 page. Applied below; change anything.</span></div>
+
+        <div class="split" style="grid-template-columns: 1.6fr 1fr">
+          <div class="card stack">
+            <h2><span class="co">2</span><span data-de="Abschnitte">Sections</span><span class="meta" data-de="ziehen zum Ordnen">drag to reorder</span></h2>
+            <table class="t small">
+              <thead><tr><th></th><th data-de="Abschnitt">Section</th><th data-de="Einträge">Items</th><th class="num" data-de="aus dem Profil">in profile</th></tr></thead>
+              <tbody>
+                <tr><td><span class="muted">⠿</span> <span class="box on">✓</span></td><td><b data-de="Kurzprofil (KI-Entwurf)">Summary (AI draft)</b></td><td><span class="input" style="min-height:26px; padding:2px 8px" data-de="3 Sätze ⌄">3 sentences ⌄</span></td><td class="num">—</td></tr>
+                <tr><td><span class="muted">⠿</span> <span class="box on">✓</span></td><td><b data-de="Ausbildung">Education</b></td><td><span class="input" style="min-height:26px; padding:2px 8px" data-de="Alle, mit Kursen ⌄">All, with courses ⌄</span></td><td class="num">2</td></tr>
+                <tr><td><span class="muted">⠿</span> <span class="box on">✓</span></td><td><b data-de="Projekte">Projects</b></td><td><span class="input" style="min-height:26px; padding:2px 8px" data-de="Die 2 passendsten ⌄">2 most relevant ⌄</span></td><td class="num">2</td></tr>
+                <tr><td><span class="muted">⠿</span> <span class="box on">✓</span></td><td><b data-de="Berufserfahrung">Experience</b></td><td><span class="input" style="min-height:26px; padding:2px 8px" data-de="Alle, max. 3 Punkte je Eintrag ⌄">All, max 3 bullets each ⌄</span></td><td class="num">3</td></tr>
+                <tr><td><span class="muted">⠿</span> <span class="box on">✓</span></td><td><b data-de="Kenntnisse">Skills</b></td><td><span class="input" style="min-height:26px; padding:2px 8px" data-de="Passend zur Stelle ⌄">Matching the job ⌄</span></td><td class="num">14</td></tr>
+                <tr><td><span class="muted">⠿</span> <span class="box on">✓</span></td><td><b data-de="Sprachen">Languages</b></td><td><span class="input" style="min-height:26px; padding:2px 8px" data-de="Alle ⌄">All ⌄</span></td><td class="num">3</td></tr>
+                <tr class="muted"><td><span>⠿</span> <span class="box"></span></td><td data-de="Interessen">Interests</td><td>—</td><td class="num">2</td></tr>
+              </tbody>
+            </table>
+            <span class="small muted" data-de="Weitere Optionen pro Abschnitt: «Nur höchste Ausbildung», «Alle», «Die N passendsten», «Max. N Punkte je Eintrag».">Other per-section choices: "highest only", "all", "N most relevant", "max N bullets each".</span>
+          </div>
+
+          <div class="stack lg">
+            <div class="card stack">
+              <h2><span class="co">3</span><span data-de="Rahmen">Frame</span></h2>
+              <div class="field"><label data-de="Design">Design</label><div class="input">Sidebar · <span data-de="Standard dieses Arbeitsbereichs">workspace default</span><span class="unit">⌄</span></div></div>
+              <div class="field"><label data-de="Seiten höchstens">Pages at most</label><div class="seg"><span class="on">1</span><span>2</span><span>3</span></div></div>
+              <div class="field"><label data-de="Sprache">Language</label><div class="seg"><span class="on">DE</span><span>EN</span></div><span class="small muted" data-de="Sprache des Inserats">posting language</span></div>
+              <div class="field"><label data-de="Länge der Texte">Text length</label><div class="seg"><span data-de="Knapp">Concise</span><span class="on" data-de="Normal">Standard</span><span data-de="Ausführlich">Detailed</span></div></div>
+              <div class="field"><label data-de="Ausgangspunkt">Start from</label><div class="seg"><span class="on" data-de="Stammprofil">Master profile</span><span data-de="Variante «General DE»">Variant "General DE"</span></div></div>
+            </div>
+            <div class="small"><span class="co">4</span><a class="link" href="#" data-de="Als meine Standardvorgabe speichern">Save as my default brief</a></div>
+            <div class="small muted">ⓘ <span data-de="Nur bestätigte, nicht private Einträge werden verwendet.">Only verified, non-private items are used.</span> · <a class="link" href="#" data-de="Was gesendet wird">What will be sent</a> · ~CHF&nbsp;0.00 · <span data-de="lokal">local</span></div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+
+<section class="wf-notes">
+  <h2>Tailoring step 1: CV brief · IA #16 · spec §10 Tailoring rules · decision 0015</h2>
+  <dl>
+    <dt>Purpose</dt><dd>Say what the CV should contain before the AI writes anything: which sections, how many items, how long, how many pages.</dd>
+    <dt>Primary action</dt><dd><b>Generate CV</b> → step 2, <a href="16-tailoring-review.html">review the result</a>.</dd>
+    <dt>Components</dt><dd><code>CvBrief</code> (new; <code>SortableList</code> rows with <code>checkbox</code> and <code>select</code>), <code>toggle-group</code>, <code>select</code>, <code>WhatWillBeSent</code>, <code>CostLabel</code></dd>
+    <dt>Reached from</dt><dd>Application → CV tab → <b>Tailor a copy</b> or <b>Create from master</b>.</dd>
+  </dl>
+  <h3>Notes</h3>
+  <ol>
+    <li><span class="co">1</span> The skill's suggestion is applied to the form, not hidden: the user sees and changes the result before anything is generated.</li>
+    <li><span class="co">2</span> Sections in order, each with an items rule. "Summary (AI draft)" writes the introduction text from verified items (decision 0015).</li>
+    <li><span class="co">3</span> The design comes from the workspace default theme: one design, varying text. A different theme can be picked here for this CV only.</li>
+    <li><span class="co">4</span> A saved default brief pre-fills the next tailoring run; the skill's suggestion then adjusts it per job.</li>
+  </ol>
+  <h3>Principles traded off</h3>
+  <p><b>Calm (3) vs AI drafts, you decide (1):</b> one more step before generating. Principle 1 wins: the user sets the frame, the AI fills it.</p>
+</section>
+</body>
+</html>

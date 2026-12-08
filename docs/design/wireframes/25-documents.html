@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>career-aid wireframe · Documents</title>
+<link rel="stylesheet" href="wireframe.css">
+<script src="shell.js"></script>
+</head>
+<body data-screen="#25 Documents library · /documents" data-active="documents">
+<div class="wf-stage">
+  <div class="window">
+    <div class="stripe"></div>
+    <div class="app">
+      <nav data-sidebar></nav>
+      <main class="main">
+        <div class="page-head">
+          <h1 data-de="Dokumente">Documents</h1>
+          <span class="grow"></span>
+          <span class="search"><span data-de="Suchen …">Search…</span><span class="kbd">Ctrl K</span></span>
+          <a class="btn" href="26-dossier-builder.html" style="text-decoration:none" data-de="Dossier erstellen">Build dossier</a>
+          <span class="btn primary">↑ <span data-de="Dokumente hochladen">Upload documents</span></span>
+        </div>
+
+        <div class="split" style="grid-template-columns: 190px minmax(0,1fr) 300px">
+          <div class="stack small" style="gap:2px">
+            <span class="co">1</span>
+            <span style="padding:4px 8px" data-de="Alle · 14">All · 14</span>
+            <span style="padding:4px 8px" data-de="Lebensläufe · 4">CVs · 4</span>
+            <span style="padding:4px 8px" data-de="Motivationsschreiben · 2">Cover letters · 2</span>
+            <span style="padding:4px 8px; background:var(--card); border-radius:8px; font-weight:600" data-de="Arbeitszeugnisse · 2">References · 2</span>
+            <span style="padding:4px 8px" data-de="Diplome · 1">Diplomas · 1</span>
+            <span style="padding:4px 8px" data-de="Notenauszüge · 2">Transcripts · 2</span>
+            <span style="padding:4px 8px" data-de="Sprachzertifikate · 1">Language certificates · 1</span>
+            <span style="padding:4px 8px" data-de="Arbeitsproben · 1">Work samples · 1</span>
+            <span style="padding:4px 8px" data-de="Ausweis, Bewilligung · 1 🔒">Identity, permit · 1 🔒</span>
+            <span style="padding:4px 8px; margin-top:8px" class="muted" data-de="Gesendet">Sent</span>
+            <span style="padding:4px 8px" data-de="Rigi Versicherungen · 28.11.">Rigi Versicherungen · 28 Nov</span>
+            <span style="padding:4px 8px" data-de="Limmatgrund Gesundheitsdaten · 02.12.">Limmatgrund Gesundheitsdaten · 2 Dec</span>
+          </div>
+
+          <div class="stack">
+            <div class="dropzone"><span class="co">2</span><span data-de="Dateien hier ablegen oder klicken, um sie auszuwählen">Drop files here or click to choose</span></div>
+            <div class="card stack" style="border-style:dashed">
+              <div class="row between"><b data-de="Neu: notenauszug_hs26.pdf">New: notenauszug_hs26.pdf</b><span class="small muted" data-de="3 Seiten · Vorschläge bitte prüfen">3 pages · check the suggestions</span></div>
+              <div class="grid-2" style="gap:8px">
+                <div class="field"><label data-de="Titel">Title</label><div class="input small">Notenauszug MSc HS 2026</div></div>
+                <div class="field"><label data-de="Kategorie">Category</label><div class="input small" data-de="Notenauszug ⌄">Transcript ⌄</div></div>
+                <div class="field"><label data-de="Sprache">Language</label><div class="input small">DE ⌄</div></div>
+                <div class="field"><label data-de="Ausgestellt">Issued</label><div class="input small">15.11.2026</div></div>
+              </div>
+              <div class="row"><span class="btn sm primary" data-de="Bestätigen">Confirm</span><span class="btn sm ghost" data-de="Verwerfen">Discard</span></div>
+            </div>
+            <div class="card flush rel" style="overflow:visible">
+              <div class="toolbar">
+                <span class="small muted" data-de="1 ausgewählt">1 selected</span>
+                <span class="grow"></span>
+                <span class="btn sm" data-de="Herunterladen">Download</span>
+                <span class="btn sm"><span class="co">4</span><span data-de="Werkzeuge ⌄">Tools ⌄</span></span>
+                <div class="pop" style="right:12px; top:44px; width:290px">
+                  <div class="stack small" style="gap:2px">
+                    <div style="padding:4px 6px" data-de="Bilder verkleinern und komprimieren …">Shrink and compress images…</div>
+                    <div style="padding:4px 6px" data-de="Bilder zu PDF …">Images to PDF…</div>
+                    <div style="padding:4px 6px" data-de="Seiten aufteilen oder herausziehen …">Split or extract pages…</div>
+                    <div style="padding:4px 6px" data-de="Zu einem PDF zusammenführen (Dossier) …">Merge into one PDF (dossier)…</div>
+                    <div style="padding:4px 6px" class="muted" data-de="Auflösung in PDF verringern: folgt nach S8">Lower resolution inside a PDF: after S8</div>
+                  </div>
+                  <div class="small muted" style="padding:6px 6px 2px; border-top:1px solid var(--line); margin-top:4px" data-de="Jedes Werkzeug erstellt ein neues Dokument; das Original bleibt.">Each tool makes a new document; the original stays.</div>
+                </div>
+              </div>
+              <table class="t small">
+                <thead><tr><th data-de="Dokument">Document</th><th data-de="Typ">Type</th><th class="num"><span class="co">3</span><span data-de="Grösse">Size</span></th><th data-de="Sprache">Lang</th><th data-de="Verwendet in">Used in</th></tr></thead>
+                <tbody>
+                  <tr class="focus"><td><b>Arbeitszeugnis Quellwerk Software AG</b></td><td class="nowrap">PDF · 2 p</td><td class="num nowrap">0.4&nbsp;MB</td><td>DE</td><td data-de="2 Bewerbungen">2 applications</td></tr>
+                  <tr><td><b>Arbeitszeugnis Hochschule Aaregg</b></td><td class="nowrap">PDF · 1 p</td><td class="num nowrap"><b>6.2&nbsp;MB</b></td><td>DE</td><td data-de="1 Bewerbung">1 application</td></tr>
+                  <tr><td><b>Arbeitszeugnis Quellwerk (Foto)</b></td><td class="nowrap">JPG · 3024×4032</td><td class="num nowrap">3.1&nbsp;MB</td><td>DE</td><td class="muted">—</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card stack">
+            <div class="ph a4" style="width:70%; margin:0 auto" data-de="Vorschau">preview</div>
+            <b>Arbeitszeugnis Quellwerk Software AG</b>
+            <span class="small muted" data-de="Arbeitszeugnis · PDF · 2 Seiten · 0.4 MB · DE · 30.06.2025">Reference · PDF · 2 pages · 0.4&nbsp;MB · DE · 30 Jun 2025</span>
+            <div class="chips"><span class="chip">internship</span><span class="chip">+ tag</span></div>
+            <span class="small"><span class="co">5</span><b data-de="Verwendet in:">Used in:</b> <a class="link" href="#">Rigi Versicherungen</a>, <a class="link" href="#">Limmatgrund Gesundheitsdaten</a></span>
+            <span class="small muted" data-de="Ablaufdatum: keines · Notizen: –">Expiry: none · notes: —</span>
+            <div class="row"><span class="btn sm"><span data-de="Herunterladen">Download</span></span><span class="small muted">Doe_Jane_Arbeitszeugnis_DE.pdf</span></div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+
+<section class="wf-notes">
+  <h2>Documents library + detail · IA #25 · spec §13 Library, Downloads</h2>
+  <dl>
+    <dt>Purpose</dt><dd>Every document for applications in one place, plus a read-only record of what was sent.</dd>
+    <dt>Primary action</dt><dd><b>Upload documents</b>. <b>Build dossier</b> is secondary.</dd>
+    <dt>Components</dt><dd>category rail, <code>item</code> / <code>data-table</code> list, drop zone, <code>aspect-ratio</code> + <code>PdfPreview</code>, <code>field</code>s, <code>EmptyState</code></dd>
+    <dt>Empty</dt><dd>"Upload transcripts, references and certificates once; applications pick them from here." with <b>Upload documents</b>.</dd>
+    <dt>Cross-links</dt><dd>"Used in" → the applications whose snapshots include it (IA §6). Checklist <b>Upload</b> opens this screen with the category pre-filled. → <a href="26-dossier-builder.html">Dossier builder</a>.</dd>
+  </dl>
+  <h3>Notes</h3>
+  <ol>
+    <li><span class="co">1</span> Categories from spec §13; CVs pin the latest Ready variant per language. Sensitive categories (identity, permit) carry a lock: never sent to AI, never suggested automatically. "Sent" groups are the read-only snapshots per application.</li>
+    <li><span class="co">2</span> The drop zone is also a button (file picker). After upload, suggested metadata (title, category, language, issue date) waits for <b>Confirm</b>; nothing is filed silently.</li>
+    <li><span class="co">3</span> Type (PDF with page count, or image with pixel size) and file size in every row (decision 0015), so a portal's size or format refusal can be traced. Files over 5&nbsp;MB are bold.</li>
+    <li><span class="co">4</span> Tools (decision 0015), on the selected documents: shrink and compress images (Electron <code>nativeImage</code>), images to PDF (Typst), split or extract pages (pdf-lib), merge (the dossier builder). Lowering the resolution inside an existing PDF waits for spike S8. Every tool writes a new document next to the original.</li>
+    <li><span class="co">5</span> Detail panel: preview, metadata, tags, expiry, notes, "used in", Download with the naming pattern shown. Select several rows → <b>Download several (zip)</b>.</li>
+  </ol>
+  <h3>Principles traded off</h3>
+  <p><b>Calm (3):</b> two buttons in the header (Upload and Build dossier). Build dossier is a frequent, distinct task for Swiss portals; it is a secondary button, so there is still one primary.</p>
+</section>
+</body>
+</html>

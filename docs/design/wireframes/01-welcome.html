@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>career-aid wireframe · Welcome</title>
+<link rel="stylesheet" href="wireframe.css">
+<script src="shell.js"></script>
+</head>
+<body data-screen="#1 Welcome / first run · /welcome">
+<div class="wf-stage">
+  <div class="window">
+    <div class="app" style="display:grid; place-items:center; padding:40px;">
+      <div class="stack lg" style="width:520px;">
+        <div class="row between">
+          <div class="row"><span class="ph" style="width:36px;height:36px;padding:0">icon</span><b style="font-size:18px">career-aid</b></div>
+          <div class="row"><span class="co">1</span><span class="seg" role="group" aria-label="Language"><span class="on">English</span><span>Deutsch</span></span></div>
+        </div>
+
+        <div class="stack">
+          <h1 style="font-size:26px;font-weight:600" data-de="Ihre Stellensuche, an einem Ort">Your job search, in one place</h1>
+          <p class="muted" style="margin:0" data-de="Alles bleibt in einem Ordner auf diesem Computer. Sie wählen ihn aus; Sie können ihn jederzeit sichern, verschieben oder synchronisieren.">Everything stays in one folder on this computer. You choose it; you can back it up, move it or sync it at any time.</p>
+        </div>
+
+        <div class="card stack">
+          <div class="row between">
+            <div class="stack" style="gap:2px">
+              <b data-de="Neuen Datenordner erstellen">Create a new data folder</b>
+              <span class="small muted" data-de="Ein leerer Ordner, z. B. ~/Documents/career-aid">An empty folder, for example ~/Documents/career-aid</span>
+            </div>
+            <span class="btn primary" data-de="Ordner wählen …">Choose folder…</span>
+          </div>
+          <div class="row" style="flex-wrap:nowrap; border:1px dashed var(--ink-2); border-radius:10px; padding:8px 12px; background:var(--fill)">
+            <span class="co">2</span>
+            <span class="small"><b>⚠ <span data-de="Dieser Ordner ist nicht leer.">This folder isn't empty.</span></b> <span data-de="Wählen Sie einen leeren Ordner oder öffnen Sie einen bestehenden Datenordner.">Pick an empty folder, or open an existing data folder instead.</span></span>
+          </div>
+        </div>
+
+        <div class="card row between">
+          <div class="stack" style="gap:2px">
+            <b data-de="Bestehenden Datenordner öffnen">Open an existing data folder</b>
+            <span class="small muted" data-de="Zum Beispiel von einem anderen Computer oder aus einer Sicherung">From another computer or a backup, for example</span>
+          </div>
+          <span class="btn" data-de="Ordner öffnen …">Open folder…</span>
+        </div>
+
+        <div class="row between small">
+          <span class="row"><span class="co">3</span><a class="link" href="#" data-de="Mit Beispieldaten ausprobieren (Jane Doe)">Try with example data (Jane Doe)</a></span>
+          <span class="muted" data-de="Lokal · Open Source · Version 0.1.0">Local · open source · version 0.1.0</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section class="wf-notes">
+  <h2>Welcome / first run · IA #1 · spec §4</h2>
+  <dl>
+    <dt>Purpose</dt><dd>Pick the UI language, then create or open a workspace (data folder). No sidebar: no workspace is open yet.</dd>
+    <dt>Primary action</dt><dd><b>Choose folder…</b> (create). Open and Try are secondary.</dd>
+    <dt>Components</dt><dd><code>toggle-group</code> (language), <code>button</code>, <code>alert</code> (folder refused)</dd>
+    <dt>Next</dt><dd>Create → <a href="02-onboarding-ai.html">Onboarding: AI setup</a>. Open → validation on open, then Home (or Repair Center if issues). Try → Home with the demo banner.</dd>
+  </dl>
+  <h3>Notes</h3>
+  <ol>
+    <li><span class="co">1</span> Language first, top right, so everything below switches at once. Defaults to the OS language.</li>
+    <li><span class="co">2</span> Refusals (not empty, inside the app's source tree, no write access) appear inline under the choice that caused them, never as a dialog. Shown here in its error state.</li>
+    <li><span class="co">3</span> Demo mode opens Jane Doe's data in a temporary copy; the shell then shows "Example data. Changes are thrown away when you close the app."</li>
+  </ol>
+  <h3>Principles traded off</h3>
+  <p>None. Trust cue (principle 2) is the line "Everything stays in one folder on this computer".</p>
+</section>
+</body>
+</html>

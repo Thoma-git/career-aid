@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>career-aid wireframe · Inbox</title>
+<link rel="stylesheet" href="wireframe.css">
+<script src="shell.js"></script>
+</head>
+<body data-screen="#5 Inbox · /inbox" data-active="inbox">
+<div class="wf-stage">
+  <div class="window">
+    <div class="stripe"></div>
+    <div class="app">
+      <nav data-sidebar></nav>
+      <main class="main">
+        <div class="page-head">
+          <h1 data-de="Eingang">Inbox</h1>
+          <span class="grow"></span>
+          <span class="search"><span data-de="Suchen …">Search…</span><span class="kbd">Ctrl K</span></span>
+          <span class="btn primary">+ <span data-de="Stelle hinzufügen">Add a job</span></span>
+        </div>
+
+        <div class="row" style="flex-wrap:nowrap">
+          <span class="co">1</span>
+          <div class="input" style="flex:1; border-width:1.5px">✦ <span class="muted" data-de="Finde mir … z. B. «Werkstudent Data Engineering in Zug, 50 %»">Find me… e.g. "working student data engineering in Zug, 50&nbsp;%"</span><span class="unit"><span class="kbd">Enter</span></span></div>
+          <a class="link small nowrap" href="#" data-de="Quellen">Sources</a>
+        </div>
+
+        <div class="card flush rel" style="overflow:visible">
+          <div class="toolbar">
+            <span class="co">2</span>
+            <span class="seg"><span class="on" data-de="Neu und gemerkt · 7">New &amp; saved · 7</span><span data-de="Verworfen">Dismissed</span><span data-de="Alle gesehenen">All seen</span></span>
+            <span style="width:1px; height:22px; background:var(--line); margin:0 4px"></span>
+            <span class="small muted" data-de="Filter:">Filter:</span>
+            <span class="btn sm"><span data-de="Passung: Gut und besser">Fit: good or better</span> ✕</span>
+            <span class="btn sm" data-de="+ Pensum">+ Workload</span><span class="btn sm" data-de="+ Ort">+ Location</span><span class="btn sm" data-de="+ Lohn">+ Salary</span><span class="btn sm" data-de="+ Quelle">+ Source</span>
+            <span class="grow"></span>
+            <span class="small"><span class="muted" data-de="Sortieren:">Sort:</span> <b data-de="Passung">Fit</b> ⌄</span>
+          </div>
+          <table class="t">
+            <thead><tr><th data-de="Stelle">Job</th><th data-de="Ort">Location</th><th class="num" data-de="Pensum">Workload</th><th class="num"><span class="co">3</span><span data-de="Lohn">Salary</span></th><th data-de="Passung">Fit</th><th class="num" data-de="Publiziert">Posted</th><th><span class="sr-only">Actions</span></th></tr></thead>
+            <tbody>
+              <tr><td><b>Werkstudent:in Data Analytics</b><br><span class="small muted">Statistikamt Zentralschweiz · <span data-de="gespeicherte Suche">saved search</span></span></td><td>Zug <span class="small muted">· 31 min</span></td><td class="num nowrap">40–60&nbsp;%</td><td class="num nowrap">CHF&nbsp;30–36 <span class="small muted">/ h</span><br><span class="small muted" data-de="geschätzt">estimate</span></td><td><span class="badge solid">▲ Strong · 82</span></td><td class="num small">2 d</td><td class="small muted">● <span data-de="neu">new</span></td></tr>
+              <tr class="focus"><td><b>Working Student Software Engineering</b><br><span class="small muted">Alpenlinie Verkehrsbetriebe · <span data-de="Beobachtungsliste">watchlist</span></span></td><td>Luzern <span class="small muted">· 12 min</span></td><td class="num nowrap">50&nbsp;%</td><td class="num nowrap">CHF&nbsp;2&nbsp;600 <span class="small muted">/ <span data-de="Monat">month</span></span><br><span class="small muted" data-de="im Inserat">in posting</span></td><td><span class="badge">◆ Good · 71</span></td><td class="num small" data-de="heute">today</td><td class="rel"><span class="btn sm"><span data-de="Verwerfen …">Dismiss…</span> <span class="kbd">D</span></span><span class="co">4</span>
+                <div class="pop" style="right:0; top:34px; width:300px">
+                  <div class="small muted" style="padding:2px 6px 6px" data-de="Warum verwerfen?">Why dismiss?</div>
+                  <div class="stack small" style="gap:0">
+                    <div class="row between" style="padding:3px 6px"><span data-de="Pensum">Workload</span><span class="kbd">1</span></div>
+                    <div class="row between" style="padding:3px 6px; background:var(--fill); border-radius:6px"><span data-de="Arbeitsweg / Ort">Commute / location</span><span class="kbd">2</span></div>
+                    <div class="row between" style="padding:3px 6px"><span data-de="Stufe">Seniority</span><span class="kbd">3</span></div>
+                    <div class="row between" style="padding:3px 6px"><span data-de="Technologien">Tech stack</span><span class="kbd">4</span></div>
+                    <div class="row between" style="padding:3px 6px"><span data-de="Bereich uninteressant">Domain not interesting</span><span class="kbd">5</span></div>
+                    <div class="row between muted" style="padding:3px 6px"><span data-de="Firma, Lohn, Sprache, anderswo beworben">Company, salary, language, applied elsewhere</span><span class="kbd">6–9</span></div>
+                    <div class="row between muted" style="padding:3px 6px"><span data-de="Abgelaufen, Duplikat, Anderes">Expired, duplicate, other</span></div>
+                  </div>
+                  <div class="input small" style="margin-top:6px; min-height:28px"><span class="muted" data-de="Notiz (optional)">Note (optional)</span></div>
+                </div>
+              </td></tr>
+              <tr><td><b>Junior Data Engineer (60–80&nbsp;%)</b><br><span class="small muted">Limmatgrund Gesundheitsdaten AG · Link</span></td><td>Zürich <span class="small muted">· 58 min · hybrid</span></td><td class="num nowrap">60–80&nbsp;%</td><td class="num nowrap">CHF&nbsp;4&nbsp;100–4&nbsp;800 <span class="small muted">/ <span data-de="Monat">month</span></span><br><span class="small muted" data-de="geschätzt, bei 70 %">estimate, at 70&nbsp;%</span></td><td><span class="badge">◆ Good · 64</span></td><td class="num small">5 d</td><td class="small muted">★ <span data-de="gemerkt">saved</span></td></tr>
+              <tr><td><b>Software Engineer (100&nbsp;%)</b><br><span class="small muted">Rigi Versicherungen · Find me…</span></td><td>Luzern <span class="small muted">· 9 min</span></td><td class="num nowrap">100&nbsp;%</td><td class="num nowrap muted">?</td><td><span class="badge outline">◇ Partial · 38 <span class="muted" data-de="veraltet">outdated</span></span></td><td class="num small">1 w</td><td></td></tr>
+              <tr><td><b>ML Engineer Praktikum</b><br><span class="small muted">Brünigmed Health · Link</span></td><td>Bern <span class="small muted">· ? min</span></td><td class="num nowrap">80–100&nbsp;%</td><td class="num nowrap">CHF&nbsp;2&nbsp;500 <span class="small muted">/ <span data-de="Monat">month</span></span><br><span class="small muted" data-de="im Inserat">in posting</span></td><td><span class="badge dashed" data-de="Nicht bewertet">Not evaluated</span></td><td class="num small">1 w</td><td></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="row small muted">
+          <span class="co">5</span><span class="kbd">J</span>/<span class="kbd">K</span> <span data-de="bewegen">move</span> · <span class="kbd">Enter</span> <span data-de="öffnen">open</span> · <span class="kbd">S</span> <span data-de="merken">save</span> · <span class="kbd">D</span> <span data-de="verwerfen">dismiss</span> · <span class="kbd">A</span> <span data-de="Bewerbung starten">start application</span>
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+
+<section class="wf-states">
+  <h2>Other states (not part of the screen above)</h2>
+  <div class="grid-2">
+    <div class="card stack" style="align-items:center; text-align:center">
+      <span class="state-label">No jobs yet (replaces the table)</span>
+      <span aria-hidden="true">✉</span>
+      <b>No jobs yet.</b>
+      <span class="small muted">Paste a link to a posting, or set up a saved search to get recommendations.</span>
+      <span class="row"><span class="btn primary sm">Add a job</span><a class="link small" href="#">Set up sources</a></span>
+    </div>
+    <div class="card stack" style="align-items:center; text-align:center">
+      <span class="state-label">Filters hide everything (replaces the rows)</span>
+      <b>Your filters hide all 7 jobs.</b>
+      <span class="btn sm">Clear filters</span>
+    </div>
+  </div>
+</section>
+
+<section class="wf-notes">
+  <h2>Inbox · IA #5 · spec §7 Inbox, §8 Decision · decision 0015</h2>
+  <dl>
+    <dt>Purpose</dt><dd>Decide on jobs fast: new and saved jobs, sorted by fit, worked through by keyboard.</dd>
+    <dt>Primary action</dt><dd><b>Add a job</b> (dialog: links, text, image drop, note; Ctrl/⌘ N).</dd>
+    <dt>Components</dt><dd><code>JobList</code> (<code>data-table</code>), <code>FitBadge</code>, <code>DismissMenu</code>, filter chips in a toolbar (each opens a <code>popover</code>), Add a job <code>dialog</code>, <code>EmptyState</code> (page, filtered), <code>KeyHint</code></dd>
+    <dt>Cross-links</dt><dd>Row → <a href="07-job-detail.html">Job detail</a> (Enter). <b>A</b> / row menu → <a href="14-application-workspace.html">Application workspace</a> (IA §6: one shortcut). Find me… → results screen #6. Sources → #8.</dd>
+  </dl>
+  <h3>Notes</h3>
+  <ol>
+    <li><span class="co">1</span> The "Find me…" bar sits above the list, not in the header, so the header keeps one primary action. Without a search source it is disabled with "Set up a search source in Settings → AI".</li>
+    <li><span class="co">2</span> One toolbar on top of the table: state (decision 0013), the active filters as removable chips, "+" to add one, and the sort. Filters are kept in the URL, so back restores them.</li>
+    <li><span class="co">3</span> Salary column (decision 0015): the stated amount, or the estimate's range, with its period and a second line saying which ("in posting" / "estimate, at 70&nbsp;%"). "?" when neither exists, never a guess. The column opens the salary card on hover and focus.</li>
+    <li><span class="co">4</span> Dismiss… popover: reasons with their 1–9 keys; one key press dismisses. Focus moves to the next row; a toast offers Undo (8 s).</li>
+    <li><span class="co">5</span> The shortcuts are listed under the table while the list has focus (principle 6).</li>
+    <li>Fit badges in greyscale use shapes (▲ strong, ◆ good, ◇ partial/weak, dashed = not evaluated); D.7 adds the token colours.</li>
+    <li>The source (saved search, watchlist, link, Find me…) moved under the company name, freeing a column for salary.</li>
+  </ol>
+  <h3>Principles traded off</h3>
+  <p><b>Calm (3) vs every number explained (4):</b> the salary cell has two lines; the second says where the number comes from, which principle 4 requires.</p>
+</section>
+</body>
+</html>

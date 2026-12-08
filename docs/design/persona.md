@@ -55,7 +55,7 @@ Dates are fixed so that screenshots and tests stay stable; "today" in demos is D
 ## What she looks for (criteria)
 
 - Roles: software engineer, data engineer, data analyst, ML engineer. Seniority: student, intern.
-- Workload 40–60 %; full time only for a strong fit (`acceptFullTimeIfStrongFit: true`).
+- Workload 40–60 %; up to 80 % for a strong fit (`strongFitMaxPercent: 80`), so a full-time posting still fails the workload filter.
 - Origin "Luzern, Pilatusplatz" (a real stop near her home), at most 60 min by public transport; hybrid OK.
 - Minimum CHF 30 per hour (actual). Earliest start 1 February 2027.
 - Prefers public sector, transport, health; avoids gambling and arms.
@@ -78,3 +78,14 @@ The repository is public (spec §16), so every value here and in `examples/jane-
 | Documents | Fictional PDFs made from these facts only (transcripts, Arbeitszeugnisse, certificates) | Created with `examples/jane-doe/` |
 
 **Employers for postings.** The 12 example jobs (spec §16) use invented employers in real towns (Lucerne, Zug, Zurich, Bern), each with a real nearby stop, so commute times are real. Never a real organisation, even a public office: a fictional posting must not put words in a real employer's mouth. Together they cover the evaluation cases: an invented public statistics office in Zug, *Statistikamt Zentralschweiz* (the statistics-heavy role from spec §10), an insurer, a transport company, a health-tech start-up, a hybrid role in Zurich (commute edge case), a full-time role (workload filter), and one that requires French C1 (language filter fails). Names are chosen when the jobs are written (M1–M3) and added to the table above.
+
+**Employers used so far.** The D.6 wireframes needed names before M1, so these are taken; each was checked with a web search on 2026-12-08 and has no exact real match. The M1–M3 jobs reuse them where the case fits.
+
+| Employer | Town | Case in the wireframes |
+| --- | --- | --- |
+| Statistikamt Zentralschweiz | Zug | Statistics-heavy working-student role (spec §10 example) |
+| Alpenlinie Verkehrsbetriebe | Lucerne | Transport company, working student 50 % |
+| Limmatgrund Gesundheitsdaten AG | Zurich | Hybrid data role, 60–80 % (commute edge case) |
+| Rigi Versicherungen | Lucerne | Insurer; full-time role and a data internship |
+| Brünigmed Health | Bern | Health-tech start-up, not yet evaluated |
+| Seetal Logistik | Lucerne | Submitted application waiting for an answer |

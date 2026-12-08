@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>career-aid wireframe · Tracker table</title>
+<link rel="stylesheet" href="wireframe.css">
+<script src="shell.js"></script>
+</head>
+<body data-screen="#11 Tracker table · /tracker/table" data-active="tracker">
+<div class="wf-stage">
+  <div class="window">
+    <div class="stripe"></div>
+    <div class="app">
+      <nav data-sidebar></nav>
+      <main class="main">
+        <div class="page-head">
+          <h1 data-de="Bewerbungen">Tracker</h1>
+          <span class="grow"></span>
+          <span class="search"><span data-de="Suchen …">Search…</span><span class="kbd">Ctrl K</span></span>
+        </div>
+
+        <div class="row between">
+          <div class="tabs" style="border:0"><a href="10-tracker-board.html" style="text-decoration:none"><span data-de="Board">Board</span></a><span class="on" data-de="Tabelle">Table</span><span data-de="Kontakte">Contacts</span></div>
+          <div class="row">
+            <span class="btn sm" data-de="Status: aktiv ⌄">Status: active ⌄</span>
+            <span class="btn sm"><span class="co">1</span><span data-de="Spalten ⌄">Columns ⌄</span></span>
+            <div class="input" style="width:240px"><span class="muted" data-de="Filtern …">Filter…</span></div>
+          </div>
+        </div>
+
+        <div class="card flush" style="overflow-x:auto">
+          <table class="t small">
+            <thead><tr>
+              <th data-de="Firma">Company</th><th data-de="Stelle">Title</th><th>Status</th><th data-de="Runden">Rounds</th><th class="num" data-de="Wartet">Waiting</th><th data-de="Nächster Schritt">Next action</th><th class="num" data-de="Frist ▲">Deadline ▲</th><th data-de="Passung">Fit</th><th data-de="Lebenslauf">CV variant</th>
+            </tr></thead>
+            <tbody>
+              <tr class="focus"><td><b>Statistikamt Zentralschweiz</b></td><td>Werkstudent:in Data Analytics</td><td><span class="badge outline">✎ <span data-de="In Vorbereitung">Preparing</span></span></td><td><span class="chain"><i class="u"></i></span></td><td class="num">—</td><td data-de="Notenauszug hochladen">Upload transcript</td><td class="num nowrap"><b data-de="12 Tage">12 days</b></td><td><span class="badge solid">▲ Strong · 82</span></td><td>Data DE <span class="badge dashed" data-de="Nicht geprüft">Not reviewed</span></td></tr>
+              <tr><td><b>Alpenlinie Verkehrsbetriebe</b></td><td>Working Student Software Engineering</td><td><span class="badge outline">✎ <span data-de="In Vorbereitung">Preparing</span></span></td><td><span class="chain"><i class="u"></i></span></td><td class="num">—</td><td data-de="Brief prüfen">Review the letter</td><td class="num muted">—</td><td><span class="badge">◆ Good · 71</span></td><td>General EN <span class="badge outline">👍 <span data-de="Bereit">Ready</span></span></td></tr>
+              <tr><td><b>Rigi Versicherungen</b></td><td>Data Analyst Praktikum</td><td><span class="badge">◎ <span data-de="Im Prozess">In process</span></span></td><td><span class="chain"><i class="p"></i><i class="p"></i><i class="c"></i><i></i></span></td><td class="num">—</td><td data-de="Interview Di 15.12.">Interview Tue 15 Dec</td><td class="num muted">—</td><td><span class="badge">◆ Good · 68</span></td><td>Data DE</td></tr>
+              <tr><td><b>Limmatgrund Gesundheitsdaten AG</b></td><td>Junior Data Engineer</td><td><span class="badge outline">➤ <span data-de="Eingereicht">Submitted</span></span></td><td><span class="chain"><i class="p"></i><i class="u"></i></span></td><td class="num nowrap" data-de="6 Tage">6 days</td><td class="muted" data-de="Warten">Wait</td><td class="num muted">—</td><td><span class="badge">◆ Good · 64</span></td><td>General EN</td></tr>
+              <tr><td><b>Seetal Logistik</b></td><td>Software Developer 40&nbsp;%</td><td><span class="badge outline">➤ <span data-de="Eingereicht">Submitted</span></span></td><td><span class="chain"><i class="p"></i><i class="u"></i></span></td><td class="num nowrap"><b data-de="19 Tage">19 days</b></td><td><span class="co">2</span><span data-de="Nachfassen?">Follow up?</span></td><td class="num muted">—</td><td><span class="badge outline">◇ Partial · 58</span></td><td>General DE</td></tr>
+              <tr><td><b>Brünigmed Health</b></td><td>Data Engineer Werkstudent</td><td><span class="badge outline">☆ <span data-de="Interessiert">Interested</span></span></td><td class="muted">—</td><td class="num">—</td><td data-de="Vorbereitung starten">Start preparing</td><td class="num nowrap">3 <span data-de="Wochen">weeks</span></td><td><span class="badge outline">◇ Partial · 55</span></td><td class="muted">—</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <span class="small muted"><span class="co">3</span><span data-de="6 aktiv · 5 abgeschlossen ausgeblendet">6 active · 5 closed hidden</span> · <a class="link" href="#" data-de="Abgeschlossene zeigen">Show closed</a></span>
+      </main>
+    </div>
+  </div>
+</div>
+
+<section class="wf-notes">
+  <h2>Tracker table · IA #11 · spec §12 Tracker</h2>
+  <dl>
+    <dt>Purpose</dt><dd>The same applications as the board, sortable and filterable, for when there are many or a column matters (deadline, days waiting).</dd>
+    <dt>Components</dt><dd><code>data-table</code>, <code>StatusBadge</code>, <code>RoundsChain</code> mini, <code>FitBadge</code>, <code>ReadinessBadge</code></dd>
+    <dt>Cross-links</dt><dd>Row → <a href="14-application-workspace.html">Application workspace</a>. Variant name → <a href="21-variant-editor.html">Variant editor</a>.</dd>
+  </dl>
+  <h3>Notes</h3>
+  <ol>
+    <li><span class="co">1</span> Column choice is saved per workspace. Defaults: company, title, status, rounds, waiting, next action, deadline, fit, CV variant. Optional: source, current round, last activity.</li>
+    <li><span class="co">2</span> Bold day counts mark "needs attention" (deadline ≤ 7 days, waiting past the follow-up threshold); weight, not colour alone.</li>
+    <li><span class="co">3</span> Closed applications are filtered out by default and counted, never silently hidden.</li>
+    <li>Each status badge has its own glyph (✎ preparing, ➤ submitted, ◎ in process …), since three statuses share a tone (decision 0014).</li>
+  </ol>
+  <h3>Principles traded off</h3>
+  <p><b>Built for two languages (7):</b> nine columns don't fit 720 px; the table scrolls horizontally with company pinned left, rather than truncating titles.</p>
+</section>
+</body>
+</html>

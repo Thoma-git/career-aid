@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>career-aid wireframe · CV import review</title>
+<link rel="stylesheet" href="wireframe.css">
+<script src="shell.js"></script>
+</head>
+<body data-screen="#3 CV import review · /onboarding/review">
+<div class="wf-stage">
+  <div class="window">
+    <div class="stripe"></div>
+    <div class="app" style="flex-direction:column; padding:20px 24px; gap:14px">
+      <ol class="steps" aria-label="Setup steps">
+        <li class="done" data-de="Ordner">Folder</li><li class="done">AI</li><li class="done" data-de="Profilquelle">Profile source</li>
+        <li class="on" aria-current="step" data-de="Prüfen">Review</li><li data-de="Kriterien">Criteria</li><li data-de="Schreibstil">Writing style</li><li data-de="Erster Lebenslauf">First CV</li><li data-de="Fertig">Done</li>
+      </ol>
+      <div class="row between">
+        <div class="stack" style="gap:2px">
+          <h1 style="font-size:22px;font-weight:600" data-de="Importierte Angaben prüfen">Check what was imported</h1>
+          <span class="small muted">jane-doe-cv.pdf · 2 <span data-de="Seiten">pages</span> · qwen3:8b · <span data-de="Bleibt auf Ihrem Computer">Stays on your computer</span></span>
+        </div>
+        <div class="stack" style="gap:4px; width:280px">
+          <div class="row between small"><span class="co">1</span><b data-de="14 von 31 bestätigt">14 of 31 confirmed</b></div>
+          <div style="height:6px; background:var(--line); border-radius:3px"><div style="width:45%; height:6px; background:var(--ink); border-radius:3px"></div></div>
+        </div>
+      </div>
+
+      <div class="split" style="grid-template-columns: 1fr 6px 1.1fr">
+        <div class="card flush stack" style="gap:0">
+          <div class="row between" style="padding:8px 12px; border-bottom:1px solid var(--line)">
+            <span class="small">PDF · <span data-de="Seite 1 von 2">page 1 of 2</span></span>
+            <span class="row"><span class="btn sm ghost" aria-label="Zoom out">−</span><span class="small">100&nbsp;%</span><span class="btn sm ghost" aria-label="Zoom in">+</span></span>
+          </div>
+          <div style="padding:16px; background:var(--fill)">
+            <div class="card a4 stack" style="padding:22px; gap:10px; border-radius:2px">
+              <b>Jane Doe</b>
+              <span class="small muted">Pilatusstrasse 12, 6003 Luzern · jane.doe@example.com</span>
+              <b class="small">Experience</b>
+              <div class="lines pdf-hl" style="padding:4px"><span class="small"><span class="co">2</span>Software engineering intern · Quellwerk Software AG</span><i></i><i></i></div>
+              <div class="lines"><i></i><i></i><i></i></div>
+              <b class="small">Education</b>
+              <div class="lines"><i></i><i></i><i></i><i></i></div>
+              <b class="small">Skills</b>
+              <div class="lines"><i></i><i></i></div>
+            </div>
+          </div>
+        </div>
+
+        <div aria-label="Resize" title="Drag or use arrow keys to resize" style="background:var(--line); border-radius:3px; cursor:col-resize"></div>
+
+        <div class="stack" style="overflow:hidden">
+          <div class="row between">
+            <b data-de="Berufserfahrung · 3">Experience · 3</b>
+            <span class="row"><span class="co">3</span><span class="btn sm" data-de="Alle im Abschnitt bestätigen">Confirm all in section</span></span>
+          </div>
+
+          <div class="card stack unverified focus-ring" style="padding:14px 16px">
+            <div class="row between">
+              <b>Software engineering intern</b>
+              <span class="badge dashed" data-de="Nicht bestätigt">Unverified</span>
+            </div>
+            <div class="grid-2" style="gap:10px">
+              <div class="field"><label data-de="Arbeitgeber">Employer</label><div class="input">Quellwerk Software AG</div></div>
+              <div class="field"><label data-de="Ort">Location</label><div class="input">Bern</div></div>
+              <div class="field"><label data-de="Von">From</label><div class="input">08.2024</div></div>
+              <div class="field"><label data-de="Bis">To</label><div class="input">06.2025</div></div>
+            </div>
+            <div class="field"><label>Bullets</label><div class="input area small">Full-stack work on an internal booking tool (TypeScript, React, PostgreSQL)</div></div>
+            <div class="small" style="border:1px dashed var(--ink-2); border-radius:8px; padding:6px 10px"><span class="co">4</span><span data-de="Notiz der Extraktion: «100&nbsp;%» stand neben dem Titel; als Pensum übernommen? Bitte prüfen.">Extraction note: "100&nbsp;%" was next to the title; is that the workload? Please check.</span></div>
+            <div class="row"><span class="btn primary sm" data-de="Bestätigen">Confirm</span><span class="btn sm" data-de="Löschen">Delete</span><span class="small muted" style="margin-left:auto"><span class="kbd">Enter</span> <span data-de="bestätigen">confirm</span> · <span class="kbd">J</span>/<span class="kbd">K</span> <span data-de="nächstes">next</span></span></div>
+          </div>
+
+          <div class="card row between unverified" style="padding:10px 16px">
+            <span><b>Working student, IT support</b> <span class="muted small">Hochschule Aaregg · 2022–2024</span></span>
+            <span class="row"><span class="badge dashed" data-de="Nicht bestätigt">Unverified</span><span class="btn sm" data-de="Bestätigen">Confirm</span></span>
+          </div>
+          <div class="card row between" style="padding:10px 16px">
+            <span><b>Teaching assistant</b> <span class="muted small">Universität Reusstal · 2026–</span></span>
+            <span class="badge outline">✓ <span data-de="Bestätigt">Confirmed</span></span>
+          </div>
+
+          <div class="muted small" data-de="Weitere Abschnitte: Ausbildung 2 · Projekte 2 · Kenntnisse 14 · Sprachen 3 · Zertifikate 1 · Auszeichnungen 1 · Referenzen 2 · Interessen 2">More sections: Education 2 · Projects 2 · Skills 14 · Languages 3 · Certificates 1 · Awards 1 · References 2 · Interests 2</div>
+        </div>
+      </div>
+
+      <div class="row between">
+        <span class="row"><span class="co">5</span><span class="small muted" data-de="Nicht bestätigte Einträge bleiben gespeichert, werden aber von keiner KI-Funktion verwendet.">Unconfirmed items are kept, but no AI feature uses them.</span></span>
+        <span class="row"><span class="btn" data-de="Zurück">Back</span><span class="btn primary" data-de="Weiter">Continue</span></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section class="wf-notes">
+  <h2>CV import review · IA #3 · spec §6 Review screen</h2>
+  <dl>
+    <dt>Purpose</dt><dd>Check every extracted item against the PDF before anything AI-generated may use it.</dd>
+    <dt>Primary action</dt><dd><b>Confirm</b> on the focused item. <b>Continue</b> is the page-level step action.</dd>
+    <dt>Components</dt><dd><code>resizable</code>, <code>PdfPreview</code> (highlights), <code>ImportReviewItem</code>, <code>alert-dialog</code> (Confirm all)</dd>
+    <dt>Also at</dt><dd><code>/profile/import</code> for later imports: the same screen inside the shell, without the step indicator.</dd>
+    <dt>Error state</dt><dd>Extraction failed: an <code>alert</code> in the right pane with the readable error, <b>Try again</b> and <b>Start from scratch instead</b>; the PDF stays on the left.</dd>
+  </dl>
+  <h3>Notes</h3>
+  <ol>
+    <li><span class="co">1</span> Progress is verified items out of total, in words and as a bar.</li>
+    <li><span class="co">2</span> Clicking or focusing an item highlights its text span in the PDF and scrolls there (when the skill returned a span).</li>
+    <li><span class="co">3</span> Confirm all in section asks once: "Have you checked every item?" (<code>alert-dialog</code>, focus on Cancel).</li>
+    <li><span class="co">4</span> The skill's <code>notes</code> (ambiguous text it refused to guess) show on the item, so nothing is silently inferred.</li>
+    <li><span class="co">5</span> Continue is never blocked; unverified items stay dashed with the "Unverified" badge everywhere (spec §6 MUST).</li>
+  </ol>
+  <h3>Principles traded off</h3>
+  <p><b>Calm (3) vs AI drafts, you decide (1):</b> 31 items is a lot of confirming. Principle 1 wins; keyboard flow (Enter, J/K) keeps it fast.</p>
+</section>
+</body>
+</html>
