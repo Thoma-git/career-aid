@@ -2,7 +2,7 @@
 
 Where everything lives in career-aid: the sidebar, the routes, every screen and the elements that are always on screen. Read it before D.5 (components), D.6 (wireframes), D.7 (mock-ups) and any UI step from M0.8 on. It follows the [principles](principles.md) and the [visual direction](direction.md); naming choices are in [decision 0013](../decisions/0013-workspaces-and-search-sources-in-inbox.md).
 
-Labels are given in English with a working German label. D.10 (voice and copy) settles the final wording; layouts are sized for the German one (principle 7).
+Labels are given in English with a working German label. [`voice-and-copy.md`](voice-and-copy.md) (D.10) settles the final wording; layouts are sized for the German one (principle 7).
 
 ## 1. The model in one paragraph
 

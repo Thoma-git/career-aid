@@ -76,7 +76,7 @@ German words are long and Swiss conventions differ from German ones. Layouts mus
 - Design with the German string, not the English one. Allow about 35 % more width for labels; buttons and badges grow, they don't truncate.
 - Text wraps rather than truncates where it carries meaning (job titles, company names); truncation only with the full text on hover and focus.
 - Ranges, percentages and amounts never break across lines: use a non-breaking space ("40–60 %", "CHF 4 800"). The board itself shows the failure ("Data Analyst 40–" / "60 %", see [`direction.md`](direction.md)).
-- Dates, numbers and currency come from the locale preset (spec §15), never hard-coded. Swiss German uses "ss", never "ß" (D.10).
+- Dates, numbers and currency come from the locale preset (spec §15), never hard-coded. Swiss German uses "ss", never "ß" ([`voice-and-copy.md`](voice-and-copy.md)).
 - Gender-inclusive job titles from postings ("Werkstudent:in") are shown as written.
 
 ## How to use these
