@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>career-aid mock-up · Variant editor</title>
+<link rel="stylesheet" href="mockup.css">
+<link rel="stylesheet" href="tokens.css">
+<script src="shell.js"></script>
+<script src="icons.js"></script>
+<style>
+  .editor { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-4); min-height: 0; }
+  .window.narrow .editor { grid-template-columns: 1fr; }
+
+  /* master profile tree */
+  .window.fixed { height: 860px; }
+  .window.fixed .app, .window.fixed .main, .window.fixed .editor { min-height: 0; }
+  .tree { overflow-y: auto; padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); }
+  .tree-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .tree ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  .tree li > .node { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: var(--radius-md); }
+  .tree li > .node:hover { background: var(--ui-accent); }
+  .tree .sec > .node { font-weight: 600; }
+  .tree .sec > ul { padding-left: 46px; }
+  .tree .sub { padding-left: 24px !important; }
+  .grip { color: var(--extra-placeholder); cursor: grab; }
+  .tree .node .end { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+  .tree .dim { color: var(--ui-muted-foreground); }
+  .cb {
+    width: 16px; height: 16px; border-radius: 4px; flex: none; display: grid; place-items: center;
+    border: 1.5px solid var(--ui-input); background: var(--ui-card);
+  }
+  .cb.on { background: var(--ui-primary); border-color: var(--ui-primary); color: var(--ui-primary-foreground); }
+  .cb.on .i { width: 12px; height: 12px; stroke-width: 3; }
+  .cb.off { border-style: dashed; background: var(--ui-muted); }
+  .ovr { width: 8px; height: 8px; border-radius: 50%; background: var(--ui-primary); flex: none; }
+  .unverified { opacity: 1; }
+  .unverified .label { color: var(--ui-muted-foreground); }
+
+  /* AI draft (principle 1: a proposal, never final) */
+  .ai-draft {
+    margin: 4px 0 6px 46px; padding: var(--space-3) var(--space-4);
+    border: 1px dashed var(--ui-primary); border-radius: var(--radius-lg);
+    background: color-mix(in srgb, var(--tone-info-bg) 45%, var(--ui-card));
+    display: grid; gap: 10px;
+  }
+  .ai-draft p { line-height: 1.5; }
+  .ai-draft mark { background: transparent; color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--ui-primary) 55%, transparent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  .sources { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 4px; font-size: var(--type-caption-size);
+    padding: 1px 8px; border-radius: var(--radius-full); border: 1px solid var(--ui-border); background: var(--ui-card); color: var(--extra-foreground-secondary);
+  }
+  .draft-foot { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .draft-foot .meta { margin-left: auto; }
+  .note-line { display: flex; align-items: center; gap: 8px; font-size: var(--type-caption-size); color: var(--extra-foreground-secondary); border-top: 1px solid var(--extra-divider); padding-top: var(--space-3); }
+
+  /* preview */
+  .preview { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+  .preview-bar { display: flex; align-items: center; gap: 10px; }
+  .desk { flex: 1; background: color-mix(in srgb, var(--ui-muted) 50%, var(--ui-border)); border-radius: var(--radius-xl); padding: var(--space-5); display: grid; justify-items: center; align-content: start; }
+  /* The page is a PDF: always white, in both themes. Colours inside are the CV theme's, not the app's. */
+  .page {
+    width: min(440px, 100%); aspect-ratio: 210 / 297; background: #fff; color: #1f2430; border-radius: 2px;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 6px 18px rgb(0 0 0 / 0.08);
+    display: grid; grid-template-columns: 34% 1fr; font-size: 7.2px; line-height: 1.45; overflow: hidden;
+  }
+  .page .side { background: #eef1f6; padding: 22px 12px; display: grid; gap: 9px; align-content: start; }
+  .page .body { padding: 22px 16px 16px; display: grid; gap: 9px; align-content: start; }
+  .avatar { width: 46px; height: 46px; border-radius: 50%; background: #c9d0e0; display: grid; place-items: center; color: #5a6480; font-weight: 600; font-size: 13px; }
+  .page h4 { margin: 0 0 3px; font-size: 7.6px; font-weight: 700; color: #2f3a8f; border-bottom: 0.6px solid #c9d0e0; padding-bottom: 2px; }
+  .page .name { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; color: #1f2430; line-height: 1.1; }
+  .page .role { font-size: 8px; color: #4a5168; margin-top: 2px; }
+  .page .entry { display: grid; grid-template-columns: 1fr auto; gap: 0 6px; margin-bottom: 4px; }
+  .page .entry b { font-weight: 600; }
+  .page .entry .d { color: #6a7085; }
+  .page .entry .x { grid-column: 1 / -1; color: #3a4055; }
+  .page ul { margin: 1px 0 0; padding-left: 9px; }
+  .page .tags { display: flex; flex-wrap: wrap; gap: 2px 3px; }
+  .page .tags span { background: #fff; border-radius: 6px; padding: 0 4px; }
+  .page .is-draft { position: relative; outline: 1px dashed var(--workspace-indigo); outline-offset: 3px; border-radius: 1px; }
+  .page .is-draft::after {
+    content: attr(data-tag); position: absolute; right: -4px; top: -10px; font: 600 7px/1 var(--font-sans);
+    background: var(--workspace-indigo); color: #fff; padding: 2px 4px; border-radius: 4px;
+  }
+</style>
+</head>
+<body data-screen="#21 Variant editor · /cvs/:variantId" data-active="cvs">
+<div class="mk-stage">
+  <div class="window fixed">
+    <div class="ws-top" aria-hidden="true"></div>
+    <div class="app">
+      <nav data-sidebar></nav>
+      <main class="main tight">
+        <div>
+          <nav class="crumbs" aria-label="Breadcrumb"><a href="#" data-de="Lebensläufe">CVs</a><svg class="i sm" aria-hidden="true"><use href="#i-chevron-right"/></svg><span>Data DE</span></nav>
+          <header class="page-head" style="margin-top:4px">
+            <h1 class="page-title md">Data DE</h1>
+            <span class="seg" role="group" aria-label="CV language">
+              <span aria-pressed="true">DE</span>
+              <span aria-pressed="false">EN <span class="hint" data-de="3 fehlen">3 missing</span></span>
+            </span>
+            <button type="button" class="btn sm"><svg class="i sm" aria-hidden="true"><use href="#i-layout-template"/></svg><span data-de="Design: Seitenleiste">Theme: Sidebar</span><svg class="i sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+            <span class="grow"></span>
+            <span class="badge readiness-not-reviewed" data-de="Nicht geprüft">Not reviewed</span>
+            <button type="button" class="btn primary"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg><span data-de="Prüfen">Review</span></button>
+          </header>
+        </div>
+
+        <div class="editor">
+          <!-- master profile tree -->
+          <section class="card tree" aria-labelledby="h-tree">
+            <div class="tree-head">
+              <h2 class="card-title" id="h-tree" data-de="Stammprofil">Master profile</h2>
+              <span class="caption muted" data-de="Angehakt = in diesem Lebenslauf">Checked = in this CV</span>
+            </div>
+
+            <ul>
+              <li class="sec">
+                <div class="node">
+                  <svg class="i grip" aria-hidden="true"><use href="#i-grip-vertical"/></svg>
+                  <span class="cb on"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span>
+                  <span data-de="Kurzprofil">Summary</span>
+                  <span class="end"><span class="badge draft"><svg class="i" aria-hidden="true"><use href="#i-sparkles"/></svg><span data-de="KI-Entwurf">AI draft</span></span></span>
+                </div>
+                <div class="ai-draft" role="group" aria-label="AI draft of the summary">
+                  <p lang="de-CH">Informatik-Masterstudentin an der Universität Reusstal mit Schwerpunkt <mark>Statistical Learning und Data Engineering</mark>. Praxis mit <mark>Python, pandas und SQL</mark> aus einem <mark>Dashboard für Busverspätungen</mark> und als <mark>Tutorin in Angewandter Statistik</mark>.</p>
+                  <div class="sources">
+                    <span class="caption secondary" data-de="Quellen:">Sources:</span>
+                    <a class="chip" href="#"><svg class="i sm" aria-hidden="true"><use href="#i-link"/></svg>MSc Computer Science</a>
+                    <a class="chip" href="#"><svg class="i sm" aria-hidden="true"><use href="#i-link"/></svg>Transit delay dashboard</a>
+                    <a class="chip" href="#"><svg class="i sm" aria-hidden="true"><use href="#i-link"/></svg>Teaching assistant</a>
+                    <span class="badge feedback-success"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span data-de="Alle Angaben im Profil belegt">Every fact is in your profile</span></span>
+                  </div>
+                  <div class="draft-foot">
+                    <button type="button" class="btn sm is-focus"><svg class="i sm" aria-hidden="true"><use href="#i-check"/></svg><span data-de="Übernehmen">Accept</span></button>
+                    <button type="button" class="btn sm"><svg class="i sm" aria-hidden="true"><use href="#i-pencil"/></svg><span data-de="Bearbeiten">Edit</span></button>
+                    <button type="button" class="btn sm ghost"><svg class="i sm" aria-hidden="true"><use href="#i-refresh-cw"/></svg><span data-de="Neu schreiben">Try again</span></button>
+                    <button type="button" class="btn sm ghost"><svg class="i sm" aria-hidden="true"><use href="#i-x"/></svg><span data-de="Verwerfen">Discard</span></button>
+                    <span class="meta caption muted"><span class="nb">qwen3:8b</span> · <span data-de="bleibt auf deinem Computer">stays on your computer</span></span>
+                  </div>
+                </div>
+              </li>
+
+              <li class="sec">
+                <div class="node"><svg class="i grip" aria-hidden="true"><use href="#i-grip-vertical"/></svg><span class="cb on"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span data-de="Ausbildung">Education</span><span class="end caption muted">2 / 2 <svg class="i sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></span></div>
+                <ul>
+                  <li><div class="node"><span class="cb on"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span>MSc Computer Science · Universität Reusstal</div></li>
+                  <li><div class="node sub"><span class="cb on"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>Courses: Statistical Learning, Applied Statistics, Data Engineering</span><span class="end"><span class="ovr" title="Local override: changed for this CV only" aria-label="Local override"></span></span></div></li>
+                  <li><div class="node"><span class="cb on"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span>BSc Computer Science · Hochschule Aaregg</div></li>
+                </ul>
+              </li>
+
+              <li class="sec"><div class="node"><svg class="i grip" aria-hidden="true"><use href="#i-grip-vertical"/></svg><span class="cb on"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span data-de="Projekte">Projects</span><span class="end caption muted">1 / 2 <svg class="i sm" aria-hidden="true"><use href="#i-chevron-right"/></svg></span></div></li>
+
+              <li class="sec">
+                <div class="node"><svg class="i grip" aria-hidden="true"><use href="#i-grip-vertical"/></svg><span class="cb on"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span data-de="Berufserfahrung">Experience</span><span class="end caption muted">2 / 3 <svg class="i sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></span></div>
+                <ul>
+                  <li><div class="node"><span class="cb on"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span>Teaching assistant, Applied Statistics<span class="end"><button type="button" class="btn sm ghost"><svg class="i sm" aria-hidden="true"><use href="#i-sparkles"/></svg><span data-de="Punkte umformulieren">Rephrase bullets</span></button></span></div></li>
+                  <li><div class="node"><span class="cb on"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span>Software engineering intern · Quellwerk</div></li>
+                  <li class="unverified"><div class="node"><span class="cb off" aria-disabled="true"></span><span class="label">Working student, IT support</span><span class="end"><a class="badge outline" href="#"><svg class="i" aria-hidden="true"><use href="#i-circle-help"/></svg><span data-de="Zuerst bestätigen">Verify first</span></a></span></div></li>
+                </ul>
+              </li>
+
+              <li class="sec"><div class="node"><svg class="i grip" aria-hidden="true"><use href="#i-grip-vertical"/></svg><span class="cb on"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span data-de="Kenntnisse">Skills</span><span class="end caption muted">9 / 14 <svg class="i sm" aria-hidden="true"><use href="#i-chevron-right"/></svg></span></div></li>
+              <li class="sec"><div class="node"><svg class="i grip" aria-hidden="true"><use href="#i-grip-vertical"/></svg><span class="cb on"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span data-de="Sprachen">Languages</span><span class="end caption muted">3 / 3 <svg class="i sm" aria-hidden="true"><use href="#i-chevron-right"/></svg></span></div></li>
+              <li class="sec"><div class="node dim"><svg class="i grip" aria-hidden="true"><use href="#i-grip-vertical"/></svg><span class="cb"></span><span data-de="Interessen">Interests</span></div></li>
+            </ul>
+
+            <p class="note-line"><span class="ovr" aria-hidden="true"></span><span data-de="«Courses: …» ist nur in diesem Lebenslauf umformuliert.">“Courses: …” is rephrased for this CV only.</span> <a class="link" href="#" data-de="Ins Stammprofil übernehmen">Save to master</a></p>
+          </section>
+
+          <!-- preview -->
+          <section class="preview" aria-labelledby="h-prev">
+            <div class="preview-bar">
+              <h2 class="card-title" id="h-prev" data-de="Vorschau">Preview</h2>
+              <span class="caption muted" data-de="gerade aktualisiert">updated just now</span>
+              <span class="grow" style="flex:1"></span>
+              <span class="badge feedback-success"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span data-de="1 von max. 1 Seite">1 of max 1 page</span></span>
+              <span class="seg caption" role="group" aria-label="Zoom"><span aria-pressed="true" data-de="Breite">Fit</span><span aria-pressed="false">100&nbsp;%</span></span>
+            </div>
+            <div class="desk">
+              <div class="page" lang="de-CH" role="img" aria-label="Preview of page 1 of the CV Data DE, theme Sidebar">
+                <div class="side">
+                  <span class="avatar" aria-hidden="true">JD</span>
+                  <div>
+                    <h4>Kontakt</h4>
+                    Pilatusstrasse 12<br>6003 Luzern<br>jane.doe@example.com<br>+44 7700 900461<br>janedoe.example.com
+                  </div>
+                  <div>
+                    <h4>Kenntnisse</h4>
+                    <div class="tags"><span>Python</span><span>SQL</span><span>pandas</span><span>scikit-learn</span><span>TypeScript</span><span>React</span><span>Docker</span><span>Git</span><span>Linux</span></div>
+                  </div>
+                  <div>
+                    <h4>Methoden</h4>
+                    Regression · A/B-Tests · CI
+                  </div>
+                  <div>
+                    <h4>Sprachen</h4>
+                    Deutsch · Muttersprache<br>Englisch · C1<br>Französisch · B1
+                  </div>
+                </div>
+                <div class="body">
+                  <div>
+                    <div class="name">Jane Doe</div>
+                    <div class="role">MSc Computer Science · Werkstudentin 40–60&nbsp;%</div>
+                  </div>
+                  <p class="is-draft" data-tag="Entwurf">Informatik-Masterstudentin an der Universität Reusstal mit Schwerpunkt Statistical Learning und Data Engineering. Praxis mit Python, pandas und SQL aus einem Dashboard für Busverspätungen und als Tutorin in Angewandter Statistik.</p>
+                  <div>
+                    <h4>Ausbildung</h4>
+                    <div class="entry"><b>MSc Computer Science</b><span class="d">09/2025 – 07/2027</span><span class="x">Universität Reusstal, Luzern</span><span class="x">Statistical Learning, Applied Statistics, Data Engineering</span></div>
+                    <div class="entry"><b>BSc Computer Science</b><span class="d">09/2021 – 07/2024</span><span class="x">Hochschule Aaregg, Bern · Note 5.2 / 6</span><span class="x">Abschlussarbeit: «Predicting bus delays from open timetable data»</span></div>
+                  </div>
+                  <div>
+                    <h4>Projekte</h4>
+                    <div class="entry"><b>Transit delay dashboard</b><span class="d">2024 – heute</span><span class="x">Python, pandas, scikit-learn, Streamlit. Verspätungsprognosen aus offenen Fahrplandaten.</span></div>
+                  </div>
+                  <div>
+                    <h4>Berufserfahrung</h4>
+                    <div class="entry"><b>Tutorin, Angewandte Statistik</b><span class="d">02/2026 – heute</span><span class="x">Universität Reusstal · 20&nbsp;%</span>
+                      <ul class="x"><li>Übungsstunden in Angewandter Statistik vorbereitet und geleitet</li><li>Übungsserien auf Python und pandas umgestellt</li></ul></div>
+                    <div class="entry"><b>Software Engineering Praktikum</b><span class="d">08/2024 – 06/2025</span><span class="x">Quellwerk Software AG, Bern · 100&nbsp;%</span>
+                      <ul class="x"><li>Internes Buchungstool mit TypeScript, React und PostgreSQL weiterentwickelt</li></ul></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+
+<section class="mk-notes">
+  <h2>Variant editor · IA #21 · spec §10 · decision 0015 (9)</h2>
+  <dl>
+    <dt>State shown</dt><dd>A new variant "Data DE" for the Statistikamt Zentralschweiz application. Jane asked for <b>Write a summary</b>; the draft waits for her decision. Readiness is <b>Not reviewed</b>.</dd>
+    <dt>Primary action</dt><dd><b>Review</b> → review mode (<code>/cvs/:variantId/review</code>). The draft's buttons are secondary: accepting one draft is a step, not the screen's goal.</dd>
+    <dt>Components</dt><dd><code>resizable</code>, master profile tree (<code>SortableList</code> + <code>checkbox</code>), AI draft (the draft form of <code>SelectionAssist</code>'s suggestion), <code>GroundingNote</code> (passed), <code>PdfPreview</code>, <code>toggle-group</code> (DE/EN, zoom), <code>ReadinessBadge</code>, theme <code>select</code></dd>
+    <dt>Focus shown</dt><dd><b>Accept</b> on the draft, as keyboard focus draws it.</dd>
+    <dt>Preview</dt><dd>An HTML stand-in for the <b>sidebar</b> template. The real Typst templates come in D.8; M3 renders the real PDF pages here. The page stays white in dark mode because it is the document, not the app.</dd>
+  </dl>
+  <h3>Visual language set here</h3>
+  <ul>
+    <li><b>AI output has one look everywhere:</b> a dashed indigo border, a light indigo wash, the "AI draft" badge with the sparkles icon, the facts it used underlined, its source items as chips, the grounding result, the model and where it ran. Letters, tailoring and the profile reuse this look (principle 1).</li>
+    <li>In the preview the same draft carries a dashed outline and an "Entwurf" tag, so Jane sees where it lands on the page before she accepts it.</li>
+    <li><b>Checkboxes are the only indigo fills in the tree.</b> Unverified items get a dashed, disabled box and a "Verify first" link, never a hidden row.</li>
+    <li>A local override is an indigo dot, with one plain sentence at the bottom of the panel and <b>Save to master</b>.</li>
+    <li>The page count is a green badge while it fits; overflow turns it amber with "Page 2 of max 1: 6 lines too many" (wireframe #21).</li>
+  </ul>
+  <h3>Principles traded off</h3>
+  <p><b>Calm (3) vs AI drafts, you decide (1):</b> the draft is the busiest element on the screen on purpose; it disappears once accepted or discarded. <b>Two languages (7):</b> "Ins Stammprofil übernehmen" and "Punkte umformulieren" are the long labels; the tree wraps item text and keeps buttons whole. At 720 px the preview moves under the tree.</p>
+</section>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>career-aid · High-fi mock-ups (D.7)</title>
+<link rel="stylesheet" href="mockup.css">
+<link rel="stylesheet" href="tokens.css">
+<style>
+  body { background: var(--ui-background); }
+  .doc { max-width: 1120px; margin: 0 auto; padding: 32px 24px 64px; display: grid; gap: 32px; }
+  .doc p, .doc li { max-width: 80ch; }
+  .doc h2 { font-size: var(--type-section-title-size); font-weight: 600; margin-bottom: 10px; }
+  .doc ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+  .doc code { font-family: var(--font-mono); font-size: 12px; background: var(--ui-muted); padding: 1px 4px; border-radius: 4px; }
+  .doc a.u { color: var(--extra-link); font-weight: 500; }
+  .doc a.u:hover { text-decoration: underline; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  figure { margin: 0; display: grid; gap: 6px; }
+  figure img { width: 100%; height: auto; border: 1px solid var(--ui-border); border-radius: var(--radius-lg); display: block; }
+  figcaption { font-size: var(--type-caption-size); color: var(--ui-muted-foreground); }
+  .screen-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px; }
+  .screen-head h2 { margin: 0; }
+</style>
+</head>
+<body>
+<main class="doc">
+  <header style="display:grid; gap:6px">
+    <h1 class="page-title">High-fi mock-ups</h1>
+    <p class="muted">Roadmap step D.7 · career-aid · Jane Doe data · December 2026</p>
+    <p>Three screens in light and dark that set the visual language: <b>Home</b>, <b>Variant editor</b> and <b>Tracker board</b>. Every other screen follows from these and the <a class="u" href="../components.md">component inventory</a>; layouts come from the <a class="u" href="../wireframes/index.html">D.6 wireframes</a> (Home had none and follows the <a class="u" href="../direction.md">direction board</a>).</p>
+  </header>
+
+  <section>
+    <h2>How these are built</h2>
+    <ul>
+      <li>Static HTML; open any page in a browser. The dark bar on top is the mock-up's toolbar (theme, EN/DE labels, 1280 / 720 px width), not the app. <code>?theme=dark&amp;lang=de&amp;width=narrow</code> in the URL does the same.</li>
+      <li><b>No colour is typed by hand.</b> <code>tokens.css</code> is generated from <a class="u" href="../tokens.json">tokens.json</a> by <code>node docs/design/build-design-sheet.mjs</code>, the same build that checks contrast (decision 0014). Change a token there and every mock-up follows.</li>
+      <li>Inter is loaded from Google Fonts here; the app bundles it from M0.8. Icons are Lucide (ISC), copied once into <code>icons.js</code>.</li>
+      <li>Each page ends with notes: the state shown, the primary action, components, the visual rules it sets, and the principles it trades off.</li>
+      <li>The screenshots below were taken at 1280 px with headless Chromium.</li>
+    </ul>
+  </section>
+
+  <section>
+    <div class="screen-head"><h2><a class="u" href="home.html">Home</a></h2><span class="muted caption">IA #4 · <code>/</code></span></div>
+    <div class="pair">
+      <figure><img src="screens/home-light.png" alt="Home, light theme"><figcaption>Light</figcaption></figure>
+      <figure><img src="screens/home-dark.png" alt="Home, dark theme"><figcaption>Dark</figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <div class="screen-head"><h2><a class="u" href="variant-editor.html">Variant editor</a></h2><span class="muted caption">IA #21 · <code>/cvs/:variantId</code></span></div>
+    <div class="pair">
+      <figure><img src="screens/variant-editor-light.png" alt="Variant editor, light theme"><figcaption>Light</figcaption></figure>
+      <figure><img src="screens/variant-editor-dark.png" alt="Variant editor, dark theme"><figcaption>Dark</figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <div class="screen-head"><h2><a class="u" href="tracker-board.html">Tracker board</a></h2><span class="muted caption">IA #10 · <code>/tracker</code></span></div>
+    <div class="pair">
+      <figure><img src="screens/tracker-board-light.png" alt="Tracker board, light theme"><figcaption>Light</figcaption></figure>
+      <figure><img src="screens/tracker-board-dark.png" alt="Tracker board, dark theme"><figcaption>Dark</figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>The visual language in seven rules</h2>
+    <ul>
+      <li><b>Grey by default, colour by meaning.</b> Indigo marks the current item, the one primary action, links, the next event and the current round. Amber means "needs you soon"; green means "good" or "stays on your computer"; red appears only for failures. Everything else is a neutral.</li>
+      <li><b>One filled button per screen.</b> All other actions are outline or ghost buttons, menus or shortcuts.</li>
+      <li><b>Every status is a word in a pill</b>, with an icon where the word alone could be missed. Numbers sit after a middle dot: "Strong · 84".</li>
+      <li><b>AI output has one look:</b> dashed indigo border, light indigo wash, the sparkles "AI draft" badge, its sources as chips, the grounding result, the model and where it ran, and Accept / Edit / Try again / Discard.</li>
+      <li><b>Surfaces step by lightness, not shadow:</b> sidebar, page, lanes and desk, white cards. Shadows only for the active nav item and floating layers (toast, popover, dialog).</li>
+      <li><b>Lists read left to right as when → what → status.</b> Times and counts use tabular figures; ranges and percentages never break.</li>
+      <li><b>Focus is always the same ring:</b> 2 px indigo, 2 px offset, on cards as well as buttons.</li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>
