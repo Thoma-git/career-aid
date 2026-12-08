@@ -17,6 +17,7 @@ This is the build brief for an AI coding agent. Build the app milestone by miles
 | Term | Meaning |
 | --- | --- |
 | Data folder | The user-chosen folder holding all of one person's data. One folder = one profile. |
+| Workspace | The UI name for a data folder opened through the switcher (section 15 calls it a profile). Keeps it apart from the master profile (decision 0013). |
 | Master profile | Structured, user-verified record of everything about the user (experience, education, skills, links, references …). The only source of facts for generated documents. |
 | Criteria | What the user is looking for (roles, workload, location, salary …). Drives search and evaluation. |
 | Job | A posting the app knows about, from any source. Exists before any application. |
@@ -1120,9 +1121,9 @@ One installation can manage several data folders, so the owner can help a friend
 
 | Page | Contents |
 | --- | --- |
-| Profiles | Known data folders, switch, add, remove from list (never deletes files), reveal in file manager |
+| Workspaces | Known data folders, switch, add, remove from list (never deletes files), reveal in file manager. The UI calls a profile a "workspace" (decision 0013) |
 | AI | Providers (several at once, with cost, privacy and openness labels), local runtimes and model download, **This is my own machine** per endpoint, **Keep my data on this device**, keys (keychain), provider + model per tier and per-skill overrides, search sources and quota guard, budget, redaction on/off (cloud only), "what's sent" default |
-| Search & schedule | Saved searches, company watchlist, schedules, start at login (minimised to tray), close to tray, catch-up behaviour, notification preferences |
+| Search & schedule | Start at login (minimised to tray), close to tray, catch-up behaviour, notification preferences. Saved searches, the company watchlist and run logs live in Inbox → Sources (decision 0013) |
 | Reminders | Defaults from section 12 |
 | Documents | File-naming pattern, dossier order, size limit |
 | Language & locale | UI language, default document language, locale preset |
