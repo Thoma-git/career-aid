@@ -1,0 +1,154 @@
+{
+  "kind": "cv",
+  "lang": "de",
+  "locale": "de-CH",
+  "meta": { "title": "Jane Doe – Lebenslauf", "author": "Jane Doe", "keywords": ["Lebenslauf", "Softwareentwicklung", "Daten"] },
+  "labels": { "page": "Seite", "of": "von" },
+  "person": {
+    "name": "Jane Doe",
+    "headline": "Masterstudentin Informatik · Software und Daten",
+    "photo": "/assets/avatar.svg",
+    "contact": [
+      { "kind": "email", "text": "jane.doe@example.com", "url": "mailto:jane.doe@example.com" },
+      { "kind": "phone", "text": "+44 7700 900461", "url": "tel:+447700900461" },
+      { "kind": "web", "text": "janedoe.example.com", "url": "https://janedoe.example.com" },
+      { "kind": "code", "text": "git.example.com/janedoe", "url": "https://git.example.com/janedoe" }
+    ],
+    "details": [
+      { "label": "Adresse", "text": "Pilatusstrasse 12, 6003 Luzern" },
+      { "label": "Nationalität", "text": "Deutsch" },
+      { "label": "Bewilligung", "text": "Aufenthaltsbewilligung B (EU/EFTA)" }
+    ]
+  },
+  "sections": [
+    {
+      "kind": "summary",
+      "title": "Profil",
+      "text": "Informatik-Masterstudentin in Luzern mit einem Jahr Full-Stack-Erfahrung in TypeScript und React und einer Bachelorarbeit zur Vorhersage von Busverspätungen aus offenen Fahrplandaten. Ich suche ab Februar 2027 eine Werkstudierendenstelle mit 40–60 % Pensum, in der ich produktiven Code schreibe oder echte Analysen mache."
+    },
+    {
+      "kind": "experience",
+      "title": "Berufserfahrung",
+      "entries": [
+        {
+          "title": "Hilfsassistentin, Angewandte Statistik",
+          "org": "Universität Reusstal",
+          "place": "Luzern",
+          "dates": "02/2026 – heute",
+          "note": "20 %",
+          "bullets": [
+            "Leite wöchentliche Übungsstunden in Python für rund 40 Studierende.",
+            "Automatisch bewertete Notebooks für Übungen zu Regression und A/B-Tests erstellt."
+          ]
+        },
+        {
+          "title": "Praktikantin Softwareentwicklung",
+          "org": "Quellwerk Software AG",
+          "place": "Bern",
+          "dates": "08/2024 – 06/2025",
+          "note": "100 %",
+          "bullets": [
+            "Funktionen für ein internes Buchungstool in TypeScript, React und PostgreSQL entwickelt.",
+            "End-to-End-Tests und eine CI-Pipeline eingeführt, die bei jedem Merge-Request läuft.",
+            "Reporting-Abfragen in SQL-Views verschoben; der Monatsexport ist seither ein Klick."
+          ]
+        },
+        {
+          "title": "Werkstudentin IT-Support",
+          "org": "Hochschule Aaregg",
+          "place": "Bern",
+          "dates": "09/2022 – 07/2024",
+          "note": "30 %",
+          "bullets": [
+            "First-Level-Support für Mitarbeitende und Studierende; Einrichtungsanleitung für das Linux-Labor verfasst."
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "education",
+      "title": "Ausbildung",
+      "entries": [
+        {
+          "title": "MSc Informatik",
+          "org": "Universität Reusstal",
+          "place": "Luzern",
+          "dates": "09/2025 – 07/2027 (voraussichtlich)",
+          "text": "Module: Statistical Learning, Data Engineering, Verteilte Systeme, Angewandte Statistik."
+        },
+        {
+          "title": "BSc Informatik",
+          "org": "Hochschule Aaregg",
+          "place": "Bern",
+          "dates": "09/2021 – 07/2024",
+          "note": "Note 5.2 / 6",
+          "text": "Bachelorarbeit: «Vorhersage von Busverspätungen aus offenen Fahrplandaten»."
+        }
+      ]
+    },
+    {
+      "kind": "projects",
+      "title": "Projekte",
+      "entries": [
+        {
+          "title": "Dashboard für Verspätungen im öffentlichen Verkehr",
+          "org": "git.example.com/janedoe/transit-delays",
+          "dates": "seit 2024",
+          "bullets": [
+            "Weiterführung der Bachelorarbeit: Verspätungsprognosen mit scikit-learn in einem Streamlit-Dashboard.",
+            "Datenpipeline in Python und pandas, die sich jede Nacht aus offenen Fahrplandaten aktualisiert."
+          ]
+        },
+        {
+          "title": "Buchungs-App für eine Kletterhalle",
+          "org": "Freizeitprojekt",
+          "dates": "2023",
+          "bullets": [
+            "Buchungs- und Wartelisten-App in TypeScript, React und Node, im Einsatz bei einem kleinen Kletterclub."
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "skills",
+      "title": "Kenntnisse",
+      "pairs": [
+        { "label": "Programmierung", "text": "Python, TypeScript, SQL" },
+        { "label": "Daten", "text": "pandas, scikit-learn, Streamlit, PostgreSQL" },
+        { "label": "Web", "text": "React, Node" },
+        { "label": "Werkzeuge", "text": "Docker, Git, Linux, CI" },
+        { "label": "Methoden", "text": "Regression, A/B-Tests" }
+      ]
+    },
+    {
+      "kind": "languages",
+      "title": "Sprachen",
+      "pairs": [
+        { "label": "Deutsch", "text": "Muttersprache" },
+        { "label": "Englisch", "text": "C1 (Cambridge C1 Advanced)" },
+        { "label": "Französisch", "text": "B1" }
+      ]
+    },
+    {
+      "kind": "awards",
+      "title": "Auszeichnungen und Zertifikate",
+      "entries": [
+        { "title": "Preis für die beste Bachelorarbeit", "org": "Departement Informatik, Hochschule Aaregg", "dates": "2024" },
+        { "title": "Cambridge C1 Advanced", "org": "Cambridge English", "dates": "2021" }
+      ]
+    },
+    {
+      "kind": "references",
+      "title": "Referenzen",
+      "entries": [
+        { "title": "Prof. Dr. Anna Beispiel", "org": "Universität Reusstal", "text": "anna.beispiel@example.com · +44 7700 900462" },
+        { "title": "Marco Muster", "org": "Quellwerk Software AG", "text": "Auf Anfrage" }
+      ]
+    },
+    {
+      "kind": "interests",
+      "title": "Interessen",
+      "text": "Bouldern, Velofahren."
+    }
+  ]
+}

@@ -1,0 +1,152 @@
+{
+  "kind": "cv",
+  "lang": "en",
+  "locale": "en-CH",
+  "meta": { "title": "Jane Doe — CV", "author": "Jane Doe", "keywords": ["CV", "software engineering", "data"] },
+  "labels": { "page": "Page", "of": "of" },
+  "person": {
+    "name": "Jane Doe",
+    "headline": "MSc Computer Science student · software and data",
+    "photo": "/assets/avatar.svg",
+    "contact": [
+      { "kind": "email", "text": "jane.doe@example.com", "url": "mailto:jane.doe@example.com" },
+      { "kind": "phone", "text": "+44 7700 900461", "url": "tel:+447700900461" },
+      { "kind": "web", "text": "janedoe.example.com", "url": "https://janedoe.example.com" },
+      { "kind": "code", "text": "git.example.com/janedoe", "url": "https://git.example.com/janedoe" }
+    ],
+    "details": [
+      { "label": "Address", "text": "Pilatusstrasse 12, 6003 Luzern" }
+    ]
+  },
+  "sections": [
+    {
+      "kind": "summary",
+      "title": "Profile",
+      "text": "Computer science master's student in Lucerne with a year of full-stack work in TypeScript and React and a thesis on predicting bus delays from open timetable data. Looking for a working-student role at 40–60 % from February 2027 where I can write production code or real analyses."
+    },
+    {
+      "kind": "experience",
+      "title": "Experience",
+      "entries": [
+        {
+          "title": "Teaching assistant, Applied Statistics",
+          "org": "Universität Reusstal",
+          "place": "Lucerne",
+          "dates": "Feb 2026 – now",
+          "note": "20 %",
+          "bullets": [
+            "Run weekly exercise sessions in Python for about 40 students.",
+            "Wrote auto-graded notebooks for regression and A/B testing exercises."
+          ]
+        },
+        {
+          "title": "Software engineering intern",
+          "org": "Quellwerk Software AG",
+          "place": "Bern",
+          "dates": "Aug 2024 – Jun 2025",
+          "note": "100 %",
+          "bullets": [
+            "Built features for an internal booking tool in TypeScript, React and PostgreSQL.",
+            "Added end-to-end tests and a CI pipeline that ran them on every merge request.",
+            "Moved the reporting queries to SQL views, which made the monthly export a one-click job."
+          ]
+        },
+        {
+          "title": "Working student, IT support",
+          "org": "Hochschule Aaregg",
+          "place": "Bern",
+          "dates": "Sep 2022 – Jul 2024",
+          "note": "30 %",
+          "bullets": [
+            "Answered first-level tickets for staff and students; wrote the Linux lab setup guide."
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "education",
+      "title": "Education",
+      "entries": [
+        {
+          "title": "MSc Computer Science",
+          "org": "Universität Reusstal",
+          "place": "Lucerne",
+          "dates": "Sep 2025 – Jul 2027 (expected)",
+          "text": "Courses: Statistical Learning, Data Engineering, Distributed Systems, Applied Statistics."
+        },
+        {
+          "title": "BSc Computer Science",
+          "org": "Hochschule Aaregg",
+          "place": "Bern",
+          "dates": "Sep 2021 – Jul 2024",
+          "note": "Grade 5.2 / 6",
+          "text": "Thesis: “Predicting bus delays from open timetable data”."
+        }
+      ]
+    },
+    {
+      "kind": "projects",
+      "title": "Projects",
+      "entries": [
+        {
+          "title": "Transit delay dashboard",
+          "org": "git.example.com/janedoe/transit-delays",
+          "dates": "2024 – now",
+          "bullets": [
+            "Continues the bachelor thesis: delay predictions with scikit-learn, shown in a Streamlit dashboard.",
+            "Data pipeline in Python and pandas that refreshes from open timetable data every night."
+          ]
+        },
+        {
+          "title": "Climbing gym booking app",
+          "org": "Side project",
+          "dates": "2023",
+          "bullets": [
+            "Booking and waiting-list app in TypeScript, React and Node, used by a small climbing club."
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "skills",
+      "title": "Skills",
+      "pairs": [
+        { "label": "Programming", "text": "Python, TypeScript, SQL" },
+        { "label": "Data", "text": "pandas, scikit-learn, Streamlit, PostgreSQL" },
+        { "label": "Web", "text": "React, Node" },
+        { "label": "Tools", "text": "Docker, Git, Linux, CI" },
+        { "label": "Methods", "text": "Regression, A/B testing" }
+      ]
+    },
+    {
+      "kind": "languages",
+      "title": "Languages",
+      "pairs": [
+        { "label": "German", "text": "Native" },
+        { "label": "English", "text": "C1 (Cambridge C1 Advanced)" },
+        { "label": "French", "text": "B1" }
+      ]
+    },
+    {
+      "kind": "awards",
+      "title": "Awards and certificates",
+      "entries": [
+        { "title": "Best bachelor thesis prize", "org": "Department of Computer Science, Hochschule Aaregg", "dates": "2024" },
+        { "title": "Cambridge C1 Advanced", "org": "Cambridge English", "dates": "2021" }
+      ]
+    },
+    {
+      "kind": "references",
+      "title": "References",
+      "entries": [
+        { "title": "Prof. Dr. Anna Beispiel", "org": "Universität Reusstal", "text": "anna.beispiel@example.com · +44 7700 900462" },
+        { "title": "Marco Muster", "org": "Quellwerk Software AG", "text": "Available on request" }
+      ]
+    },
+    {
+      "kind": "interests",
+      "title": "Interests",
+      "text": "Bouldering, cycling."
+    }
+  ]
+}

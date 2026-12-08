@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <!-- Neutral illustrated placeholder for Jane Doe's photo (persona.md): no real or realistic face. -->
+  <rect width="120" height="120" fill="#D9DDF6"/>
+  <circle cx="60" cy="47" r="21" fill="#4F5BD5"/>
+  <path d="M20 120c0-25 18-40 40-40s40 15 40 40z" fill="#4F5BD5"/>
+</svg>
