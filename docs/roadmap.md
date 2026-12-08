@@ -4,7 +4,7 @@ Started 2026-12-08 · Owner: Thoma-git · Decisions: [0012](decisions/0012-roadm
 
 This is the single place that tracks progress from an empty repository to a polished v1.0. The spec says **what** to build; this file says **in which order, in which steps, and how each step is checked**. Evidence (spike results, demo notes) goes to [`milestones.md`](milestones.md); decisions go to [`decisions/`](decisions/).
 
-> **▶ Current step:** P.4 — Install local tools
+> **▶ Current step:** D.1 — Design principles and direction
 
 ---
 
@@ -95,8 +95,8 @@ No other community skills (Matt Pocock's are the agreed exception). `typescript-
 
 | Phase | Goal | Tag | Target | Status |
 | --- | --- | --- | --- | --- |
-| [P](#p--preparation) | Tooling, project skills, this roadmap | — | Dec 2026 | ◐ in progress |
-| [D](#d--design) | Design sheet, IA, wireframes, templates — approved before UI code | — | Dec 2026 | ☐ |
+| [P](#p--preparation) | Tooling, project skills, this roadmap | — | Dec 2026 | ✓ done |
+| [D](#d--design) | Design sheet, IA, wireframes, templates — approved before UI code | — | Dec 2026 | ◐ in progress |
 | [M0](#m0--foundations) | Guards, monorepo, secure Electron shell, CI, UI shell, i18n, Linux releases, spikes S1–S7 | v0.1.0 | Jan 2027 | ☐ |
 | [M1](#m1--data-folder) | Data folder: safe writes, lock, backups, migrations, validation, Repair Center, locale presets, profiles | v0.2.0 | Feb 2027 | ☐ |
 | [M2](#m2--master-profile-and-ai-basics) | Master profile editor, providers, keychain, local AI, skill runner, CV import + review | v0.3.0 | Feb 2027 | ☐ |
@@ -121,7 +121,7 @@ Order rationale: guards before features (the repository is public); design befor
 - [x] **P.1** · S · Install the agreed tooling at project scope (`.claude/settings.json`): `mattpocock-skills`, `security-guidance`, `pr-review-toolkit`, `context7`, `typescript-lsp`, `frontend-design`, `playwright`. Install `typescript-language-server` globally (needed by `typescript-lsp`). Add `.claude/settings.local.json` to `.gitignore`. The owner's user-level skills in `~/.claude/skills/` stay. Check: a new session lists no duplicate skills except the owner's kept `grill-me`, `grilling` and `skill-creator`. — 2026-12-08, PR #2
 - [x] **P.2** · S · Run `setup-matt-pocock-skills`: issue tracker = local Markdown (this file); domain docs = `docs/` (spec, decisions, glossary in spec §1). — 2026-12-08, PR #3
 - [x] **P.3** · M · Write the `career-aid-step` project skill with `skill-creator`: the step workflow and Definition of Done above, the 🔑 rule, branch naming, the merge question. Test it on P.4 (dry run). — 2026-12-08, PR #4
-- [ ] **P.4** · S · Install local tools on the dev machine with an owner-run checklist 👤: pnpm 12 (via corepack), Typst CLI (the version pinned in the research report, decision 0006), gitleaks, smem (memory measurement in S1), GNOME Boxes (VMs for S3/S4), and one small Ollama model for smoke tests. Already installed (checked 2026-12-08): Node 24, typescript-language-server (P.1), Docker (for a local SearXNG in M4/M6), Ollama and gh.
+- [x] **P.4** · S · Install local tools on the dev machine with an owner-run checklist 👤: pnpm 12 (via corepack), Typst CLI (the version pinned in the research report, decision 0006), gitleaks, smem (memory measurement in S1), GNOME Boxes (VMs for S3/S4), and one small Ollama model for smoke tests. Already installed (checked 2026-12-08): Node 24, typescript-language-server (P.1), Docker (for a local SearXNG in M4/M6), Ollama and gh. — 2026-12-08, PR #5
 
 **Exit:** a fresh session starts with the right skills and can run `career-aid-step`.
 
