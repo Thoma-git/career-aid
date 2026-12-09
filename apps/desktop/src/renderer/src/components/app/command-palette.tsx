@@ -1,8 +1,9 @@
 // The command palette (IA §5, components.md `command`): Go to every screen, and actions with
 // their shortcuts. Jobs, applications and the other data groups join as their milestones land.
-// English until M0.9 moves every string into i18next.
 import { useNavigate } from '@tanstack/react-router';
+import { LanguagesIcon } from 'lucide-react';
 import { createContext, use, useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import {
   Command,
@@ -14,6 +15,7 @@ import {
   CommandList,
   CommandShortcut,
 } from '@/components/ui/command';
+import { LANGUAGE_NAMES, LANGUAGES, setLanguage } from '@/lib/language';
 import { NAV_ITEMS } from '@/lib/nav';
 import { IS_MAC, shortcutAction } from '@/lib/shortcuts';
 import { setThemeChoice, THEME_CHOICES } from '@/lib/theme';
@@ -28,6 +30,7 @@ export const useOpenPalette = () => use(PaletteContext);
 
 /** Holds the palette and the global shortcuts for everything inside the shell. */
 export function CommandPaletteProvider({ children }: { children: React.ReactNode }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   const openPalette = useCallback(() => {
@@ -65,27 +68,28 @@ export function CommandPaletteProvider({ children }: { children: React.ReactNode
       <CommandDialog
         open={open}
         onOpenChange={setOpen}
-        title="Command palette"
-        description="Go to a screen or run an action"
+        title={t('palette.title')}
+        description={t('palette.description')}
       >
         {/* A new key on every opening starts the search from the full list. */}
         <Command key={String(open)}>
-          <CommandInput placeholder="Search or run a command" />
+          <CommandInput placeholder={t('palette.placeholder')} />
           <CommandList>
-            <CommandEmpty>Nothing matches.</CommandEmpty>
-            <CommandGroup heading="Go to">
+            <CommandEmpty>{t('palette.empty')}</CommandEmpty>
+            <CommandGroup heading={t('palette.goTo')}>
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
+                const label = item.label(t);
                 return (
                   <CommandItem
                     key={item.to}
-                    value={`Go to ${item.label}`}
+                    value={t('palette.goToPlace', { place: label })}
                     onSelect={() => {
                       run(() => void navigate({ to: item.to }));
                     }}
                   >
                     <Icon aria-hidden />
-                    {item.label}
+                    {label}
                     {item.shortcut && (
                       <CommandShortcut>
                         <KeyHint shortcut={item.shortcut} />
@@ -95,24 +99,34 @@ export function CommandPaletteProvider({ children }: { children: React.ReactNode
                 );
               })}
             </CommandGroup>
-            <CommandGroup heading="Actions">
-              {THEME_CHOICES.map((choice) => {
-                const { label, Icon } = THEME_OPTIONS[choice];
-                return (
-                  <CommandItem
-                    key={choice}
-                    value={`Theme: ${label}`}
-                    onSelect={() => {
-                      run(() => {
-                        setThemeChoice(choice);
-                      });
-                    }}
-                  >
-                    <Icon aria-hidden />
-                    Theme: {label}
-                  </CommandItem>
-                );
-              })}
+            <CommandGroup heading={t('palette.actions')}>
+              {[
+                ...THEME_CHOICES.map((choice) => ({
+                  text: t('palette.theme', { theme: THEME_OPTIONS[choice].label(t) }),
+                  Icon: THEME_OPTIONS[choice].Icon,
+                  action: () => {
+                    setThemeChoice(choice);
+                  },
+                })),
+                ...LANGUAGES.map((language) => ({
+                  text: t('palette.language', { language: LANGUAGE_NAMES[language] }),
+                  Icon: LanguagesIcon,
+                  action: () => {
+                    setLanguage(language);
+                  },
+                })),
+              ].map(({ text, Icon, action }) => (
+                <CommandItem
+                  key={text}
+                  value={text}
+                  onSelect={() => {
+                    run(action);
+                  }}
+                >
+                  <Icon aria-hidden />
+                  {text}
+                </CommandItem>
+              ))}
             </CommandGroup>
           </CommandList>
         </Command>

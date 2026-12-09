@@ -13,14 +13,18 @@ const BUILD_TOOL = 'build or dev tool only, never in the app bundle';
 
 /** Reviewed one by one; a new entry is added in the PR that brings the package (decision 0020). */
 const EXCEPTIONS: Exception[] = [
-  // BlueOak-1.0.0 is a permissive licence; these come with typescript-eslint, knip and electron-builder.
+  // BlueOak-1.0.0 is a permissive licence; these come with typescript-eslint, knip, electron-builder
+  // and i18next-cli (glob, lru-cache, path-scurry; M0.9, none in the renderer bundle).
   ...[
     '@isaacs/nonrecursive-glob-match',
     'chownr',
+    'glob',
     'graceful-fs',
     'isexe',
+    'lru-cache',
     'minimatch',
     'minipass',
+    'path-scurry',
     'sax',
     'tar',
     'yallist',

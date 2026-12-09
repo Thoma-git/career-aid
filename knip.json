@@ -5,7 +5,10 @@
     ".": {
       "entry": ["scripts/privacy-guard/{cli,claude-hook}.ts", "scripts/*.{js,mjs,ts}"]
     },
-    "packages/*": {}
+    "packages/*": {},
+    "apps/desktop": {
+      "entry": ["i18next.config.ts"]
+    }
   },
   "ignoreBinaries": ["dbus-run-session"],
   "ignoreIssues": {

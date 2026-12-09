@@ -1,0 +1,11 @@
+// Typed keys (decision 0024): t('nav.inbox') is checked against the English file.
+import 'i18next';
+
+import type en from './locales/en.json';
+
+declare module 'i18next' {
+  interface CustomTypeOptions {
+    defaultNS: 'translation';
+    resources: { translation: typeof en };
+  }
+}

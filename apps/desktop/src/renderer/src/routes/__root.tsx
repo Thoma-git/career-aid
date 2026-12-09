@@ -1,8 +1,8 @@
 // The root route: every page inside the shell. Welcome and onboarding (outside it) arrive in M1/M2.
-// English until M0.9 moves every string into i18next.
 import { createRootRoute, Link, Outlet, useLocation } from '@tanstack/react-router';
 import { CompassIcon } from 'lucide-react';
 import { lazy, Suspense } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { AppShell } from '@/components/app/app-shell';
 import { EmptyState } from '@/components/app/empty-state';
@@ -23,6 +23,7 @@ export const Route = createRootRoute({
 });
 
 function NotFound() {
+  const { t } = useTranslation();
   const { pathname } = useLocation();
   if (KitchenSink && pathname === '/dev/kitchen-sink') {
     return (
@@ -33,12 +34,12 @@ function NotFound() {
   }
   return (
     <>
-      <PageHeader title="Page not found" />
+      <PageHeader title={t('notFound.heading')} />
       <EmptyState
         icon={CompassIcon}
-        title="This page doesn't exist"
-        description="The link may be out of date. Home shows what needs you today."
-        action={<Button render={<Link to="/" />}>Go to Home</Button>}
+        title={t('notFound.title')}
+        description={t('notFound.description')}
+        action={<Button render={<Link to="/" />}>{t('notFound.action')}</Button>}
       />
     </>
   );
