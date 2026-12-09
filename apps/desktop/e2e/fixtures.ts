@@ -93,6 +93,24 @@ export const test = base.extend<Fixtures>({
     await page.waitForLoadState('domcontentloaded');
     // The shell is mounted, so its keyboard shortcuts listen: a key pressed earlier is lost.
     await page.locator('nav').first().waitFor();
+    // The window renders frames before a test starts. Some page events run only in a frame, such
+    // as a media query's `change` after `emulateMedia`. The window is shown only on `ready-to-show`,
+    // and on a cold CI runner its first frames came seconds after the DOM was ready (M0.14a).
+    await base.step(
+      'the window renders frames',
+      () =>
+        page.evaluate(
+          () =>
+            new Promise<void>((resolve) => {
+              requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                  resolve();
+                });
+              });
+            }),
+        ),
+      { timeout: 15_000 },
+    );
     await use(page);
   },
 });
