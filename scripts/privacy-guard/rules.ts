@@ -1,5 +1,6 @@
 // Privacy guard rules (spec §16, decision 0017): pure checks on one file's
 // path and text. The CLI feeds them staged or tracked files.
+import { posix } from 'node:path';
 
 type Rule = 'manifest' | 'binary' | 'email' | 'phone' | 'secret';
 
@@ -47,24 +48,8 @@ const RESERVED_DOMAINS = ['example.com', 'example.org', 'example.net'];
 const RESERVED_TLDS = ['example', 'test', 'invalid', 'localhost'];
 /** An "@" followed by a file name (icon@2x.png) isn't an address. Real TLDs (.md is Moldova) stay out. */
 const FILE_TLDS = new Set([
-  'png',
-  'jpg',
-  'jpeg',
-  'gif',
-  'svg',
-  'webp',
-  'ico',
-  'pdf',
-  'js',
-  'mjs',
-  'ts',
-  'tsx',
-  'css',
-  'html',
-  'json',
-  'yaml',
-  'yml',
-  'txt',
+  ...BINARY_EXTENSIONS,
+  ...['svg', 'js', 'mjs', 'ts', 'tsx', 'css', 'html', 'json', 'yaml', 'yml', 'txt'],
 ]);
 const EMAIL = /[A-Za-z0-9._%+-]+@((?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,})/g;
 
@@ -92,8 +77,7 @@ export function checkFile(path: string, text: string): Finding[] {
 }
 
 function checkPath(path: string): Finding[] {
-  const name = path.slice(path.lastIndexOf('/') + 1);
-  if (name === 'career-aid.json' && !underAny(path, MANIFEST_DIRS)) {
+  if (posix.basename(path) === 'career-aid.json' && !underAny(path, MANIFEST_DIRS)) {
     return [
       {
         path,
@@ -102,7 +86,7 @@ function checkPath(path: string): Finding[] {
       },
     ];
   }
-  const ext = name.includes('.') ? name.slice(name.lastIndexOf('.') + 1).toLowerCase() : '';
+  const ext = posix.extname(path).slice(1).toLowerCase();
   if (BINARY_EXTENSIONS.has(ext) && !underAny(path, BINARY_DIRS)) {
     return [{ path, rule: 'binary', message: `.${ext} file outside the folders spec §16 allows` }];
   }
@@ -111,14 +95,15 @@ function checkPath(path: string): Finding[] {
 
 function checkText(path: string, text: string): Finding[] {
   const findings: Finding[] = [];
+  const lineAt = lineFinder(text);
   const add = (rule: Rule, index: number, message: string) => {
-    findings.push({ path, rule, line: lineAt(text, index), message });
+    findings.push({ path, rule, line: lineAt(index), message });
   };
 
   for (const match of text.matchAll(EMAIL)) {
     const [email, domain = ''] = match;
     if (!isAllowedEmail(email, domain.toLowerCase())) {
-      add('email', match.index, `email address …@….${domain.slice(domain.lastIndexOf('.') + 1)}`);
+      add('email', match.index, `email address …@….${tldOf(domain)}`);
     }
   }
   for (const pattern of PHONES) {
@@ -137,7 +122,7 @@ function checkText(path: string, text: string): Finding[] {
 }
 
 function isAllowedEmail(email: string, domain: string): boolean {
-  const tld = domain.slice(domain.lastIndexOf('.') + 1);
+  const tld = tldOf(domain);
   return (
     ALLOWED_EMAILS.has(email.toLowerCase()) ||
     FILE_TLDS.has(tld) ||
@@ -150,8 +135,22 @@ function underAny(path: string, dirs: string[]): boolean {
   return dirs.some((dir) => path.startsWith(dir));
 }
 
-function lineAt(text: string, index: number): number {
-  let line = 1;
-  for (let i = 0; i < index; i++) if (text.charCodeAt(i) === 10) line++;
-  return line;
+function tldOf(domain: string): string {
+  return domain.slice(domain.lastIndexOf('.') + 1);
+}
+
+/** 1-based line of a character index; newline offsets are found once per file. */
+function lineFinder(text: string): (index: number) => number {
+  const newlines: number[] = [];
+  for (let i = text.indexOf('\n'); i !== -1; i = text.indexOf('\n', i + 1)) newlines.push(i);
+  return (index) => {
+    let lo = 0;
+    let hi = newlines.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if ((newlines[mid] ?? Infinity) < index) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo + 1;
+  };
 }

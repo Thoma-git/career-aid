@@ -18,7 +18,7 @@ The repository is public from the first commit (spec §16), so a guard must stop
 
    No path is exempt from the contact checks; `pnpm-lock.yaml` skips the content checks. Findings print the file, the line and a redacted value (for an email, only its top-level domain), never the value itself.
 3. **Where it runs.**
-   - **lefthook** `pre-commit` runs `cli.ts --staged` on the staged versions of files; `commit-msg` runs commitlint (Conventional Commits). `pnpm install` installs the hooks through the root `prepare` script; lefthook's own install script stays blocked (`allowBuilds: lefthook: false`).
+   - **lefthook** `pre-commit` runs `cli.ts --staged` on the staged versions of files, and gitleaks as a separate job when it is installed (otherwise a note); `commit-msg` runs commitlint (Conventional Commits). `pnpm install` installs the hooks through the root `prepare` script; lefthook's own install script stays blocked (`allowBuilds: lefthook: false`).
    - **Claude Code** gets a PreToolUse hook on Bash (`.claude/settings.json`). It blocks any command that skips git hooks: `--no-verify` (and its prefixes) or `-n` on a commit, also behind git's global options and in quotes; `LEFTHOOK=0`, `LEFTHOOK=false` or `LEFTHOOK_EXCLUDE` anywhere in the command; setting `core.hooksPath`. Before `git commit` it runs the guard, on the working copy too when the commit uses `-a`. Heredoc bodies and quoted messages are ignored, so files and commit messages that merely mention these flags pass. Write and Edit aren't hooked: the commit is the boundary.
    - **CI** (M0.6) runs `pnpm privacy-guard` (`cli.ts --all`, every tracked file) and the gitleaks binary.
 

@@ -17,8 +17,11 @@ const write = (path: string, content: string | Buffer) => {
   mkdirSync(dirname(join(repo, path)), { recursive: true });
   writeFileSync(join(repo, path), content);
 };
-const guard = (...args: string[]) =>
-  spawnSync(process.execPath, [CLI, ...args], { cwd: repo, env: { PATH }, encoding: 'utf8' });
+const commitAll = () =>
+  git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-qm', 'x', '--no-verify');
+const guardIn = (cwd: string, ...args: string[]) =>
+  spawnSync(process.execPath, [CLI, ...args], { cwd, env: { PATH }, encoding: 'utf8' });
+const guard = (...args: string[]) => guardIn(repo, ...args);
 
 beforeEach(() => {
   repo = mkdtempSync(join(tmpdir(), 'privacy-guard-'));
@@ -54,7 +57,7 @@ describe('privacy-guard --staged', () => {
   it('ignores deleted files', () => {
     write('docs/old.pdf', Buffer.from('%PDF'));
     git('add', '.');
-    git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-qm', 'x', '--no-verify');
+    commitAll();
     git('rm', '-q', 'docs/old.pdf');
 
     expect(guard('--staged').status).toBe(0);
@@ -65,7 +68,7 @@ describe('privacy-guard --worktree', () => {
   it('also checks modified tracked files, as `git commit -a` would stage them', () => {
     write('notes.md', 'fine\n');
     git('add', '.');
-    git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-qm', 'x', '--no-verify');
+    commitAll();
     write('notes.md', `now ${fakeKey}\n`);
 
     expect(guard('--staged').status).toBe(0);
@@ -90,14 +93,10 @@ describe('repository paths', () => {
     write('notes.md', 'fine\n');
     write('sub/x.md', 'fine\n');
     git('add', '.');
-    git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-qm', 'x', '--no-verify');
+    commitAll();
     write('notes.md', `now ${fakeKey}\n`);
 
-    const result = spawnSync(process.execPath, [CLI, '--worktree'], {
-      cwd: join(repo, 'sub'),
-      env: { PATH },
-      encoding: 'utf8',
-    });
+    const result = guardIn(join(repo, 'sub'), '--worktree');
 
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('notes.md:1');

@@ -26,6 +26,7 @@ describe('data-folder manifest', () => {
 });
 
 describe('documents and images', () => {
+  // Copied from spec §16 on purpose: an independent check of the lists in rules.ts.
   const extensions = [
     'pdf',
     'docx',
@@ -90,6 +91,11 @@ describe('email addresses', () => {
       at('git', 'github.com'),
     ];
     for (const email of ok) expect(rules('docs/a.md', `Write to ${email}.`)).toEqual([]);
+  });
+
+  it('reports the line of each finding', () => {
+    const text = `a\n\nb ${at('x', 'gmail.com')}\nc\n${at('y', 'gmail.com')}`;
+    expect(checkFile('a.md', text).map((f) => f.line)).toEqual([3, 5]);
   });
 
   it('blocks any other address and reports its line', () => {
