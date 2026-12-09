@@ -6,8 +6,10 @@ import { shortcutAction, shortcutKeys } from './shortcuts';
 const press = (
   key: string,
   mods: Partial<Record<'ctrl' | 'meta' | 'alt' | 'shift', boolean>> = {},
+  code = /^[0-9]$/.test(key) ? `Digit${key}` : '',
 ) => ({
   key,
+  code,
   ctrlKey: mods.ctrl ?? false,
   metaKey: mods.meta ?? false,
   altKey: mods.alt ?? false,
@@ -31,6 +33,13 @@ describe('shortcutAction', () => {
     expect(shortcutAction(press(',', { meta: true }), true)).toEqual({
       kind: 'go',
       to: '/settings',
+    });
+  });
+
+  it('matches digits on the physical key, so AZERTY works without Shift', () => {
+    expect(shortcutAction(press('&', { ctrl: true }, 'Digit1'), false)).toEqual({
+      kind: 'go',
+      to: '/',
     });
   });
 
@@ -68,6 +77,6 @@ describe('NAV_ITEMS', () => {
   });
 
   it('hides only Repair Center from the sidebar while there are no issues', () => {
-    expect(NAV_ITEMS.filter((item) => !item.inSidebar).map((item) => item.id)).toEqual(['repair']);
+    expect(NAV_ITEMS.filter((item) => item.hidden).map((item) => item.to)).toEqual(['/repair']);
   });
 });

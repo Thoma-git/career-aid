@@ -1,5 +1,5 @@
-// The sidebar map (IA §2): order, groups, routes and shortcuts. The palette and the shortcut
-// handler read it too, so a place has one name and one key everywhere (principle 6).
+// The sidebar map (IA §2): order, groups, routes and shortcuts. The palette, the shortcut handler
+// and the placeholder pages read it too, so a place has one name, icon and key everywhere.
 // English until M0.9 moves every string into i18next.
 import {
   ChartColumnIcon,
@@ -15,128 +15,54 @@ import {
   WrenchIcon,
 } from 'lucide-react';
 
-/** The routes the sidebar names; the Link components check them against the route tree. */
-export type NavPath =
-  | '/'
-  | '/inbox'
-  | '/tracker'
-  | '/profile'
-  | '/cvs'
-  | '/letters'
-  | '/documents'
-  | '/statistics'
-  | '/repair'
-  | '/settings';
+import type { FileRoutesByTo } from '../routeTree.gen';
 
-export type NavGroup = 'daily' | 'material' | 'insight' | 'system';
+/** A route of the app; checked against the generated route tree. */
+export type NavPath = keyof FileRoutesByTo;
 
 export interface NavItem {
-  id: string;
   label: string;
   to: NavPath;
   icon: LucideIcon;
-  group: NavGroup;
   /** The key pressed with Ctrl (⌘ on macOS). */
   shortcut?: string;
   /** Repair Center shows only while issues exist (IA §2); with none yet, never. */
-  inSidebar: boolean;
+  hidden?: true;
+  /** Current only on this exact route; others stay current on their detail pages (IA §3). */
+  exact?: true;
 }
 
-export const NAV_GROUP_LABELS: Record<NavGroup, string | null> = {
-  daily: null,
-  material: 'Material',
-  insight: null,
-  system: null,
-};
-
-export const NAV_ITEMS: readonly NavItem[] = [
+/** Sidebar groups in order; only Material has a heading (IA §2). */
+export const NAV_GROUPS: { label?: string; items: NavItem[] }[] = [
   {
-    id: 'home',
-    label: 'Home',
-    to: '/',
-    icon: HouseIcon,
-    group: 'daily',
-    shortcut: '1',
-    inSidebar: true,
+    items: [
+      { label: 'Home', to: '/', icon: HouseIcon, shortcut: '1', exact: true },
+      { label: 'Inbox', to: '/inbox', icon: InboxIcon, shortcut: '2' },
+      { label: 'Tracker', to: '/tracker', icon: SquareKanbanIcon, shortcut: '3' },
+    ],
   },
   {
-    id: 'inbox',
-    label: 'Inbox',
-    to: '/inbox',
-    icon: InboxIcon,
-    group: 'daily',
-    shortcut: '2',
-    inSidebar: true,
+    label: 'Material',
+    items: [
+      { label: 'Profile', to: '/profile', icon: UserRoundIcon, shortcut: '4' },
+      { label: 'CVs', to: '/cvs', icon: FileTextIcon, shortcut: '5' },
+      { label: 'Letters', to: '/letters', icon: PenLineIcon, shortcut: '6' },
+      { label: 'Documents', to: '/documents', icon: FolderIcon, shortcut: '7' },
+    ],
   },
+  { items: [{ label: 'Statistics', to: '/statistics', icon: ChartColumnIcon, shortcut: '8' }] },
   {
-    id: 'tracker',
-    label: 'Tracker',
-    to: '/tracker',
-    icon: SquareKanbanIcon,
-    group: 'daily',
-    shortcut: '3',
-    inSidebar: true,
-  },
-  {
-    id: 'profile',
-    label: 'Profile',
-    to: '/profile',
-    icon: UserRoundIcon,
-    group: 'material',
-    shortcut: '4',
-    inSidebar: true,
-  },
-  {
-    id: 'cvs',
-    label: 'CVs',
-    to: '/cvs',
-    icon: FileTextIcon,
-    group: 'material',
-    shortcut: '5',
-    inSidebar: true,
-  },
-  {
-    id: 'letters',
-    label: 'Letters',
-    to: '/letters',
-    icon: PenLineIcon,
-    group: 'material',
-    shortcut: '6',
-    inSidebar: true,
-  },
-  {
-    id: 'documents',
-    label: 'Documents',
-    to: '/documents',
-    icon: FolderIcon,
-    group: 'material',
-    shortcut: '7',
-    inSidebar: true,
-  },
-  {
-    id: 'statistics',
-    label: 'Statistics',
-    to: '/statistics',
-    icon: ChartColumnIcon,
-    group: 'insight',
-    shortcut: '8',
-    inSidebar: true,
-  },
-  {
-    id: 'repair',
-    label: 'Repair Center',
-    to: '/repair',
-    icon: WrenchIcon,
-    group: 'system',
-    inSidebar: false,
-  },
-  {
-    id: 'settings',
-    label: 'Settings',
-    to: '/settings',
-    icon: SettingsIcon,
-    group: 'system',
-    shortcut: ',',
-    inSidebar: true,
+    items: [
+      { label: 'Repair Center', to: '/repair', icon: WrenchIcon, hidden: true },
+      { label: 'Settings', to: '/settings', icon: SettingsIcon, shortcut: ',' },
+    ],
   },
 ];
+
+export const NAV_ITEMS: readonly NavItem[] = NAV_GROUPS.flatMap((group) => group.items);
+
+export function navItem(to: NavPath): NavItem {
+  const item = NAV_ITEMS.find((nav) => nav.to === to);
+  if (!item) throw new Error(`No nav item for ${to}`);
+  return item;
+}

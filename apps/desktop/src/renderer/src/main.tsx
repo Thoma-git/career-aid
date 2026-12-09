@@ -1,12 +1,12 @@
 import './styles/app.css';
 
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createHashHistory, createRouter, RouterProvider } from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { TooltipProvider } from './components/ui/tooltip';
-import { getThemeChoice, setThemeChoice } from './lib/theme';
+import { initTheme } from './lib/theme';
 import { routeTree } from './routeTree.gen';
 
 // Hash history (decision 0023): app:// serves files, so every route lives after index.html#.
@@ -18,13 +18,21 @@ declare module '@tanstack/react-router' {
   }
 }
 
-// Every query is local IPC, never the network (decision 0008).
+// Every query is local IPC, never the network (decision 0008): a failure won't pass by retrying.
+// Failures are logged by query key only, never with data (AGENTS.md, logs).
 const queryClient = new QueryClient({
-  defaultOptions: { queries: { networkMode: 'always' }, mutations: { networkMode: 'always' } },
+  queryCache: new QueryCache({
+    onError: (error, query) => {
+      console.error('career-aid: query failed', query.queryKey, error.message);
+    },
+  }),
+  defaultOptions: {
+    queries: { networkMode: 'always', retry: false },
+    mutations: { networkMode: 'always', retry: false },
+  },
 });
 
-// Follow the OS from launch while the choice is "system", whichever page is open.
-setThemeChoice(getThemeChoice());
+initTheme();
 
 const root = document.getElementById('root');
 if (root) {

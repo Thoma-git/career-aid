@@ -15,9 +15,10 @@ import {
   CommandShortcut,
 } from '@/components/ui/command';
 import { NAV_ITEMS } from '@/lib/nav';
-import { isMacPlatform, shortcutAction, shortcutKeys } from '@/lib/shortcuts';
+import { IS_MAC, shortcutAction } from '@/lib/shortcuts';
 import { setThemeChoice, THEME_CHOICES } from '@/lib/theme';
 
+import { KeyHint } from './key-hint';
 import { THEME_OPTIONS } from './theme-switch';
 
 const PaletteContext = createContext<() => void>(() => undefined);
@@ -25,29 +26,21 @@ const PaletteContext = createContext<() => void>(() => undefined);
 /** Opens the palette; the page header's search field uses it. */
 export const useOpenPalette = () => use(PaletteContext);
 
-const keysLabel = (key: string) => shortcutKeys(key, isMacPlatform()).join(' ');
-
 /** Holds the palette and the global shortcuts for everything inside the shell. */
 export function CommandPaletteProvider({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
-  // Cleared on every open and close, so the palette always starts from the full list.
-  const [search, setSearch] = useState('');
   const navigate = useNavigate();
-  const show = useCallback((next: boolean) => {
-    setSearch('');
-    setOpen(next);
-  }, []);
   const openPalette = useCallback(() => {
-    show(true);
-  }, [show]);
+    setOpen(true);
+  }, []);
 
   useEffect(() => {
-    const isMac = isMacPlatform();
     const onKeyDown = (event: KeyboardEvent) => {
-      const action = shortcutAction(event, isMac);
+      // Held keys would toggle the palette over and over; handled or composing keys aren't ours.
+      if (event.repeat || event.defaultPrevented || event.isComposing) return;
+      const action = shortcutAction(event, IS_MAC);
       if (!action) return;
       event.preventDefault();
-      setSearch('');
       if (action.kind === 'palette') {
         setOpen((wasOpen) => !wasOpen);
       } else {
@@ -62,7 +55,7 @@ export function CommandPaletteProvider({ children }: { children: React.ReactNode
   }, [navigate]);
 
   const run = (action: () => void) => {
-    show(false);
+    setOpen(false);
     action();
   };
 
@@ -71,16 +64,13 @@ export function CommandPaletteProvider({ children }: { children: React.ReactNode
       {children}
       <CommandDialog
         open={open}
-        onOpenChange={show}
+        onOpenChange={setOpen}
         title="Command palette"
         description="Go to a screen or run an action"
       >
-        <Command>
-          <CommandInput
-            placeholder="Search or run a command"
-            value={search}
-            onValueChange={setSearch}
-          />
+        {/* A new key on every opening starts the search from the full list. */}
+        <Command key={String(open)}>
+          <CommandInput placeholder="Search or run a command" />
           <CommandList>
             <CommandEmpty>Nothing matches.</CommandEmpty>
             <CommandGroup heading="Go to">
@@ -88,7 +78,7 @@ export function CommandPaletteProvider({ children }: { children: React.ReactNode
                 const Icon = item.icon;
                 return (
                   <CommandItem
-                    key={item.id}
+                    key={item.to}
                     value={`Go to ${item.label}`}
                     onSelect={() => {
                       run(() => void navigate({ to: item.to }));
@@ -96,7 +86,11 @@ export function CommandPaletteProvider({ children }: { children: React.ReactNode
                   >
                     <Icon aria-hidden />
                     {item.label}
-                    {item.shortcut && <CommandShortcut>{keysLabel(item.shortcut)}</CommandShortcut>}
+                    {item.shortcut && (
+                      <CommandShortcut>
+                        <KeyHint shortcut={item.shortcut} />
+                      </CommandShortcut>
+                    )}
                   </CommandItem>
                 );
               })}

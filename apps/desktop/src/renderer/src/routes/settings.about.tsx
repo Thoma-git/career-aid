@@ -8,7 +8,12 @@ import { trpc } from '@/trpc';
 export const Route = createFileRoute('/settings/about')({ component: About });
 
 function About() {
-  const info = useQuery({ queryKey: ['system', 'info'], queryFn: () => trpc.system.info.query() });
+  const info = useQuery({
+    queryKey: ['system', 'info'],
+    queryFn: () => trpc.system.info.query(),
+    // The version doesn't change while the app runs.
+    staleTime: Infinity,
+  });
   return (
     <section aria-labelledby="settings-about" className="flex flex-col gap-3">
       <h2 id="settings-about" className="text-section-title">

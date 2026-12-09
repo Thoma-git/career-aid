@@ -15,9 +15,9 @@ function Settings() {
   return (
     <>
       <PageHeader title="Settings" />
-      <div className="flex gap-8 max-[900px]:flex-col max-[900px]:gap-4">
-        <nav aria-label="Settings" className="w-44 flex-none max-[900px]:w-auto">
-          <ul className="flex flex-col gap-0.5 max-[900px]:flex-row">
+      <div className="flex gap-8 collapsed:flex-col collapsed:gap-4">
+        <nav aria-label="Settings" className="w-44 flex-none collapsed:w-auto">
+          <ul className="flex flex-col gap-0.5 collapsed:flex-row">
             {PAGES.map((page) => (
               <li key={page.to}>
                 <Link

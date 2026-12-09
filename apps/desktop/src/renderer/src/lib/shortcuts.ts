@@ -7,13 +7,16 @@ export const PALETTE_KEY = 'K';
 
 interface KeyPress {
   key: string;
+  /** The physical key: digits match on it, so Ctrl 1–8 work on layouts where 1 needs Shift. */
+  code: string;
   ctrlKey: boolean;
   metaKey: boolean;
   altKey: boolean;
   shiftKey: boolean;
 }
 
-export const isMacPlatform = (): boolean => /Mac/i.test(navigator.userAgent);
+/** Worked out once: shortcuts use ⌘ on macOS, Ctrl elsewhere. */
+export const IS_MAC = typeof navigator !== 'undefined' && /Mac/i.test(navigator.userAgent);
 
 /** What a key press asks for, or undefined when it isn't one of the app's shortcuts. */
 export function shortcutAction(event: KeyPress, isMac: boolean): ShortcutAction | undefined {
@@ -21,11 +24,12 @@ export function shortcutAction(event: KeyPress, isMac: boolean): ShortcutAction 
   if (!mod || event.altKey || event.shiftKey) return undefined;
   const key = event.key.toUpperCase();
   if (key === PALETTE_KEY) return { kind: 'palette' };
-  const item = NAV_ITEMS.find((nav) => nav.shortcut === key);
+  const digit = /^Digit([0-9])$/.exec(event.code)?.[1];
+  const item = NAV_ITEMS.find((nav) => nav.shortcut === (digit ?? key));
   return item ? { kind: 'go', to: item.to } : undefined;
 }
 
 /** The keys to show for a shortcut: ["Ctrl", "K"], or ["⌘", "K"] on macOS. */
-export function shortcutKeys(key: string, isMac: boolean): string[] {
+export function shortcutKeys(key: string, isMac = IS_MAC): string[] {
   return [isMac ? '⌘' : 'Ctrl', key];
 }

@@ -24,13 +24,8 @@ function readThemeChoice(): ThemeChoice {
   }
 }
 
-/** Stores the choice and applies it; with "system", follows the OS until the returned stop is called. */
+/** Applies the choice; with "system", follows the OS until the returned stop is called. */
 function applyThemeChoice(choice: ThemeChoice): () => void {
-  try {
-    localStorage.setItem(THEME_KEY, choice);
-  } catch {
-    // Storage unavailable: the choice lasts for this session only.
-  }
   const query = matchMedia(SYSTEM_DARK);
   const apply = () =>
     document.documentElement.classList.toggle('dark', isDark(choice, query.matches));
@@ -42,8 +37,7 @@ function applyThemeChoice(choice: ThemeChoice): () => void {
   };
 }
 
-// One choice for the whole renderer: the Settings switch and the palette both set it, and
-// main.tsx starts it so the app follows the OS from launch, whichever page is open.
+// One choice for the whole renderer: the Settings switch and the palette both set it.
 let current: ThemeChoice | undefined;
 let stopFollowing: () => void = () => undefined;
 const listeners = new Set<() => void>();
@@ -53,7 +47,19 @@ export function getThemeChoice(): ThemeChoice {
   return current;
 }
 
+/** Called once at startup, so the app follows the OS from launch, whichever page is open. */
+export function initTheme(): void {
+  stopFollowing = applyThemeChoice(getThemeChoice());
+}
+
+/** Keeps and applies a new choice. */
 export function setThemeChoice(choice: ThemeChoice): void {
+  if (choice === current) return;
+  try {
+    localStorage.setItem(THEME_KEY, choice);
+  } catch {
+    // Storage unavailable: the choice lasts for this session only.
+  }
   stopFollowing();
   stopFollowing = applyThemeChoice(choice);
   current = choice;
