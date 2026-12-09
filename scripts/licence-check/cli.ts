@@ -12,17 +12,18 @@ const BUILD_TOOL = 'build or dev tool only, never in the app bundle';
 
 /** Reviewed one by one; a new entry is added in the PR that brings the package (decision 0020). */
 const EXCEPTIONS: Exception[] = [
-  // BlueOak-1.0.0 is a permissive licence: npm and isaacs packages used by build tools.
-  ...['@isaacs/nonrecursive-glob-match', 'minimatch', 'isexe'].map((name) => ({
-    name,
-    licence: 'BlueOak-1.0.0',
-    reason: `${BUILD_TOOL} (typescript-eslint, knip, electron-builder)`,
-  })),
-  ...['chownr', 'graceful-fs', 'minipass', 'sax', 'tar', 'yallist'].map((name) => ({
-    name,
-    licence: 'BlueOak-1.0.0',
-    reason: `${BUILD_TOOL} (electron-builder)`,
-  })),
+  // BlueOak-1.0.0 is a permissive licence; these come with typescript-eslint, knip and electron-builder.
+  ...[
+    '@isaacs/nonrecursive-glob-match',
+    'chownr',
+    'graceful-fs',
+    'isexe',
+    'minimatch',
+    'minipass',
+    'sax',
+    'tar',
+    'yallist',
+  ].map((name) => ({ name, licence: 'BlueOak-1.0.0', reason: BUILD_TOOL })),
   { name: 'argparse', licence: 'Python-2.0', reason: `${BUILD_TOOL} (js-yaml CLI)` },
   { name: 'caniuse-lite', licence: 'CC-BY-4.0', reason: `${BUILD_TOOL} (browser data for Vite)` },
   {

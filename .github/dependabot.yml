@@ -13,8 +13,7 @@ updates:
         patterns: ['electron', 'electron-*', '@electron/*']
         update-types: [minor, patch]
       minor-and-patch:
-        update-types: [minor, patch]
-        exclude-patterns: ['electron', 'electron-*', '@electron/*']
+        update-types: [minor, patch] # electron packages already went to the group above
     commit-message:
       prefix: build
       include: scope

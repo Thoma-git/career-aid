@@ -1,5 +1,6 @@
 # CI (roadmap M0.6, decision 0020). Actions are pinned to commit SHAs; Dependabot keeps them current.
-# Binaries come from official releases and are checked against pinned SHA-256 sums before running.
+# Binaries come from official releases and are checked against pinned SHA-256 sums before running;
+# bumping one means changing its version and sum together, by hand (Dependabot doesn't see them).
 name: CI
 
 on:
@@ -61,38 +62,29 @@ jobs:
         with:
           node-version-file: .node-version
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
-
+      # Steps that need no dependencies first, so they report before the install.
       - name: Privacy guard (every tracked file)
-        run: pnpm privacy-guard
+        run: node scripts/privacy-guard/cli.ts --all
+      - name: Design sheet and tokens.css checked and in sync with tokens.json
+        run: pnpm design-check
 
-      - name: Install gitleaks (checksum verified)
+      - name: Install gitleaks and OSV-Scanner (checksums verified)
         run: |
-          mkdir -p "$RUNNER_TEMP/bin"
-          cd "$RUNNER_TEMP"
+          mkdir -p "$RUNNER_TEMP/bin" && cd "$RUNNER_TEMP/bin"
           curl -fsSLo gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
-          echo "${GITLEAKS_SHA256}  gitleaks.tar.gz" | sha256sum --check --strict
-          tar -xzf gitleaks.tar.gz -C bin gitleaks
+          curl -fsSLo osv-scanner "https://github.com/google/osv-scanner/releases/download/v${OSV_SCANNER_VERSION}/osv-scanner_linux_amd64"
+          sha256sum --check --strict <<SUMS
+          ${GITLEAKS_SHA256}  gitleaks.tar.gz
+          ${OSV_SCANNER_SHA256}  osv-scanner
+          SUMS
+          tar -xzf gitleaks.tar.gz gitleaks && rm gitleaks.tar.gz
+          chmod +x osv-scanner
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - name: gitleaks (whole history)
         run: gitleaks git --redact --no-banner --log-level=warn .
-
-      - name: Licence check (decision 0007)
-        run: pnpm licence-check
-
-      - name: Install OSV-Scanner (checksum verified)
-        run: |
-          mkdir -p "$RUNNER_TEMP/bin"
-          cd "$RUNNER_TEMP"
-          curl -fsSLo bin/osv-scanner "https://github.com/google/osv-scanner/releases/download/v${OSV_SCANNER_VERSION}/osv-scanner_linux_amd64"
-          echo "${OSV_SCANNER_SHA256}  bin/osv-scanner" | sha256sum --check --strict
-          chmod +x bin/osv-scanner
       - name: OSV-Scanner (known vulnerabilities in the lockfile)
         run: osv-scanner scan source --lockfile pnpm-lock.yaml
 
-      - name: Design tokens check
-        run: node docs/design/build-design-sheet.mjs --check
-      - name: Design sheet and tokens.css match tokens.json
-        run: |
-          node docs/design/build-design-sheet.mjs
-          git diff --exit-code -- docs/design/design-sheet.html docs/design/mockups/tokens.css
+      - run: pnpm install --frozen-lockfile
+      - name: Licence check (decision 0007)
+        run: pnpm licence-check
