@@ -24,7 +24,7 @@
     "eval": "node scripts/not-yet.mjs eval M2",
     "privacy-guard": "node scripts/privacy-guard/cli.ts --all",
     "licence-check": "node scripts/licence-check/cli.ts",
-    "design-check": "node docs/design/build-design-sheet.mjs && git diff --exit-code -- docs/design/design-sheet.html docs/design/mockups/tokens.css"
+    "design-check": "node docs/design/build-design-sheet.mjs && git diff --exit-code -- docs/design/design-sheet.html docs/design/mockups/tokens.css apps/desktop/src/renderer/src/styles/tokens.css apps/desktop/src/renderer/src/styles/theme-names.json"
   },
   "devDependencies": {
     "@commitlint/cli": "catalog:",

@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "dist/e2e",
+    "tsBuildInfoFile": "dist/e2e/.tsbuildinfo",
+    // Tests run on Node; the callbacks passed to page.evaluate run in the app page.
+    "lib": ["es2024", "dom", "dom.iterable"],
+    "types": ["node"]
+  },
+  "include": ["e2e"]
+}

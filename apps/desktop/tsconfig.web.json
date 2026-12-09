@@ -5,9 +5,15 @@
     "outDir": "dist/web",
     "tsBuildInfoFile": "dist/web/.tsbuildinfo",
     "lib": ["es2024", "dom", "dom.iterable"],
-    "jsx": "react-jsx"
+    "jsx": "react-jsx",
+    "paths": {
+      "cn": ["./src/renderer/src/lib/cn.ts"],
+      "@/*": ["./src/renderer/src/*"]
+    },
+    "types": ["vite/client"],
+    "resolveJsonModule": true
   },
-  "include": ["src/renderer"],
+  "include": ["src/renderer", "src/renderer/src/styles/theme-names.json"],
   "references": [
     {
       "path": "./tsconfig.node.json"

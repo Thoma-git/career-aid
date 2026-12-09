@@ -23,7 +23,7 @@ Spec §3 sets electron-trpc as the bridge between UI and core. It requires a Zod
 4. **Inputs.** Procedures are built only with `procedure(schema)` from `ipc/trpc.ts`, and the schema must be `z.void()` or a `z.strictObject`, so unknown keys are rejected rather than dropped. A missing schema is a compile error. A loose `z.object` has the same type as a strict one, so the builder throws when the router is built. Numbers and strings have bounds. As a backstop, a test walks the router and fails on any procedure without an input schema.
 5. **Errors and logs.** A failed call is logged as one line: the procedure path and the error code, never the input. Stack traces reach the renderer only in unpackaged builds (`isDev`).
 6. **Plain JSON.** No transformer such as superjson: what crosses IPC is plain JSON, with dates as ISO strings. A later step that needs richer types revisits this.
-7. **Renderer client.** One `createTRPCClient` with `ipcLink()` in `src/renderer/src/trpc.ts`. M0.8 wraps it in TanStack Query with `networkMode: 'always'`.
+7. **Renderer client.** One `createTRPCClient` with `ipcLink()` in `src/renderer/src/trpc.ts`. M0.8b wraps it in TanStack Query with `networkMode: 'always'`.
 
 ## Consequences
 

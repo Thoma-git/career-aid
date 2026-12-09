@@ -4,7 +4,12 @@ career-aid is licensed under the [MIT licence](LICENSE). This file lists third-p
 
 ## Shipped with the app
 
-Nothing yet. The first release (v0.1.0) adds the Electron runtime, the Typst CLI binary, the Inter font and the Lucide icons, each with its licence.
+| Material | Where | Version | Licence | Copyright |
+| --- | --- | --- | --- | --- |
+| Inter variable font (WOFF2) | `@fontsource-variable/inter`, bundled into the renderer | 5.3.1 | [SIL Open Font License 1.1](docs/design/templates/fonts/OFL.txt) | © 2016 The Inter Project Authors ([rsms/inter](https://github.com/rsms/inter)) |
+| Lucide icons | `lucide-react`, bundled into the renderer | 1.89.0 | [ISC](https://github.com/lucide-icons/lucide/blob/main/LICENSE) | © Lucide Contributors |
+
+The first release (v0.1.0) adds the Electron runtime and the Typst CLI binary, each with its licence, and puts the licence texts of everything shipped beside the app.
 
 ## In the repository only (design files, not shipped)
 
