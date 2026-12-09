@@ -5,7 +5,9 @@
     "outDir": "dist/tools",
     "types": ["node"],
     "allowJs": true,
-    "checkJs": true
+    "checkJs": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true
   },
   "include": ["*.config.ts", "*.config.js", "scripts"]
 }

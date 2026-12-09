@@ -1,0 +1,10 @@
+# Git hooks (installed by `pnpm install` through the `prepare` script). Decision 0017.
+pre-commit:
+  jobs:
+    - name: privacy-guard
+      run: node scripts/privacy-guard/cli.ts --staged
+
+commit-msg:
+  jobs:
+    - name: commitlint
+      run: pnpm exec commitlint --edit {1}

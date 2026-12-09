@@ -11,7 +11,7 @@ Thanks for your interest. career-aid is a small project with one maintainer, bui
 
 ## Commits
 
-Use [Conventional Commits](https://www.conventionalcommits.org/): `type(scope): summary`, for example `feat(core): atomic writes` or `fix(ui): focus ring in dark mode`. Common types: `feat`, `fix`, `docs`, `test`, `refactor`, `chore`, `ci`. A commitlint hook checks this from milestone M0 on.
+Use [Conventional Commits](https://www.conventionalcommits.org/): `type(scope): summary`, for example `feat(core): atomic writes` or `fix(ui): focus ring in dark mode`. Common types: `feat`, `fix`, `docs`, `test`, `refactor`, `chore`, `ci`. A commitlint hook checks this.
 
 ## Tests and checks
 
@@ -21,7 +21,7 @@ AI features are developed against local models (for example Ollama); tests use a
 
 ## Personal data
 
-The repository is public and holds **no real personal data**: no real CVs, names, addresses, phone numbers, job postings or API keys. Use the fictional persona Jane Doe (`examples/jane-doe/`) with `example.com` addresses and reserved phone ranges. A pre-commit privacy guard (from milestone M0) blocks the most common mistakes, but it is a safety net, not permission.
+The repository is public and holds **no real personal data**: no real CVs, names, addresses, phone numbers, job postings or API keys. Use the fictional persona Jane Doe (`examples/jane-doe/`) with `example.com` addresses and reserved phone ranges. `pnpm install` sets up git hooks: a privacy guard blocks the most common mistakes before each commit (decision 0017), and commitlint checks the message. The guard is a safety net, not permission. Install [gitleaks](https://github.com/gitleaks/gitleaks) to get its full secret rules locally; CI always runs it.
 
 ## Licences
 

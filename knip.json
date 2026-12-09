@@ -3,8 +3,9 @@
   "ignore": ["docs/**"],
   "workspaces": {
     ".": {
-      "entry": ["scripts/*.{js,mjs,ts}"]
+      "entry": ["scripts/**/cli.ts", "scripts/*.{js,mjs,ts}"]
     },
     "packages/*": {}
-  }
+  },
+  "ignoreBinaries": ["gitleaks"]
 }

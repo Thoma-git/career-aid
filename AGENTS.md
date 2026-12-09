@@ -64,7 +64,7 @@ A test checks this baseline. Keep every item; a change that needs one weakened g
 
 - **Jane Doe only.** Examples, fixtures, tests, screenshots and bug reproductions use the fictional persona in `examples/jane-doe/` ([`docs/design/persona.md`](docs/design/persona.md)): `example.com` addresses, reserved phone ranges, fictional employers.
 - **Real data stays outside the repository.** From R1 on, the owner has a real data folder elsewhere. Open it only when the owner asks. Roadmap findings describe screens and behaviour, with no company names, people or posting text.
-- **The privacy guard** (from M0.3) blocks a commit with a `career-aid.json`, PDF, DOCX or image outside the allowed paths, real-looking emails or phone numbers, or secrets. When it blocks, fix the content; keep the guard as it is.
+- **The privacy guard** (decision 0017) blocks a commit with a `career-aid.json`, PDF, DOCX or image outside the allowed paths, an email outside `example.com`, a phone number outside `+44 7700 900xxx`, or a key. It runs in the git hooks and in a Claude Code hook that also stops commands skipping them. When it blocks, fix the content. Tests that need such a value build it at run time.
 - **Logs** record ids, sizes and timings, never profile content, posting text, prompts or keys.
 - **Dependencies** that ship use MIT, Apache-2.0, BSD, ISC or MPL-2.0 only (decision 0007). Third-party binaries come from official releases with a verified checksum; list bundled third-party material in `THIRD_PARTY_NOTICES.md`.
 
