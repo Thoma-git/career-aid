@@ -1,0 +1,15 @@
+# Git hooks (installed by `pnpm install` through the `prepare` script). Decision 0017.
+pre-commit:
+  jobs:
+    - name: privacy-guard
+      run: node scripts/privacy-guard/cli.ts --staged
+    - name: gitleaks
+      run: >-
+        if command -v gitleaks >/dev/null; then
+        gitleaks git --pre-commit --staged --redact --no-banner --log-level=warn;
+        else echo "gitleaks not installed: built-in key patterns only (CI runs gitleaks)."; fi
+
+commit-msg:
+  jobs:
+    - name: commitlint
+      run: pnpm exec commitlint --edit {1}
