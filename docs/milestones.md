@@ -35,7 +35,7 @@ Each spike records: date, PR, setup, numbers, verdict (pass / fail / pass with c
 
 ### S1 — Linux smoke and footprint (M0.12)
 
-2026-12-09 · PR #? · Verdict: **pass with caveats**
+2026-12-09 · PR #35 · Verdict: **pass with caveats**
 
 **Setup.** The owner's laptop: Ubuntu 26.04.1, GNOME on Wayland (Electron chose Ozone/Wayland by itself), AMD iGPU, display scale 2 (1920×1080 logical). Electron 45.6.1 (Chrome 156). Spike app in `spikes/s1/` with the app's renderer settings (sandbox, context isolation) and its release CSP served over `app://`. Run by the owner in a normal terminal with the `career-aid-dev` AppArmor profile from `CONTRIBUTING.md`; the GPU feature line was not recorded.
 
