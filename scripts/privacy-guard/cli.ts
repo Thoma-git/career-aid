@@ -5,26 +5,30 @@
 // Exit codes: 0 clean, 1 blocked, 2 usage error.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 import { checkFile, type Finding } from './rules.ts';
 
 type Mode = '--staged' | '--worktree' | '--all';
 const MODES: readonly string[] = ['--staged', '--worktree', '--all'];
 
+// Git prints paths from the repository root, so every call and file read starts there.
+const ROOT = execFileSync('git', ['rev-parse', '--show-toplevel']).toString('utf8').trim();
 const git = (...args: string[]): Buffer =>
-  execFileSync('git', args, { maxBuffer: 256 * 1024 * 1024 });
+  execFileSync('git', args, { cwd: ROOT, maxBuffer: 256 * 1024 * 1024 });
 const paths = (...args: string[]): string[] =>
   git(...args, '-z')
     .toString('utf8')
     .split('\0')
     .filter(Boolean);
 
-type Entry = readonly [path: string, read: () => Buffer];
+/** `read` gives null for a path with nothing to check (deleted, or a submodule folder). */
+type Entry = readonly [path: string, read: () => Buffer | null];
 
 function filesFor(mode: Mode): Entry[] {
   const staged = paths('diff', '--cached', '--name-only', '--diff-filter=d');
   const fromIndex = (path: string): Entry => [path, () => git('show', `:${path}`)];
-  const fromDisk = (path: string): Entry => [path, () => readFileSync(path)];
+  const fromDisk = (path: string): Entry => [path, () => readIfFile(join(ROOT, path))];
   if (mode === '--staged') return staged.map(fromIndex);
   if (mode === '--all') return paths('ls-files').map(fromDisk);
   const modified = paths('diff', '--name-only', '--diff-filter=d').filter(
@@ -33,14 +37,22 @@ function filesFor(mode: Mode): Entry[] {
   return [...staged.map(fromIndex), ...modified.map(fromDisk)];
 }
 
+function readIfFile(path: string): Buffer | null {
+  try {
+    return readFileSync(path);
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === 'ENOENT' || code === 'EISDIR') return null;
+    throw error;
+  }
+}
+
 /** gitleaks adds its full rule set where it is installed; CI always runs it (M0.6). */
 function gitleaksStaged(): 'clean' | 'leaks' | 'missing' {
   const result = spawnSync(
     'gitleaks',
     ['git', '--pre-commit', '--staged', '--redact', '--no-banner', '--log-level=warn'],
-    {
-      stdio: ['ignore', 'inherit', 'inherit'],
-    },
+    { cwd: ROOT, stdio: ['ignore', 'inherit', 'inherit'] },
   );
   if (result.error) return 'missing';
   return result.status === 0 ? 'clean' : 'leaks';
@@ -56,6 +68,7 @@ function main(argv: string[]): number {
   const findings: Finding[] = [];
   for (const [path, read] of filesFor(mode as Mode)) {
     const content = read();
+    if (content === null) continue;
     const text = content.includes(0) ? '' : content.toString('utf8');
     findings.push(...checkFile(path, text));
   }

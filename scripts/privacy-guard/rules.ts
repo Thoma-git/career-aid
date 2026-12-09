@@ -45,7 +45,7 @@ const SKIP_CONTENT = new Set(['pnpm-lock.yaml']);
 const ALLOWED_EMAILS = new Set(['git@github.com']);
 const RESERVED_DOMAINS = ['example.com', 'example.org', 'example.net'];
 const RESERVED_TLDS = ['example', 'test', 'invalid', 'localhost'];
-/** An "@" followed by a file name (icon@2x.png) isn't an address. */
+/** An "@" followed by a file name (icon@2x.png) isn't an address. Real TLDs (.md is Moldova) stay out. */
 const FILE_TLDS = new Set([
   'png',
   'jpg',
@@ -62,7 +62,6 @@ const FILE_TLDS = new Set([
   'css',
   'html',
   'json',
-  'md',
   'yaml',
   'yml',
   'txt',
@@ -119,7 +118,7 @@ function checkText(path: string, text: string): Finding[] {
   for (const match of text.matchAll(EMAIL)) {
     const [email, domain = ''] = match;
     if (!isAllowedEmail(email, domain.toLowerCase())) {
-      add('email', match.index, `email address ${email[0] ?? ''}…@${domain}`);
+      add('email', match.index, `email address …@….${domain.slice(domain.lastIndexOf('.') + 1)}`);
     }
   }
   for (const pattern of PHONES) {

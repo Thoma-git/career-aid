@@ -85,6 +85,33 @@ describe('privacy-guard --all', () => {
   });
 });
 
+describe('repository paths', () => {
+  it('reads files from the repository root when run from a subfolder', () => {
+    write('notes.md', 'fine\n');
+    write('sub/x.md', 'fine\n');
+    git('add', '.');
+    git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-qm', 'x', '--no-verify');
+    write('notes.md', `now ${fakeKey}\n`);
+
+    const result = spawnSync(process.execPath, [CLI, '--worktree'], {
+      cwd: join(repo, 'sub'),
+      env: { PATH },
+      encoding: 'utf8',
+    });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('notes.md:1');
+  });
+
+  it('skips tracked files that are gone from the working tree', () => {
+    write('gone.md', 'x\n');
+    git('add', '.');
+    rmSync(join(repo, 'gone.md'));
+
+    expect(guard('--all').status).toBe(0);
+  });
+});
+
 describe('usage', () => {
   it('rejects a missing or unknown mode', () => {
     expect(guard().status).toBe(2);

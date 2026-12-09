@@ -108,10 +108,15 @@ describe('email addresses', () => {
     expect(rules('a.css', 'background: url(icon@2x.png);')).toEqual([]);
   });
 
-  it('never prints the full address', () => {
-    const email = at('jane.private', 'gmail.com');
+  it('never prints the address, not even its domain', () => {
+    const email = at('jane.private', 'janesurname.ch');
     const [finding] = checkFile('a.md', email);
     expect(finding?.message).not.toContain('jane.private');
+    expect(finding?.message).not.toContain('janesurname');
+  });
+
+  it('blocks addresses whose domain ends like a file extension but is a real TLD', () => {
+    expect(rules('a.md', at('someone', 'company.md'))).toEqual(['email']);
   });
 });
 

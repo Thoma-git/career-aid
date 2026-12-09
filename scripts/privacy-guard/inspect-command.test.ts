@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { inspectCommand } from './claude-hook.ts';
+import { inspectCommand } from './inspect-command.ts';
 
 describe('inspectCommand', () => {
   it('lets commands that do not commit through', () => {
@@ -40,6 +40,17 @@ describe('inspectCommand', () => {
       'LEFTHOOK=0 git commit -m x',
       'git -c core.hooksPath=/dev/null commit -m x',
       'git config core.hooksPath .nohooks',
+      'git -C .. commit -n -m x',
+      'git -c x=y commit -n -m x',
+      'git --no-pager commit -n -m x',
+      'git commit "--no-verify" -m x',
+      "git commit '-n' -m x",
+      "git -c 'core.hooksPath=/dev/null' commit -m x",
+      'git commit --no-veri -m x',
+      'export LEFTHOOK=0; git commit -m x',
+      'LEFTHOOK=false git commit -m x',
+      'LEFTHOOK_EXCLUDE=privacy-guard git commit -m x',
+      'cat <<EOF\nEOF\ngit commit -n -m x\nEOF',
     ]) {
       expect(inspectCommand(cmd).block).toMatch(/hooks/);
     }
@@ -50,9 +61,17 @@ describe('inspectCommand', () => {
       "cat > docs/a.md <<'EOF'\nNever use --no-verify or core.hooksPath.\nEOF\nwc -l docs/a.md",
       'grep -n "no-verify" docs/a.md',
       'grep -rn core.hooksPath docs',
+      'git config --get core.hooksPath',
+      'git config core.hooksPath',
+      'git grep core.hooksPath',
     ]) {
       expect(inspectCommand(cmd)).toEqual({});
     }
+  });
+
+  it('sees a commit behind git global options', () => {
+    expect(inspectCommand('git -C .. commit -am x')).toEqual({ mode: '--worktree' });
+    expect(inspectCommand('git --no-pager -c a=b commit -m x')).toEqual({ mode: '--staged' });
   });
 
   it('still sees a commit after a heredoc', () => {
