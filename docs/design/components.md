@@ -352,7 +352,7 @@ Every PDF on screen, through react-pdf (pdf.js).
 
 #### `MarkdownEditor` and `MarkdownView`
 
-- `MarkdownEditor`: CodeMirror 6 with Markdown highlighting, spell check in the document language, German dead keys checked in S1. Used for letters, writing style and notes. Plain-text mode with a character count for messages (spec §11).
+- `MarkdownEditor`: CodeMirror 6 with Markdown highlighting, spell check in the document language, German dead keys checked in S1. It mounts inside a shadow root: CodeMirror adds its styles as a `<style>` tag, which the strict CSP blocks, and in a shadow root it uses constructed stylesheets instead (S1, `milestones.md`). Used for letters, writing style and notes. Plain-text mode with a character count for messages (spec §11).
 - `MarkdownView`: react-markdown + DOMPurify. Posting text, prep packs and anything from outside is **untrusted** (spec §14): no raw HTML, links open externally through the main process, images only from the data folder.
 
 #### `BilingualField`
