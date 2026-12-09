@@ -9,8 +9,8 @@
   "scripts": {
     "dev": "electron-vite dev",
     "build": "electron-vite build",
-    "pack": "electron-vite build && electron-builder --dir --config electron-builder.config.ts",
-    "pack:e2e": "electron-vite build && CAREER_AID_BUILD=e2e electron-builder --dir --config electron-builder.config.ts",
+    "package": "electron-vite build && electron-builder --dir --config electron-builder.config.ts",
+    "package:e2e": "electron-vite build && CAREER_AID_BUILD=e2e electron-builder --dir --config electron-builder.config.ts",
     "fuses": "electron-fuses read --app"
   },
   "devDependencies": {

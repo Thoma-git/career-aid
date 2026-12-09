@@ -11,7 +11,9 @@ import {
   DEV_CSP,
   PRIVILEGED_SCHEMES,
   RELEASE_CSP,
+  appOriginFor,
   appResponse,
+  isSameOrigin,
   resolveAppFile,
 } from './app-protocol';
 import { E2E_FUSES, RELEASE_FUSES } from './fuses';
@@ -72,6 +74,37 @@ describe('app:// protocol', () => {
     );
   });
 
+  it('serves files whose names merely start with two dots', () => {
+    expect(resolveAppFile(root, 'app://career-aid/..hidden.js')).toBe(join(root, '..hidden.js'));
+  });
+
+  it('names a content type for every asset a Vite build emits', async () => {
+    const read = () => Promise.resolve(Buffer.from(''));
+    for (const ext of [
+      'html',
+      'js',
+      'mjs',
+      'css',
+      'json',
+      'map',
+      'wasm',
+      'svg',
+      'png',
+      'jpg',
+      'jpeg',
+      'gif',
+      'webp',
+      'ico',
+      'woff',
+      'woff2',
+      'ttf',
+      'txt',
+    ]) {
+      const response = await appResponse(root, `app://career-aid/a.${ext}`, read);
+      expect(response.headers.get('content-type'), ext).not.toBe('application/octet-stream');
+    }
+  });
+
   it('refuses anything outside it: traversal, other hosts, other schemes', () => {
     for (const url of [
       'app://career-aid/..%2f..%2fetc%2fpasswd',
@@ -102,6 +135,33 @@ describe('app:// protocol', () => {
     expect((await appResponse(root, 'app://career-aid/..%2f..%2fx', readFile)).status).toBe(404);
     expect((await appResponse(root, 'app://career-aid/nope.js', readFile)).status).toBe(404);
     expect(readFile).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the app's own origin", () => {
+  it('is app://career-aid when packaged, the dev server only when unpackaged', () => {
+    expect(appOriginFor({ isPackaged: true, devServerUrl: 'http://localhost:5173' })).toBe(
+      APP_ORIGIN,
+    );
+    expect(appOriginFor({ isPackaged: true, devServerUrl: undefined })).toBe(APP_ORIGIN);
+    expect(appOriginFor({ isPackaged: false, devServerUrl: undefined })).toBe(APP_ORIGIN);
+    expect(appOriginFor({ isPackaged: false, devServerUrl: 'http://localhost:5173/' })).toBe(
+      'http://localhost:5173',
+    );
+  });
+
+  it('matches exact origins only', () => {
+    expect(isSameOrigin(APP_ORIGIN, 'app://career-aid/index.html')).toBe(true);
+    for (const url of [
+      'app://career-aid.evil/x',
+      'app://career-aidx/',
+      'app://other/',
+      'https://career-aid/',
+      'not a url',
+    ]) {
+      expect(isSameOrigin(APP_ORIGIN, url), url).toBe(false);
+    }
+    expect(isSameOrigin('http://localhost:5173', 'http://localhost:5174/')).toBe(false);
   });
 });
 

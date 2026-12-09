@@ -1,5 +1,5 @@
 // The app:// protocol serves the renderer's built files (spec §3: never file://).
-import { extname, join, normalize, relative, isAbsolute } from 'node:path';
+import { extname, isAbsolute, join, normalize, relative, sep } from 'node:path';
 
 import type { CustomScheme } from 'electron';
 
@@ -40,16 +40,51 @@ export const DEV_CSP = csp({
   'connect-src': "'self' ws://localhost:*",
 });
 
+// Responses carry `nosniff`, so scripts and wasm need their exact type.
 const CONTENT_TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json',
+  '.map': 'application/json',
+  '.wasm': 'application/wasm',
+  '.txt': 'text/plain; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
   '.ico': 'image/x-icon',
+  '.woff': 'font/woff',
   '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf',
 };
+
+/** `scheme://host` of a URL, or null when it doesn't parse. (`URL.origin` is "null" for custom schemes.) */
+function originOf(url: string): string | null {
+  try {
+    const { protocol, host } = new URL(url);
+    return `${protocol}//${host}`;
+  } catch {
+    return null;
+  }
+}
+
+/** The origin the app's pages come from: the Vite dev server only when unpackaged under `electron-vite dev`. */
+export function appOriginFor(env: {
+  isPackaged: boolean;
+  devServerUrl: string | undefined;
+}): string {
+  const dev = !env.isPackaged && env.devServerUrl ? originOf(env.devServerUrl) : null;
+  return dev ?? APP_ORIGIN;
+}
+
+/** True when `url` is on exactly `origin`; prefixes and look-alike hosts don't count. */
+export function isSameOrigin(origin: string, url: string): boolean {
+  return originOf(url) === origin;
+}
 
 /** The file under `root` that an app:// URL names, or null for anything outside it. */
 export function resolveAppFile(root: string, url: string): string | null {
@@ -59,7 +94,7 @@ export function resolveAppFile(root: string, url: string): string | null {
   } catch {
     return null;
   }
-  if (`${parsed.protocol}//${parsed.host}` !== APP_ORIGIN) return null;
+  if (!isSameOrigin(APP_ORIGIN, url)) return null;
 
   let path: string;
   try {
@@ -72,7 +107,8 @@ export function resolveAppFile(root: string, url: string): string | null {
 
   const file = normalize(join(root, path));
   const rel = relative(root, file);
-  return rel === '' || rel.startsWith('..') || isAbsolute(rel) ? null : file;
+  const outside = rel === '' || rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel);
+  return outside ? null : file;
 }
 
 /** Answers one app:// request; every response carries the release CSP. */

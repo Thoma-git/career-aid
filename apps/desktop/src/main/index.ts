@@ -8,11 +8,12 @@ import { app, BrowserWindow, protocol, session, shell } from 'electron';
 
 import {
   APP_ENTRY_URL,
-  APP_ORIGIN,
   APP_SCHEME,
   DEV_CSP,
   PRIVILEGED_SCHEMES,
+  appOriginFor,
   appResponse,
+  isSameOrigin,
 } from './app-protocol';
 import { hardenSession, hardenWebContents } from './harden';
 import { webPreferences } from './web-preferences';
@@ -22,17 +23,8 @@ const devServerUrl = app.isPackaged ? undefined : process.env['ELECTRON_RENDERER
 const rendererDir = join(import.meta.dirname, '../renderer');
 const preloadPath = join(import.meta.dirname, '../preload/index.cjs');
 
-function originOf(url: string): string | null {
-  try {
-    const { protocol: scheme, host } = new URL(url);
-    return `${scheme}//${host}`;
-  } catch {
-    return null;
-  }
-}
-
-const appOrigin = devServerUrl ? originOf(devServerUrl) : APP_ORIGIN;
-const isAppUrl = (url: string) => appOrigin !== null && originOf(url) === appOrigin;
+const appOrigin = appOriginFor({ isPackaged: app.isPackaged, devServerUrl });
+const isAppUrl = (url: string) => isSameOrigin(appOrigin, url);
 
 let mainWindow: BrowserWindow | null = null;
 
@@ -50,7 +42,11 @@ function createWindow(): void {
   mainWindow.on('closed', () => {
     mainWindow = null;
   });
-  void mainWindow.loadURL(devServerUrl ?? APP_ENTRY_URL);
+  mainWindow.loadURL(devServerUrl ?? APP_ENTRY_URL).catch((error: unknown) => {
+    // Never leave a hidden window holding the single-instance lock.
+    console.error('career-aid: the window failed to load', error);
+    mainWindow?.show();
+  });
 }
 
 // Must run before `ready`.
@@ -62,8 +58,12 @@ if (!app.requestSingleInstanceLock()) {
   app.on('second-instance', () => {
     if (!mainWindow) return;
     if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.show();
     mainWindow.focus();
   });
+
+  // Every session, including ones later steps create (the capture window's), denies permissions.
+  app.on('session-created', hardenSession);
 
   app.on('web-contents-created', (_event, contents) => {
     hardenWebContents(contents, {
@@ -77,7 +77,7 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   void app.whenReady().then(() => {
-    hardenSession(session.defaultSession);
+    hardenSession(session.defaultSession); // in case it was created before the listener
     protocol.handle(APP_SCHEME, (request) => appResponse(rendererDir, request.url, readFile));
     if (devServerUrl) {
       session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
