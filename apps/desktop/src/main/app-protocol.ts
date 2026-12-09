@@ -40,7 +40,9 @@ export const DEV_CSP = csp({
   'connect-src': "'self' ws://localhost:*",
 });
 
-// Responses carry `nosniff`, so scripts and wasm need their exact type.
+// Responses carry `nosniff`, so scripts and wasm need their exact type. A fixed table, not
+// net.fetch on file:// URLs: Chromium takes those types from the system MIME database,
+// which differs between Linux machines.
 const CONTENT_TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -72,13 +74,17 @@ function originOf(url: string): string | null {
   }
 }
 
-/** The origin the app's pages come from: the Vite dev server only when unpackaged under `electron-vite dev`. */
-export function appOriginFor(env: {
+/** The Vite dev server URL, only when the app runs unpackaged under `electron-vite dev`. */
+export function devServerUrlFor(app: {
   isPackaged: boolean;
-  devServerUrl: string | undefined;
-}): string {
-  const dev = !env.isPackaged && env.devServerUrl ? originOf(env.devServerUrl) : null;
-  return dev ?? APP_ORIGIN;
+  env: Record<string, string | undefined>;
+}): string | undefined {
+  return app.isPackaged ? undefined : app.env['ELECTRON_RENDERER_URL'];
+}
+
+/** The origin the app's pages come from: app://career-aid, or the dev server's. */
+export function appOriginFor(devServerUrl: string | undefined): string {
+  return (devServerUrl && originOf(devServerUrl)) || APP_ORIGIN;
 }
 
 /** True when `url` is on exactly `origin`; prefixes and look-alike hosts don't count. */
@@ -94,7 +100,7 @@ export function resolveAppFile(root: string, url: string): string | null {
   } catch {
     return null;
   }
-  if (!isSameOrigin(APP_ORIGIN, url)) return null;
+  if (`${parsed.protocol}//${parsed.host}` !== APP_ORIGIN) return null;
 
   let path: string;
   try {
@@ -103,7 +109,7 @@ export function resolveAppFile(root: string, url: string): string | null {
     return null;
   }
   if (path.includes('\0')) return null;
-  if (path === '/' || path === '') path = '/index.html';
+  if (path === '/') path = '/index.html';
 
   const file = normalize(join(root, path));
   const rel = relative(root, file);

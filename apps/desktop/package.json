@@ -10,7 +10,7 @@
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "package": "electron-vite build && electron-builder --dir --config electron-builder.config.ts",
-    "package:e2e": "electron-vite build && CAREER_AID_BUILD=e2e electron-builder --dir --config electron-builder.config.ts",
+    "package:e2e": "electron-vite build && electron-builder --dir --config electron-builder.e2e.config.ts",
     "fuses": "electron-fuses read --app"
   },
   "devDependencies": {

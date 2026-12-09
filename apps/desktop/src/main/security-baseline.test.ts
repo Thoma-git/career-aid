@@ -13,6 +13,7 @@ import {
   RELEASE_CSP,
   appOriginFor,
   appResponse,
+  devServerUrlFor,
   isSameOrigin,
   resolveAppFile,
 } from './app-protocol';
@@ -139,15 +140,16 @@ describe('app:// protocol', () => {
 });
 
 describe("the app's own origin", () => {
-  it('is app://career-aid when packaged, the dev server only when unpackaged', () => {
-    expect(appOriginFor({ isPackaged: true, devServerUrl: 'http://localhost:5173' })).toBe(
-      APP_ORIGIN,
-    );
-    expect(appOriginFor({ isPackaged: true, devServerUrl: undefined })).toBe(APP_ORIGIN);
-    expect(appOriginFor({ isPackaged: false, devServerUrl: undefined })).toBe(APP_ORIGIN);
-    expect(appOriginFor({ isPackaged: false, devServerUrl: 'http://localhost:5173/' })).toBe(
-      'http://localhost:5173',
-    );
+  it('uses the dev server only when unpackaged under electron-vite dev', () => {
+    const env = { ELECTRON_RENDERER_URL: 'http://localhost:5173/' };
+    expect(devServerUrlFor({ isPackaged: true, env })).toBeUndefined();
+    expect(devServerUrlFor({ isPackaged: false, env: {} })).toBeUndefined();
+    expect(devServerUrlFor({ isPackaged: false, env })).toBe('http://localhost:5173/');
+  });
+
+  it('is app://career-aid, or the dev server origin when there is one', () => {
+    expect(appOriginFor(undefined)).toBe(APP_ORIGIN);
+    expect(appOriginFor('http://localhost:5173/')).toBe('http://localhost:5173');
   });
 
   it('matches exact origins only', () => {
@@ -200,13 +202,16 @@ describe('content security policy', () => {
 
 type Listener = (...args: unknown[]) => void;
 
+type Handler = (...args: unknown[]) => unknown;
+
 function fakeSession() {
-  const handlers: Record<string, (...args: unknown[]) => unknown> = {};
+  const handlers: Record<string, Handler> = {};
+  const setter = (name: string) => (h: Handler) => (handlers[name] = h);
   const session = {
-    setPermissionRequestHandler: (h: (...a: unknown[]) => unknown) => (handlers['request'] = h),
-    setPermissionCheckHandler: (h: (...a: unknown[]) => unknown) => (handlers['check'] = h),
-    setDevicePermissionHandler: (h: (...a: unknown[]) => unknown) => (handlers['device'] = h),
-    setDisplayMediaRequestHandler: (h: (...a: unknown[]) => unknown) => (handlers['display'] = h),
+    setPermissionRequestHandler: setter('request'),
+    setPermissionCheckHandler: setter('check'),
+    setDevicePermissionHandler: setter('device'),
+    setDisplayMediaRequestHandler: setter('display'),
   };
   return { session, handlers };
 }
@@ -248,7 +253,7 @@ describe('web contents', () => {
   const setup = () => {
     const fake = fakeWebContents();
     const options: HardenOptions = {
-      isAppUrl: (url: string) => url.startsWith(`${APP_ORIGIN}/`),
+      isAppUrl: (url: string) => isSameOrigin(APP_ORIGIN, url),
       openExternal: vi.fn(),
     };
     hardenWebContents(fake.contents as never, options);

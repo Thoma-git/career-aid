@@ -1,6 +1,6 @@
 // Main process entry: the secure shell (spec §3). Security settings live in
 // web-preferences.ts, app-protocol.ts, harden.ts and fuses.ts, each covered by
-// security-baseline.test.ts.
+// security-baseline.test.ts. The dev server's CSP is set in electron.vite.config.ts.
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -9,21 +9,20 @@ import { app, BrowserWindow, protocol, session, shell } from 'electron';
 import {
   APP_ENTRY_URL,
   APP_SCHEME,
-  DEV_CSP,
   PRIVILEGED_SCHEMES,
   appOriginFor,
   appResponse,
+  devServerUrlFor,
   isSameOrigin,
 } from './app-protocol';
 import { hardenSession, hardenWebContents } from './harden';
 import { webPreferences } from './web-preferences';
 
-/** The Vite dev server, only when running unpackaged under `electron-vite dev`. */
-const devServerUrl = app.isPackaged ? undefined : process.env['ELECTRON_RENDERER_URL'];
+const devServerUrl = devServerUrlFor({ isPackaged: app.isPackaged, env: process.env });
 const rendererDir = join(import.meta.dirname, '../renderer');
 const preloadPath = join(import.meta.dirname, '../preload/index.cjs');
 
-const appOrigin = appOriginFor({ isPackaged: app.isPackaged, devServerUrl });
+const appOrigin = appOriginFor(devServerUrl);
 const isAppUrl = (url: string) => isSameOrigin(appOrigin, url);
 
 let mainWindow: BrowserWindow | null = null;
@@ -77,15 +76,9 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   void app.whenReady().then(() => {
-    hardenSession(session.defaultSession); // in case it was created before the listener
+    // Also hardened directly, so the baseline doesn't depend on when the default session is created.
+    hardenSession(session.defaultSession);
     protocol.handle(APP_SCHEME, (request) => appResponse(rendererDir, request.url, readFile));
-    if (devServerUrl) {
-      session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
-        callback({
-          responseHeaders: { ...details.responseHeaders, 'Content-Security-Policy': [DEV_CSP] },
-        });
-      });
-    }
     createWindow();
   });
 }
