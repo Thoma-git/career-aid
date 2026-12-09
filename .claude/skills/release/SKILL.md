@@ -72,7 +72,7 @@ cd "<scratchpad>/release" && sha256sum --check --strict SHA256SUMS
 
 - Exactly three assets: `career-aid-X.Y.Z[-rc.N]-x86_64.AppImage`, `career-aid_X.Y.Z[-rc.N]_amd64.deb`, `SHA256SUMS`; `isPrerelease` is true for `-rc.N` only.
 - deb: `dpkg-deb -I` shows the version; `dpkg-deb -c` lists `opt/career-aid/resources/apparmor-profile` and `opt/career-aid/resources/typst/{typst,LICENSE,NOTICE}`.
-- AppImage: `./career-aid-…AppImage --appimage-extract` in the scratchpad; `squashfs-root/career-aid.desktop` has `Exec=AppRun %U` (no `--no-sandbox`); `pnpm --filter @career-aid/desktop exec electron-fuses read --app <scratchpad>/release/squashfs-root/career-aid` shows `RunAsNode` and `EnableNodeCliInspectArguments` disabled; `squashfs-root/resources/typst/typst --version` prints the pinned version.
+- AppImage: `./career-aid-…AppImage --appimage-extract` in the scratchpad; `squashfs-root/career-aid.desktop` has `Exec=AppRun %U` (no `--no-sandbox`); `node apps/desktop/scripts/check-fuses.ts <scratchpad>/release/squashfs-root/career-aid` passes; `squashfs-root/resources/typst/typst --version` prints the pinned version.
 - Note both installer sizes in MB.
 
 Report the release URL, the checks and the sizes to the owner. For a gate, the sizes and the release URL go into that milestone's demo note in `docs/milestones.md`.

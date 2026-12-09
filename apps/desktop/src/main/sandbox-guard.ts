@@ -1,8 +1,7 @@
-// The Chromium sandbox is part of the security baseline (spec §3, MUST). electron-builder's AppImage
-// launcher adds --no-sandbox by itself where the system blocks user namespaces, and Playwright does
-// unless told otherwise, so the app checks and refuses to run unprotected instead (decision 0025). The deb installs an AppArmor profile that allows
-// them; the README shows the same for the AppImage.
-// The main process has no i18next yet, so this one message carries its own English and German text.
+// The Chromium sandbox is never off (spec §3, MUST; decision 0025): with --no-sandbox, which the
+// AppImage launcher and Playwright can add by themselves, the app explains and quits.
+// The main process has no i18next yet, so this message carries its own English and German text,
+// picked by the same rule as the UI's pickLanguage.
 
 interface Refusal {
   title: string;
@@ -42,5 +41,5 @@ interface Launch {
 export function sandboxRefusal({ hasSwitch, env, preferredLanguages }: Launch): Refusal | null {
   const off = SANDBOX_OFF.some(hasSwitch) || env['ELECTRON_DISABLE_SANDBOX'] !== undefined;
   if (!off) return null;
-  return preferredLanguages[0]?.toLowerCase().startsWith('de') ? TEXT.de : TEXT.en;
+  return preferredLanguages[0]?.toLowerCase().split('-')[0] === 'de' ? TEXT.de : TEXT.en;
 }

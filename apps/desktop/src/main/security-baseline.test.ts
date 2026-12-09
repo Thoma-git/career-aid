@@ -352,8 +352,6 @@ describe('Chromium sandbox', () => {
     expect(sandboxRefusal(launch(['disable-setuid-sandbox']))).toBeNull();
   });
 
-  // The AppImage launcher adds --no-sandbox by itself where user namespaces are blocked
-  // (electron-builder's static runtime); the app refuses rather than run unprotected (decision 0025).
   it.each([
     'no-sandbox',
     'disable-namespace-sandbox',

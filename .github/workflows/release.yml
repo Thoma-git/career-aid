@@ -42,20 +42,11 @@ jobs:
       # Downloads the pinned Typst CLI and checks its SHA-256 (scripts/fetch-typst) before building.
       - name: Build AppImage and deb
         run: pnpm --filter @career-aid/desktop dist
-      - name: Release fuses are set and Typst is bundled
+      - name: Release fuses match src/main/fuses.ts and Typst is bundled
         working-directory: apps/desktop
         run: |
-          fuses="$(pnpm exec electron-fuses read --app release/app/linux-unpacked/career-aid)"
-          echo "$fuses"
-          for expected in 'RunAsNode is Disabled' \
-            'EnableNodeOptionsEnvironmentVariable is Disabled' \
-            'EnableNodeCliInspectArguments is Disabled' \
-            'EnableEmbeddedAsarIntegrityValidation is Enabled' \
-            'OnlyLoadAppFromAsar is Enabled'; do
-            grep -qF "$expected" <<<"$fuses" || { echo "::error::Fuse check failed: expected '$expected'"; exit 1; }
-          done
+          node scripts/check-fuses.ts release/app/linux-unpacked/career-aid release
           release/app/linux-unpacked/resources/typst/typst --version
-          test -f release/app/linux-unpacked/resources/typst/LICENSE
       - name: SHA256SUMS
         working-directory: apps/desktop/release/app
         run: |

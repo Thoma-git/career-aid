@@ -17,9 +17,7 @@ const config: Configuration = {
   electronFuses: RELEASE_FUSES,
   // The pinned Typst CLI with its LICENSE and NOTICE (decision 0006), put there by
   // scripts/fetch-typst; never committed.
-  extraResources: [
-    { from: 'resources/typst', to: 'typst', filter: ['typst', 'LICENSE', 'NOTICE'] },
-  ],
+  extraResources: [{ from: 'resources/typst', to: 'typst', filter: ['!.stamp'] }],
   // The static AppImage runtime needs no FUSE 2 on the host and writes no --no-sandbox into the
   // launcher. Its AppRun still adds --no-sandbox where user namespaces are blocked; the app then
   // refuses to start (src/main/sandbox-guard.ts, decision 0025).

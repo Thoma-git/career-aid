@@ -11,7 +11,7 @@
     "build": "electron-vite build",
     "fetch-typst": "node ../../scripts/fetch-typst/cli.ts",
     "package": "pnpm fetch-typst --optional && electron-vite build && electron-builder --dir --config electron-builder.config.ts",
-    "package:e2e": "pnpm fetch-typst --optional && electron-vite build && electron-builder --dir --config electron-builder.e2e.config.ts",
+    "package:e2e": "electron-vite build && electron-builder --dir --config electron-builder.e2e.config.ts",
     "dist": "pnpm fetch-typst && electron-vite build && electron-builder --linux AppImage deb --config electron-builder.config.ts",
     "fuses": "electron-fuses read --app",
     "e2e": "pnpm package:e2e && pnpm e2e:run",

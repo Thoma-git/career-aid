@@ -8,8 +8,7 @@
 // all three files are there.
 // Exit codes: 0 in place, 1 failed (unpinned platform, download error, checksum mismatch).
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { assertChecksum, stampFor, typstAsset } from './pin.ts';
@@ -43,22 +42,21 @@ async function main(): Promise<void> {
   const archive = new Uint8Array(await response.arrayBuffer());
   assertChecksum(archive, asset.sha256);
 
-  const work = mkdtempSync(join(tmpdir(), 'typst-'));
-  try {
-    const file = join(work, 'typst.tar.xz');
-    writeFileSync(file, archive);
-    execFileSync('tar', ['-xJf', file, '-C', work], { stdio: 'inherit' });
-    rmSync(TARGET, { recursive: true, force: true });
-    mkdirSync(TARGET, { recursive: true });
-    for (const name of KEEP) {
-      writeFileSync(join(TARGET, name), readFileSync(join(work, asset.archiveDir, name)), {
-        mode: name === 'typst' ? 0o755 : 0o644,
-      });
-    }
-    writeFileSync(STAMP, stamp);
-  } finally {
-    rmSync(work, { recursive: true, force: true });
-  }
+  rmSync(TARGET, { recursive: true, force: true });
+  mkdirSync(TARGET, { recursive: true });
+  // Only the checked bytes reach tar, and only the three files leave the archive (modes kept).
+  execFileSync(
+    'tar',
+    [
+      '-xJ',
+      '-C',
+      TARGET,
+      '--strip-components=1',
+      ...KEEP.map((name) => `${asset.archiveDir}/${name}`),
+    ],
+    { input: archive, stdio: ['pipe', 'inherit', 'inherit'] },
+  );
+  writeFileSync(STAMP, stamp);
   console.log(`Typst in place: ${stamp.trim()}`);
 }
 
