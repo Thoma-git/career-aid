@@ -45,13 +45,13 @@ Training data is older than this stack. Write it this way:
 
 ## Electron security baseline (spec §3, MUST)
 
-`apps/desktop/src/main/security-baseline.test.ts` checks it; the settings live in `web-preferences.ts`, `app-protocol.ts`, `harden.ts` and `fuses.ts` beside it (decision 0018). Keep every item; a change that needs one weakened goes to the owner first.
+`apps/desktop/src/main/security-baseline.test.ts` checks it; the settings live in `web-preferences.ts`, `app-protocol.ts`, `harden.ts`, `fuses.ts` and `ipc/` beside it (decisions 0018, 0019). Keep every item; a change that needs one weakened goes to the owner first.
 
 - Renderer: `sandbox: true`, `contextIsolation: true`, `nodeIntegration: false`.
 - Preload exposes only the electron-trpc link.
 - App pages load from the `app://` protocol with a strict Content Security Policy, never from `file://`.
 - Permission requests, navigation away from the app and new windows are denied.
-- Every IPC input is validated with Zod; the router's `allow` check accepts only the app's own `app://` pages. The capture window uses its own session.
+- Every IPC procedure declares a Zod `.input()` (strict objects); the router's `allow` check accepts only the top frame of the app's own pages. The capture window uses its own session.
 - Release builds set fuses that turn off `RunAsNode` and the Node CLI/inspect options. Only the separate E2E build enables `EnableNodeCliInspectArguments`.
 - API keys live only in the OS keychain and are injected into request headers in the main process. They never reach the renderer, logs or the data folder.
 

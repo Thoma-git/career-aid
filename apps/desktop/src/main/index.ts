@@ -1,6 +1,7 @@
 // Main process entry: the secure shell (spec §3). Security settings live in
 // web-preferences.ts, app-protocol.ts, harden.ts and fuses.ts, each covered by
 // security-baseline.test.ts. The dev server's CSP is set in electron.vite.config.ts.
+// IPC: ipc/router.ts (procedures) and ipc/handler.ts (sender check, logging).
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -16,6 +17,7 @@ import {
   isSameOrigin,
 } from './app-protocol';
 import { hardenSession, hardenWebContents } from './harden';
+import { startIpcHandler } from './ipc/handler';
 import { webPreferences } from './web-preferences';
 
 const devServerUrl = devServerUrlFor({ isPackaged: app.isPackaged, env: process.env });
@@ -79,6 +81,14 @@ if (!app.requestSingleInstanceLock()) {
     // Also hardened directly, so the baseline doesn't depend on when the default session is created.
     hardenSession(session.defaultSession);
     protocol.handle(APP_SCHEME, (request) => appResponse(rendererDir, request.url, readFile));
+    startIpcHandler({
+      isAppUrl,
+      isDev: !app.isPackaged,
+      appInfo: { version: app.getVersion(), platform: process.platform },
+      log: (line) => {
+        console.error(`career-aid: ${line}`);
+      },
+    });
     createWindow();
   });
 }
