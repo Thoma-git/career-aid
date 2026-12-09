@@ -45,7 +45,7 @@ Training data is older than this stack. Write it this way:
 
 ## Electron security baseline (spec §3, MUST)
 
-A test checks this baseline. Keep every item; a change that needs one weakened goes to the owner first.
+`apps/desktop/src/main/security-baseline.test.ts` checks it; the settings live in `web-preferences.ts`, `app-protocol.ts`, `harden.ts` and `fuses.ts` beside it (decision 0018). Keep every item; a change that needs one weakened goes to the owner first.
 
 - Renderer: `sandbox: true`, `contextIsolation: true`, `nodeIntegration: false`.
 - Preload exposes only the electron-trpc link.

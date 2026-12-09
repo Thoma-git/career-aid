@@ -1,0 +1,254 @@
+// The Electron security baseline (spec §3, MUST). Every item has a test here;
+// coding agents keep them green and never weaken the settings to pass.
+import { join, sep } from 'node:path';
+
+import { describe, expect, it, vi } from 'vitest';
+
+import {
+  APP_ENTRY_URL,
+  APP_ORIGIN,
+  APP_SCHEME,
+  DEV_CSP,
+  PRIVILEGED_SCHEMES,
+  RELEASE_CSP,
+  appResponse,
+  resolveAppFile,
+} from './app-protocol';
+import { E2E_FUSES, RELEASE_FUSES } from './fuses';
+import { hardenSession, hardenWebContents, type HardenOptions } from './harden';
+import { webPreferences } from './web-preferences';
+
+describe('renderer web preferences', () => {
+  const prefs = webPreferences('/app/out/preload/index.cjs');
+
+  it('sandboxes the renderer and isolates its context, with no Node integration', () => {
+    expect(prefs).toMatchObject({
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false,
+      nodeIntegrationInWorker: false,
+      nodeIntegrationInSubFrames: false,
+      webSecurity: true,
+      allowRunningInsecureContent: false,
+      webviewTag: false,
+      experimentalFeatures: false,
+      enableBlinkFeatures: '',
+      navigateOnDragDrop: false,
+      spellcheck: false,
+    });
+  });
+
+  it('loads only the given preload script', () => {
+    expect(prefs.preload).toBe('/app/out/preload/index.cjs');
+  });
+});
+
+describe('app:// protocol', () => {
+  it('is registered as a standard, secure scheme without bypassing CSP', () => {
+    expect(PRIVILEGED_SCHEMES).toEqual([
+      {
+        scheme: APP_SCHEME,
+        privileges: { standard: true, secure: true, supportFetchAPI: true },
+      },
+    ]);
+    expect(APP_ORIGIN).toBe('app://career-aid');
+    expect(APP_ENTRY_URL).toBe('app://career-aid/index.html');
+  });
+
+  const root = join(sep, 'app', 'out', 'renderer');
+
+  it('maps app URLs to files inside the renderer folder', () => {
+    expect(resolveAppFile(root, 'app://career-aid/index.html')).toBe(join(root, 'index.html'));
+    expect(resolveAppFile(root, 'app://career-aid/assets/a.js?v=1')).toBe(
+      join(root, 'assets', 'a.js'),
+    );
+    expect(resolveAppFile(root, 'app://career-aid/')).toBe(join(root, 'index.html'));
+    // The URL parser resolves dot segments at the origin, so this stays inside the folder.
+    expect(resolveAppFile(root, 'app://career-aid/../main/index.js')).toBe(
+      join(root, 'main', 'index.js'),
+    );
+    expect(resolveAppFile(root, 'app://career-aid/%2e%2e/etc/passwd')).toBe(
+      join(root, 'etc', 'passwd'),
+    );
+  });
+
+  it('refuses anything outside it: traversal, other hosts, other schemes', () => {
+    for (const url of [
+      'app://career-aid/..%2f..%2fetc%2fpasswd',
+      'app://career-aid/a%00.html',
+      'app://other-host/index.html',
+      'file:///etc/passwd',
+      'https://career-aid/index.html',
+    ]) {
+      expect(resolveAppFile(root, url), url).toBeNull();
+    }
+  });
+
+  it('serves every file with the strict CSP and a content type', async () => {
+    const readFile = vi.fn(() => Promise.resolve(Buffer.from('<html></html>')));
+    const response = await appResponse(root, 'app://career-aid/index.html', readFile);
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-security-policy')).toBe(RELEASE_CSP);
+    expect(response.headers.get('content-type')).toBe('text/html; charset=utf-8');
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(readFile).toHaveBeenCalledWith(join(root, 'index.html'));
+  });
+
+  it('answers 404 for refused or missing files, without reading outside the folder', async () => {
+    const missing = Object.assign(new Error('missing'), { code: 'ENOENT' });
+    const readFile = vi.fn(() => Promise.reject(missing));
+
+    expect((await appResponse(root, 'app://career-aid/..%2f..%2fx', readFile)).status).toBe(404);
+    expect((await appResponse(root, 'app://career-aid/nope.js', readFile)).status).toBe(404);
+    expect(readFile).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('content security policy', () => {
+  const directives = (csp: string): Record<string, string[]> =>
+    Object.fromEntries(
+      csp.split(';').map((directive) => {
+        const [name = '', ...sources] = directive.trim().split(/\s+/);
+        return [name, sources];
+      }),
+    );
+
+  it('is strict in release builds', () => {
+    expect(directives(RELEASE_CSP)).toEqual({
+      'default-src': ["'none'"],
+      'script-src': ["'self'"],
+      'style-src': ["'self'"],
+      'img-src': ["'self'", 'data:'],
+      'font-src': ["'self'"],
+      'connect-src': ["'self'"],
+      'base-uri': ["'none'"],
+      'form-action': ["'none'"],
+      'frame-ancestors': ["'none'"],
+      'object-src': ["'none'"],
+    });
+    expect(RELEASE_CSP).not.toMatch(/unsafe|\*/);
+  });
+
+  it('relaxes only what the dev server needs', () => {
+    const dev = directives(DEV_CSP);
+    expect(dev['default-src']).toEqual(["'none'"]);
+    expect(dev['object-src']).toEqual(["'none'"]);
+    expect(DEV_CSP).not.toMatch(/unsafe-eval|(^|\s)\*(\s|;|$)/);
+  });
+});
+
+type Listener = (...args: unknown[]) => void;
+
+function fakeSession() {
+  const handlers: Record<string, (...args: unknown[]) => unknown> = {};
+  const session = {
+    setPermissionRequestHandler: (h: (...a: unknown[]) => unknown) => (handlers['request'] = h),
+    setPermissionCheckHandler: (h: (...a: unknown[]) => unknown) => (handlers['check'] = h),
+    setDevicePermissionHandler: (h: (...a: unknown[]) => unknown) => (handlers['device'] = h),
+    setDisplayMediaRequestHandler: (h: (...a: unknown[]) => unknown) => (handlers['display'] = h),
+  };
+  return { session, handlers };
+}
+
+function fakeWebContents() {
+  const listeners: Record<string, Listener> = {};
+  let windowOpen: ((d: { url: string }) => unknown) | undefined;
+  const contents = {
+    on: (event: string, l: Listener) => {
+      listeners[event] = l;
+      return contents;
+    },
+    setWindowOpenHandler: (h: (d: { url: string }) => unknown) => (windowOpen = h),
+  };
+  const event = (url = '') => ({ url, preventDefault: vi.fn() });
+  return { contents, listeners, event, open: (url: string) => windowOpen?.({ url }) };
+}
+
+describe('session', () => {
+  it('denies every permission request, check, device and screen capture', () => {
+    const { session, handlers } = fakeSession();
+    hardenSession(session as never);
+
+    const callback = vi.fn();
+    handlers['request']?.({}, 'media', callback);
+    expect(callback).toHaveBeenCalledWith(false);
+    for (const permission of ['clipboard-read', 'notifications', 'geolocation', 'openExternal']) {
+      expect(handlers['check']?.({}, permission)).toBe(false);
+    }
+    expect(handlers['device']?.({})).toBe(false);
+
+    const display = vi.fn();
+    handlers['display']?.({}, display);
+    expect(display).toHaveBeenCalledWith(null);
+  });
+});
+
+describe('web contents', () => {
+  const setup = () => {
+    const fake = fakeWebContents();
+    const options: HardenOptions = {
+      isAppUrl: (url: string) => url.startsWith(`${APP_ORIGIN}/`),
+      openExternal: vi.fn(),
+    };
+    hardenWebContents(fake.contents as never, options);
+    return { ...fake, options };
+  };
+
+  it('blocks navigation and redirects away from the app', () => {
+    const { listeners, event } = setup();
+    for (const name of ['will-navigate', 'will-redirect', 'will-frame-navigate']) {
+      const away = event('https://example.com/');
+      listeners[name]?.(away);
+      expect(away.preventDefault, name).toHaveBeenCalled();
+
+      const inside = event(`${APP_ORIGIN}/index.html`);
+      listeners[name]?.(inside);
+      expect(inside.preventDefault, name).not.toHaveBeenCalled();
+    }
+  });
+
+  it('never opens a new window; https and mailto links go to the system instead', () => {
+    const { open, options } = setup();
+    expect(open('https://example.com/job/1')).toEqual({ action: 'deny' });
+    expect(open('mailto:hr@example.com')).toEqual({ action: 'deny' });
+    expect(options.openExternal).toHaveBeenCalledTimes(2);
+
+    for (const url of [
+      'http://example.com',
+      'file:///etc/passwd',
+      'javascript:alert(1)',
+      'app://career-aid/x',
+      'smb://host/share',
+    ]) {
+      expect(open(url)).toEqual({ action: 'deny' });
+    }
+    expect(options.openExternal).toHaveBeenCalledTimes(2);
+  });
+
+  it('refuses webviews', () => {
+    const { listeners, event } = setup();
+    const attach = event();
+    listeners['will-attach-webview']?.(attach, {}, { src: 'app://career-aid/index.html' });
+    expect(attach.preventDefault).toHaveBeenCalled();
+  });
+});
+
+describe('fuses', () => {
+  it('lock Node features down in release builds', () => {
+    expect(RELEASE_FUSES).toEqual({
+      runAsNode: false,
+      enableCookieEncryption: true,
+      enableNodeOptionsEnvironmentVariable: false,
+      enableNodeCliInspectArguments: false,
+      enableEmbeddedAsarIntegrityValidation: true,
+      onlyLoadAppFromAsar: true,
+      loadBrowserProcessSpecificV8Snapshot: false,
+      grantFileProtocolExtraPrivileges: false,
+    });
+  });
+
+  it('differ in the E2E build only by the inspect arguments Playwright needs', () => {
+    expect(E2E_FUSES).toEqual({ ...RELEASE_FUSES, enableNodeCliInspectArguments: true });
+  });
+});

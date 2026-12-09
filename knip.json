@@ -6,6 +6,5 @@
       "entry": ["scripts/privacy-guard/{cli,claude-hook}.ts", "scripts/*.{js,mjs,ts}"]
     },
     "packages/*": {}
-  },
-  "ignoreBinaries": ["gitleaks"]
+  }
 }

@@ -9,3 +9,4 @@ All notable changes to career-aid are documented here. The format follows [Keep 
 - Repository basics: agent rules, README, contributing guide, security policy, code of conduct, third-party notices and milestone log.
 - pnpm monorepo with `packages/core`, `packages/ai` and `packages/render`: TypeScript 6 project references, ESLint 10, Prettier, knip, Vitest 5 with coverage and fast-check.
 - Privacy guard: blocks data-folder manifests, documents and images outside allowed folders, non-reserved emails and phone numbers, and keys; runs as a git pre-commit hook and a Claude Code hook. Commit messages are checked with commitlint.
+- Electron shell (`apps/desktop`): sandboxed renderer on an `app://` protocol with a strict Content Security Policy, all permissions and new windows denied, single instance, and locked-down fuses in packaged builds.

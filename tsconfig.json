@@ -1,9 +1,20 @@
 {
   "files": [],
   "references": [
-    { "path": "./packages/core" },
-    { "path": "./packages/ai" },
-    { "path": "./packages/render" },
-    { "path": "./tsconfig.tools.json" }
+    {
+      "path": "./apps/desktop"
+    },
+    {
+      "path": "./packages/core"
+    },
+    {
+      "path": "./packages/ai"
+    },
+    {
+      "path": "./packages/render"
+    },
+    {
+      "path": "./tsconfig.tools.json"
+    }
   ]
 }

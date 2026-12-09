@@ -29,7 +29,14 @@ Coming with v0.1.0 (Linux AppImage and deb first; macOS and Windows at v1.0). In
 
 ## Build from source
 
-Coming with milestone M0. You will need Node 24 and pnpm 12.
+You need Node 24 and pnpm 12 (`corepack enable`). Then:
+
+```sh
+pnpm install   # also installs the git hooks
+pnpm dev       # starts the app with hot reload
+```
+
+The app is an empty shell for now.
 
 ## First run
 
