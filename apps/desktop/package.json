@@ -1,0 +1,29 @@
+{
+  "name": "@career-aid/desktop",
+  "version": "0.0.0",
+  "private": true,
+  "description": "career-aid desktop app (Electron)",
+  "license": "MIT",
+  "type": "module",
+  "main": "./out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "package": "electron-vite build && electron-builder --dir --config electron-builder.config.ts",
+    "package:e2e": "electron-vite build && electron-builder --dir --config electron-builder.e2e.config.ts",
+    "fuses": "electron-fuses read --app"
+  },
+  "devDependencies": {
+    "@electron/fuses": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "electron": "catalog:",
+    "electron-builder": "catalog:",
+    "electron-vite": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

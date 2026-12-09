@@ -11,8 +11,8 @@
   },
   "scripts": {
     "prepare": "lefthook install",
-    "dev": "node scripts/not-yet.mjs dev M0.4",
-    "build": "node scripts/not-yet.mjs build M0.4",
+    "dev": "pnpm --filter @career-aid/desktop dev",
+    "build": "pnpm --filter @career-aid/desktop build",
     "typecheck": "tsc -b",
     "lint": "eslint . && prettier --check --cache .",
     "format": "prettier --write --cache .",
