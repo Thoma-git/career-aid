@@ -1,0 +1,88 @@
+# Release (roadmap M0.11, spec §16, decision 0004). Pushing a `v*` tag builds the Linux AppImage and
+# deb and publishes them with SHA256SUMS as a GitHub Release: `vX.Y.Z-rc.N` as a pre-release,
+# `vX.Y.Z` as a normal release (the update notice reads the latest normal one). Unsigned. macOS and
+# Windows join in M9 (decision 0012). Tags are pushed only through the `release` skill.
+# Actions are pinned to commit SHAs; Dependabot keeps them current.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - name: Tag matches the app version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="$(node -p "require('./apps/desktop/package.json').version")"
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::Tag $TAG does not match apps/desktop/package.json version $version"
+            exit 1
+          fi
+      - run: pnpm install --frozen-lockfile
+      # Downloads the pinned Typst CLI and checks its SHA-256 (scripts/fetch-typst) before building.
+      - name: Build AppImage and deb
+        run: pnpm --filter @career-aid/desktop dist
+      - name: Release fuses are set
+        run: pnpm --filter @career-aid/desktop exec electron-fuses read --app release/app/linux-unpacked/career-aid
+      - name: SHA256SUMS
+        working-directory: apps/desktop/release/app
+        run: |
+          sha256sum -- *.AppImage *.deb > SHA256SUMS
+          cat SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux
+          path: |
+            apps/desktop/release/app/*.AppImage
+            apps/desktop/release/app/*.deb
+            apps/desktop/release/app/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build-linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # create the release; only this job, which runs no project code
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: linux
+          path: dist
+      - name: Checksums still match
+        working-directory: dist
+        run: sha256sum --check --strict SHA256SUMS
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          prerelease=()
+          case "$TAG" in *-*) prerelease=(--prerelease) ;; esac
+          gh release create "$TAG" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "$TAG" \
+            --verify-tag \
+            --generate-notes \
+            "${prerelease[@]}"

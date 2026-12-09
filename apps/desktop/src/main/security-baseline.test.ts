@@ -20,6 +20,7 @@ import {
 import { E2E_FUSES, RELEASE_FUSES } from './fuses';
 import { hardenSession, hardenWebContents, type HardenOptions } from './harden';
 import { isAllowedSender, type IpcSender } from './ipc/sender';
+import { sandboxRefusal } from './sandbox-guard';
 import { webPreferences } from './web-preferences';
 
 describe('renderer web preferences', () => {
@@ -336,5 +337,31 @@ describe('fuses', () => {
 
   it('differ in the E2E build only by the inspect arguments Playwright needs', () => {
     expect(E2E_FUSES).toEqual({ ...RELEASE_FUSES, enableNodeCliInspectArguments: true });
+  });
+});
+
+describe('Chromium sandbox', () => {
+  const switches =
+    (...names: string[]) =>
+    (name: string) =>
+      names.includes(name);
+
+  it('lets the app start when the sandbox is on', () => {
+    expect(sandboxRefusal(switches(), ['en-GB'])).toBeNull();
+  });
+
+  // The AppImage launcher adds --no-sandbox by itself where user namespaces are blocked
+  // (electron-builder's static runtime); the app refuses rather than run unprotected (M0.11).
+  it('refuses to start with --no-sandbox and says how to fix it', () => {
+    const refusal = sandboxRefusal(switches('no-sandbox'), ['en-GB']);
+    expect(refusal?.title).toMatch(/sandbox/);
+    expect(refusal?.message).toMatch(/AppArmor/);
+  });
+
+  it('explains it in German when the system prefers German, with Swiss spelling', () => {
+    const refusal = sandboxRefusal(switches('no-sandbox'), ['de-CH', 'en-US']);
+    expect(refusal?.title).toMatch(/Sandbox/);
+    expect(refusal?.title).not.toMatch(/ß/);
+    expect(refusal?.message).not.toMatch(/ß/);
   });
 });

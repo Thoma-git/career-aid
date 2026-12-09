@@ -1,11 +1,11 @@
 // Main process entry: the secure shell (spec §3). Security settings live in
-// web-preferences.ts, app-protocol.ts, harden.ts and fuses.ts, each covered by
+// web-preferences.ts, app-protocol.ts, harden.ts, fuses.ts and sandbox-guard.ts, each covered by
 // security-baseline.test.ts. The dev server's CSP is set in electron.vite.config.ts.
 // IPC: ipc/router.ts (procedures) and ipc/handler.ts (sender check, logging).
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { app, BrowserWindow, protocol, session, shell } from 'electron';
+import { app, BrowserWindow, dialog, protocol, session, shell } from 'electron';
 
 import {
   APP_ENTRY_URL,
@@ -18,6 +18,7 @@ import {
 } from './app-protocol';
 import { hardenSession, hardenWebContents } from './harden';
 import { startIpcHandler } from './ipc/handler';
+import { sandboxRefusal } from './sandbox-guard';
 import { webPreferences } from './web-preferences';
 
 const devServerUrl = devServerUrlFor({ isPackaged: app.isPackaged, env: process.env });
@@ -54,7 +55,15 @@ function createWindow(): void {
 // Must run before `ready`.
 protocol.registerSchemesAsPrivileged(PRIVILEGED_SCHEMES);
 
-if (!app.requestSingleInstanceLock()) {
+const refusal = sandboxRefusal(
+  (name) => app.commandLine.hasSwitch(name),
+  app.getPreferredSystemLanguages(),
+);
+if (refusal) {
+  // Safe before `ready`; nothing else has started yet.
+  dialog.showErrorBox(refusal.title, refusal.message);
+  app.exit(1);
+} else if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.on('second-instance', () => {

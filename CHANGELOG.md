@@ -14,3 +14,4 @@ All notable changes to career-aid are documented here. The format follows [Keep 
 - CI on GitHub Actions: checks on Linux, macOS and Windows; privacy guard, gitleaks, licence check, OSV-Scanner and design check; Dependabot updates.
 - End-to-end tests with Playwright and axe on the packaged app (`pnpm e2e`), also in CI.
 - Design system in code: Tailwind theme generated from the design tokens, shadcn/ui components on Base UI, bundled Inter font, Lucide icons, and a light, dark or system theme that follows the OS by default.
+- Linux release pipeline: pushing a version tag builds an AppImage and a deb (with an AppArmor profile) and publishes them with `SHA256SUMS` as a GitHub Release. The bundled Typst CLI is downloaded from its official release and checked against a pinned checksum. The app refuses to run without the Chromium sandbox.
