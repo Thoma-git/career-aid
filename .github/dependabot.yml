@@ -11,6 +11,7 @@ updates:
     groups:
       electron:
         patterns: ['electron', 'electron-*', '@electron/*']
+        update-types: [minor, patch]
       minor-and-patch:
         update-types: [minor, patch]
         exclude-patterns: ['electron', 'electron-*', '@electron/*']

@@ -22,14 +22,44 @@ export interface Exception {
 }
 
 /**
- * Whether an SPDX expression is allowed: an OR needs one allowed side, an AND needs both.
- * Expressions in the npm registry are flat, so one level of parentheses is enough.
+ * Whether an SPDX expression is allowed: an OR needs one allowed side, an AND needs both (AND binds
+ * tighter, as in SPDX). Anything malformed is refused.
  */
 export function isAllowedExpression(expression: string): boolean {
-  const flat = expression.trim().replace(/^\((.*)\)$/, '$1');
-  if (flat.includes(' OR ')) return flat.split(' OR ').some(isAllowedExpression);
-  if (flat.includes(' AND ')) return flat.split(' AND ').every(isAllowedExpression);
-  return ALLOWED.has(flat);
+  const tokens = expression.match(/\(|\)|[^\s()]+/g) ?? [];
+  let at = 0;
+
+  // or := and ("OR" and)* ; and := atom ("AND" atom)* ; atom := licence | "(" or ")"
+  const parseOr = (): boolean | null => {
+    let result = parseAnd();
+    while (result !== null && tokens[at] === 'OR') {
+      at++;
+      const next = parseAnd();
+      result = next === null ? null : result || next;
+    }
+    return result;
+  };
+  const parseAnd = (): boolean | null => {
+    let result = parseAtom();
+    while (result !== null && tokens[at] === 'AND') {
+      at++;
+      const next = parseAtom();
+      result = next === null ? null : result && next;
+    }
+    return result;
+  };
+  const parseAtom = (): boolean | null => {
+    const token = tokens[at++];
+    if (token === '(') {
+      const inner = parseOr();
+      return tokens[at++] === ')' ? inner : null;
+    }
+    if (token === undefined || token === ')' || token === 'OR' || token === 'AND') return null;
+    return ALLOWED.has(token);
+  };
+
+  const result = parseOr();
+  return result === true && at === tokens.length;
 }
 
 /** Returns one problem per line; empty when every package passes. */

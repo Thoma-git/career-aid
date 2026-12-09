@@ -23,7 +23,7 @@
     "e2e": "node scripts/not-yet.mjs e2e M0.7",
     "eval": "node scripts/not-yet.mjs eval M2",
     "privacy-guard": "node scripts/privacy-guard/cli.ts --all",
-    "licences": "node scripts/licence-check/cli.ts"
+    "licence-check": "node scripts/licence-check/cli.ts"
   },
   "devDependencies": {
     "@commitlint/cli": "catalog:",

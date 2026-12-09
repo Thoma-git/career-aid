@@ -26,6 +26,13 @@ describe('isAllowedExpression', () => {
     ['GPL-2.0 OR GPL-3.0', false],
     ['MIT AND ISC', true],
     ['(MIT AND GPL-3.0)', false],
+    ['(MIT OR GPL-3.0) AND (GPL-3.0 OR SSPL-1.0)', false],
+    ['(MIT OR GPL-3.0) AND (ISC OR SSPL-1.0)', true],
+    ['MIT OR (GPL-3.0 AND ISC)', true],
+    ['GPL-3.0 OR (MIT AND SSPL-1.0)', false],
+    ['(MIT', false],
+    ['MIT)', false],
+    ['MIT OR', false],
   ])('reads the expression %s', (licence, allowed) => {
     expect(isAllowedExpression(licence)).toBe(allowed);
   });

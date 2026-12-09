@@ -12,7 +12,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # A newer push cancels an older PR run; every commit on main keeps its own run.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   checks:
@@ -77,7 +78,7 @@ jobs:
         run: gitleaks git --redact --no-banner --log-level=warn .
 
       - name: Licence check (decision 0007)
-        run: pnpm licences
+        run: pnpm licence-check
 
       - name: Install OSV-Scanner (checksum verified)
         run: |
