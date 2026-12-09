@@ -12,3 +12,4 @@ All notable changes to career-aid are documented here. The format follows [Keep 
 - Electron shell (`apps/desktop`): sandboxed renderer on an `app://` protocol with a strict Content Security Policy, all permissions and new windows denied, single instance, and locked-down fuses in packaged builds.
 - Typed IPC between the window and the main process (electron-trpc): only the app's own page may call it, and every input is checked.
 - CI on GitHub Actions: checks on Linux, macOS and Windows; privacy guard, gitleaks, licence check, OSV-Scanner and design check; Dependabot updates.
+- End-to-end tests with Playwright and axe on the packaged app (`pnpm e2e`), also in CI.

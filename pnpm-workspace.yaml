@@ -7,8 +7,10 @@ packages:
 catalog:
   '@commitlint/cli': 21.3.0
   '@commitlint/config-conventional': 21.3.0
+  '@axe-core/playwright': 4.14.1
   '@electron/fuses': 2.1.3
   '@eslint/js': 10.0.1
+  '@playwright/test': 1.65.2
   # 11.36.8 was under a day old at M0.5.
   '@trpc/client': 11.36.7
   '@trpc/server': 11.36.7

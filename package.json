@@ -20,7 +20,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "coverage": "vitest run --coverage",
-    "e2e": "node scripts/not-yet.mjs e2e M0.7",
+    "e2e": "pnpm --filter @career-aid/desktop e2e",
     "eval": "node scripts/not-yet.mjs eval M2",
     "privacy-guard": "node scripts/privacy-guard/cli.ts --all",
     "licence-check": "node scripts/licence-check/cli.ts",

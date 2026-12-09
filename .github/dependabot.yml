@@ -14,6 +14,13 @@ updates:
         update-types: [minor, patch]
       minor-and-patch:
         update-types: [minor, patch] # electron packages already went to the group above
+    ignore:
+      # TypeScript stays on 6.x until typescript-eslint supports 7 (decision 0008).
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
+      # @types/node follows the Node major we run (24, .node-version), not the newest.
+      - dependency-name: '@types/node'
+        update-types: [version-update:semver-major]
     commit-message:
       prefix: build
       include: scope

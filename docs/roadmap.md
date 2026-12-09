@@ -4,7 +4,7 @@ Started 2026-12-08 · Owner: Thoma-git · Decisions: [0012](decisions/0012-roadm
 
 This is the single place that tracks progress from an empty repository to a polished v1.0. The spec says **what** to build; this file says **in which order, in which steps, and how each step is checked**. Evidence (spike results, demo notes) goes to [`milestones.md`](milestones.md); decisions go to [`decisions/`](decisions/).
 
-> **▶ Current step:** M0.7 — E2E harness
+> **▶ Current step:** M0.8 — Design system in code
 
 ---
 
@@ -159,11 +159,11 @@ Spec §3, §16, §17 M0. 🔒
 - [x] **M0.4** · L · Electron shell (electron-vite): `app://` protocol, strict CSP, `sandbox` + `contextIsolation`, no `nodeIntegration`, deny permissions/navigation/new windows, single-instance lock, release fuses (`RunAsNode` off etc.), a separate E2E build with `EnableNodeCliInspectArguments`. A Vitest test asserts the whole baseline (§3 Electron security baseline). — 2026-12-09, PR #21
 - [x] **M0.5** · M · Typed IPC: electron-trpc router in main, preload exposing only the link, every input Zod-validated, sender check rejecting anything but the app's own pages; a query, a mutation and a subscription (streamed ticks with cancel) as examples with tests. — 2026-12-09, PR #22
 - [x] **M0.6** · M · CI (GitHub Actions): lint, typecheck, knip, unit tests on Linux, macOS and Windows; privacy guard; gitleaks binary; licence allowlist check (`pnpm licenses list` vs decision 0007); OSV-Scanner; design check (`node docs/design/build-design-sheet.mjs --check`, plus a regenerate-and-diff so `design-sheet.html` and `tokens.css` stay in sync with `tokens.json`); Dependabot with an `electron` group and a cooldown (pnpm minimum release age). Must be green. — 2026-12-09, PR #23
-- [ ] **M0.7** · M · E2E harness: Playwright `_electron` on the test-fused build, `xvfb-run` + `dbus-run-session` with an in-memory secret store, axe checks; one smoke test (window opens, sidebar visible, no axe violations) running in CI.
+- [x] **M0.7** · M · E2E harness: Playwright `_electron` on the test-fused build, `xvfb-run` + `dbus-run-session` with an in-memory secret store, axe checks; one smoke test (window opens, sidebar visible, no axe violations) running in CI. — 2026-12-09, PR #27
 
 ### UI foundation
 
-- [ ] **M0.8** · L · Design system in code: Tailwind theme from `tokens.json` (D.4), shadcn/ui on Base UI, bundled Inter, Lucide, light/dark/system; app shell with sidebar, profile accent stripe, "Local only" badge slot, basic `cmdk` palette; TanStack Router routes for every nav item with designed empty states; TanStack Query with `networkMode: 'always'`; dev-only `/dev/kitchen-sink` route showing every component and token (stripped from production builds).
+- [ ] **M0.8** · L · Design system in code: Tailwind theme from `tokens.json` (D.4), shadcn/ui on Base UI, bundled Inter, Lucide, light/dark/system; app shell with sidebar, profile accent stripe, "Local only" badge slot, basic `cmdk` palette; TanStack Router routes for every nav item with designed empty states; TanStack Query with `networkMode: 'always'`; dev-only `/dev/kitchen-sink` route showing every component and token (stripped from production builds); the E2E smoke test also checks that the sidebar is visible (moved from M0.7).
 - [ ] **M0.9** · M · i18n: i18next + react-i18next + i18next-cli, DE and EN, typed keys, extraction, lint rules banning hard-coded UI strings and "ß" in the German UI file (D.10), language switcher in the shell.
 - [ ] **M0.10** · S · `examples/jane-doe/` skeleton: manifest and empty layout matching spec §4 (filled in M1–M8); validated in CI once M1 lands.
 
@@ -228,7 +228,7 @@ Spec §6, §14, §15 (AI settings), §17 M2. 🔒
 
 ### AI plumbing
 
-- [ ] **M2.6** · M · Keychain service: `@napi-rs/keyring` (service `career-aid`, accounts per §14), probe only when needed, clear refusal messages, opt-in `CAREER_AID_KEY_<PROVIDER>` env vars; keys never reach the renderer after entry.
+- [ ] **M2.6** · M · Keychain service: `@napi-rs/keyring` (service `career-aid`, accounts per §14), probe only when needed, clear refusal messages, opt-in `CAREER_AID_KEY_<PROVIDER>` env vars; keys never reach the renderer after entry. The CI E2E job gets an in-memory secret store (GNOME Keyring in the D-Bus session, moved from M0.7) and an E2E test that stores and reads a fake key.
 - [ ] **M2.7** · L · Main-process HTTP layer: per-provider key-injecting `fetch` (base-URL match, HTTPS or loopback only), retries with backoff on 429/5xx, cancellation, local/cloud classification (loopback or "This is my own machine"; Ollama `-cloud` tags count as cloud), **Keep my data on this device** blocking every cloud call (unit test).
 - [ ] **M2.8** · L · Provider adapters on the AI SDK: Anthropic, OpenAI, Gemini, Mistral, OpenRouter, Ollama (`ai-sdk-ollama`, `num_ctx` per call), OpenAI-compatible (llama.cpp, LM Studio, custom); `MockProvider` replaying fixtures; capabilities per model; bundled models.dev snapshot, price table with `retrievedAt`, suggested models per tier. Tested with mocks and Ollama only.
 - [ ] **M2.9** · M · Local runtime detection (Ollama, llama.cpp server, LM Studio), capabilities and context length from the runtime, one-click Ollama download of the recommended model (from S7) with size and progress, Hugging Face GGUF search filtered by memory and pulled as `hf.co/…` (decision 0015), install guide when none is found.
