@@ -12,8 +12,8 @@ catalog:
   '@eslint/js': 10.0.1
   '@playwright/test': 1.65.2
   # 11.36.8 was under a day old at M0.5.
-  '@trpc/client': 11.36.7
-  '@trpc/server': 11.36.7
+  '@trpc/client': 11.36.8
+  '@trpc/server': 11.36.8
   '@types/node': 24.19.4
   '@types/react': 19.3.3
   '@types/react-dom': 19.3.0
@@ -37,7 +37,7 @@ catalog:
   # TypeScript stays on 6.0: typescript-eslint supports <6.1 (decision 0008).
   typescript: 6.0.3
   typescript-eslint: 8.75.0
-  vite: 8.4.1
+  vite: 8.4.2
   vitest: 5.1.2
   zod: 4.6.7
 
