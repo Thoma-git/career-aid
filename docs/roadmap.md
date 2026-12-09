@@ -4,7 +4,7 @@ Started 2026-12-08 · Owner: Thoma-git · Decisions: [0012](decisions/0012-roadm
 
 This is the single place that tracks progress from an empty repository to a polished v1.0. The spec says **what** to build; this file says **in which order, in which steps, and how each step is checked**. Evidence (spike results, demo notes) goes to [`milestones.md`](milestones.md); decisions go to [`decisions/`](decisions/).
 
-> **▶ Current step:** M0.10 — Jane Doe skeleton
+> **▶ Current step:** M0.11 — Linux release pipeline
 
 ---
 
@@ -166,7 +166,7 @@ Spec §3, §16, §17 M0. 🔒
 - [x] **M0.8a** · M · Design system in code: Tailwind theme generated from `tokens.json` (D.4) into `styles/tokens.css`, checked by `pnpm design-check`; shadcn/ui on Base UI (Button, Badge, Tooltip, Dialog, Input, Separator, Skeleton, `cmdk` Command, theme switch); bundled Inter, Lucide; light/dark/system; a dev-only kitchen-sink page showing every component and token (stripped from production builds, checked by E2E). Split from M0.8 (decision 0022). — 2026-12-09, PR #28
 - [x] **M0.8b** · M · App shell: sidebar, profile accent stripe, "Local only" badge slot, basic `cmdk` palette; TanStack Router routes for every nav item with designed empty states, the kitchen sink as the `/dev/kitchen-sink` route; TanStack Query with `networkMode: 'always'`; the E2E smoke test also checks that the sidebar is visible (moved from M0.7). — 2026-12-09, PR #30
 - [x] **M0.9** · M · i18n: i18next + react-i18next + i18next-cli, DE and EN, typed keys, extraction, lint rules banning hard-coded UI strings and "ß" in the German UI file (D.10), language switcher in the shell. — 2026-12-09, PR #31
-- [ ] **M0.10** · S · `examples/jane-doe/` skeleton: manifest and empty layout matching spec §4 (filled in M1–M8); validated in CI once M1 lands.
+- [x] **M0.10** · S · `examples/jane-doe/` skeleton: manifest and empty layout matching spec §4 (filled in M1–M8); validated in CI once M1 lands. — 2026-12-09, PR #33
 
 ### Releases
 
