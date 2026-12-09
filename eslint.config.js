@@ -23,17 +23,17 @@ export default defineConfig(
   },
   {
     // Core, AI and render reach files, network and processes only through Platform (spec §3).
+    // tsc already rejects Node globals there (no Node typings); this names the reason and covers Electron.
     files: ['packages/*/src/**'],
     rules: {
       'no-restricted-imports': [
         'error',
         {
-          paths: builtinModules.map((name) => ({
-            name,
-            message: 'Go through the Platform interface (spec §3).',
-          })),
           patterns: [
-            { group: ['node:*'], message: 'Go through the Platform interface (spec §3).' },
+            {
+              group: ['node:*', ...builtinModules, 'electron', '@career-aid/desktop'],
+              message: 'Go through the Platform interface (spec §3).',
+            },
           ],
         },
       ],

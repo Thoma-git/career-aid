@@ -6,10 +6,7 @@
     "module": "preserve",
     "moduleResolution": "bundler",
     "moduleDetection": "force",
-    "resolveJsonModule": true,
-    "isolatedModules": true,
     "verbatimModuleSyntax": true,
-    "types": ["node"],
 
     "strict": true,
     "noUncheckedIndexedAccess": true,
@@ -19,9 +16,12 @@
     "noPropertyAccessFromIndexSignature": true,
 
     "composite": true,
-    "declaration": true,
-    "declarationMap": true,
     "emitDeclarationOnly": true,
-    "skipLibCheck": true
-  }
+    "skipLibCheck": true,
+
+    "rootDir": "${configDir}/src",
+    "outDir": "${configDir}/dist",
+    "tsBuildInfoFile": "${configDir}/dist/.tsbuildinfo"
+  },
+  "include": ["${configDir}/src"]
 }

@@ -1,9 +1,5 @@
-# Prettier formats code and config only (decision 0016).
+# Prettier formats code and config only (decision 0016). It also skips everything in .gitignore.
 *.md
 docs/
 examples/
-research_notes/
 pnpm-lock.yaml
-dist/
-out/
-coverage/

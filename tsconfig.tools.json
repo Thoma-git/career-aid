@@ -3,7 +3,7 @@
   "compilerOptions": {
     "rootDir": ".",
     "outDir": "dist/tools",
-    "tsBuildInfoFile": "dist/tools/.tsbuildinfo",
+    "types": ["node"],
     "allowJs": true,
     "checkJs": true
   },
