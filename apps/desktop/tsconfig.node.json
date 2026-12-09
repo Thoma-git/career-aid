@@ -4,7 +4,8 @@
     "rootDir": ".",
     "outDir": "dist/node",
     "tsBuildInfoFile": "dist/node/.tsbuildinfo",
-    "types": ["node"]
+    "types": ["node"],
+    "allowImportingTsExtensions": true
   },
-  "include": ["src/main", "src/preload", "*.config.ts"]
+  "include": ["src/main", "src/preload", "*.config.ts", "renderer-alias.ts"]
 }

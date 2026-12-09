@@ -246,6 +246,7 @@
   --duration-base: 200ms;
   --duration-slow: 300ms;
   --duration-pulse: 1600ms;
+  --radius: 10px;
   --background: #f6f6f7;
   --foreground: #18181b;
   --card: #ffffff;

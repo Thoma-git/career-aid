@@ -772,6 +772,8 @@ function appShared() {
   for (const group of ['focus', 'stroke', 'layout', 'duration']) {
     walk(tokens[group], [], (token, path) => lines.push(`${cssVar([group, ...path].join('.'))}: ${token.$value.value}${token.$value.unit};`));
   }
+  // shadcn components size some corners as calc(var(--radius) - n px); their base radius is our lg.
+  lines.push(`--radius: ${px('radius.lg')};`);
   return lines;
 }
 

@@ -1,11 +1,10 @@
-import { resolve } from 'node:path';
-
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'electron-vite';
 import type { Plugin } from 'vite';
 
 import { DEV_CSP } from './src/main/app-protocol';
+import { rendererAlias } from './renderer-alias.ts';
 
 /**
  * The dev server's CSP, as a meta tag in index.html so it applies however the page is loaded.
@@ -35,7 +34,7 @@ export default defineConfig({
     },
   },
   renderer: {
-    resolve: { alias: { '@': resolve(import.meta.dirname, 'src/renderer/src') } },
+    resolve: { alias: rendererAlias },
     plugins: [react(), tailwindcss(), devCsp()],
     build: { minify: true },
   },
