@@ -29,7 +29,7 @@ Exact versions live in the package manifests; these are the majors and the reaso
 - **TypeScript 6.0.** TypeScript 7 lacks the API typescript-eslint needs.
 - **ESLint 10, flat config only** (`eslint.config.*`), with typescript-eslint, Prettier, react-hooks, jsx-a11y.
 - **pnpm 12** workspaces and catalogs. pnpm settings live in `pnpm-workspace.yaml`; install scripts run only for packages listed under `allowBuilds`.
-- **Vitest `projects`** in the root config, coverage with v8, fast-check for property tests. Playwright `_electron` + axe for E2E (Linux): `pnpm e2e` builds the E2E-fused app and runs `apps/desktop/e2e/*.e2e.ts`, headless locally (`E2E_HEADED=1` shows the window), under Xvfb in CI (decision 0021).
+- **Vitest `projects`** in the root config, coverage with v8, fast-check for property tests. Playwright `_electron` + axe for E2E (Linux): `pnpm e2e` builds the E2E-fused app and runs `apps/desktop/e2e/*.e2e.ts`, headless locally (`E2E_HEADED=1` shows the window), under Xvfb in CI, always in a private D-Bus session (decision 0021).
 - **Zod** for every schema; JSON Schema is generated from Zod into `docs/schema/`.
 
 ## Agent traps (decision 0008)

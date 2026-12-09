@@ -1,5 +1,6 @@
-// Launches the E2E-fused build (decision 0018: only it allows Playwright's inspector) with its own
-// temporary HOME, so the app's data and single-instance lock never touch a real profile.
+// Launches the E2E-fused build (decision 0018: only it allows Playwright's inspector) in a
+// throwaway home, so the app's data, caches and single-instance lock never touch a real profile.
+// `pnpm e2e` also runs inside `dbus-run-session`, so the app never sees the desktop's D-Bus session.
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -18,41 +19,73 @@ const headed = process.env['E2E_HEADED'] === '1';
 
 interface Fixtures {
   app: ElectronApplication;
-  window: Page;
-  /** Console errors and uncaught exceptions of the window, collected from its first load. */
+  /** The app's first window. */
+  page: Page;
+  /** Console errors and uncaught exceptions in the app's pages, from launch on. */
   pageErrors: string[];
+}
+
+/** Runs every step, even if one throws, then rethrows the first error. */
+async function cleanUp(...steps: (() => Promise<unknown>)[]) {
+  const errors: unknown[] = [];
+  for (const step of steps) await step().catch((error: unknown) => errors.push(error));
+  if (errors.length > 0) throw errors[0];
 }
 
 export const test = base.extend<Fixtures>({
   // eslint-disable-next-line no-empty-pattern -- Playwright requires the destructuring pattern.
-  app: async ({}, use, testInfo) => {
+  pageErrors: async ({}, use) => {
+    await use([]);
+  },
+
+  app: async ({ pageErrors }, use, testInfo) => {
     const home = await mkdtemp(join(tmpdir(), 'career-aid-e2e-'));
-    const app = await electron.launch({
-      executablePath: EXECUTABLE,
-      args: headed ? [] : ['--ozone-platform=headless'],
-      env: { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, '.config') },
-    });
-    await app.context().tracing.start({ screenshots: true, snapshots: true });
+    let app: ElectronApplication | undefined;
     try {
+      app = await electron.launch({
+        executablePath: EXECUTABLE,
+        args: headed ? [] : ['--ozone-platform=headless'],
+        env: {
+          ...process.env,
+          HOME: home,
+          XDG_CONFIG_HOME: join(home, '.config'),
+          XDG_DATA_HOME: join(home, '.local/share'),
+          XDG_STATE_HOME: join(home, '.local/state'),
+          XDG_CACHE_HOME: join(home, '.cache'),
+        },
+      });
+      // Context-wide listeners, attached before the first page has run any script.
+      const context = app.context();
+      context.on('console', (message) => {
+        if (message.type() === 'error') pageErrors.push(message.text());
+      });
+      context.on('weberror', (error) => pageErrors.push(error.error().message));
+      await context.tracing.start({ screenshots: true, snapshots: true });
+
       await use(app);
     } finally {
       const failed = testInfo.status !== testInfo.expectedStatus;
-      await app.context().tracing.stop(failed ? { path: testInfo.outputPath('trace.zip') } : {});
-      await app.close();
-      await rm(home, { recursive: true, force: true });
+      const started = app;
+      await cleanUp(
+        async () => {
+          if (started) {
+            await started
+              .context()
+              .tracing.stop(failed ? { path: testInfo.outputPath('trace.zip') } : {});
+          }
+        },
+        async () => {
+          await started?.close();
+        },
+        () => rm(home, { recursive: true, force: true }),
+      );
     }
   },
 
-  pageErrors: [[], { option: false }],
-
-  window: async ({ app, pageErrors }, use) => {
-    const window = await app.firstWindow();
-    window.on('console', (message) => {
-      if (message.type() === 'error') pageErrors.push(message.text());
-    });
-    window.on('pageerror', (error) => pageErrors.push(error.message));
-    await window.waitForLoadState('domcontentloaded');
-    await use(window);
+  page: async ({ app }, use) => {
+    const page = await app.firstWindow();
+    await page.waitForLoadState('domcontentloaded');
+    await use(page);
   },
 });
 

@@ -107,7 +107,7 @@ jobs:
       - name: E2E (Xvfb, D-Bus session)
         env:
           E2E_HEADED: '1'
-        run: xvfb-run -a dbus-run-session -- pnpm e2e
+        run: xvfb-run -a pnpm e2e # pnpm e2e starts its own D-Bus session
       - name: Upload traces of failed tests
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
