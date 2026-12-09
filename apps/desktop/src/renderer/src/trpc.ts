@@ -1,0 +1,8 @@
+import { createTRPCClient, routerType } from '@trpc/client';
+import { ipcLink } from 'electron-trpc/renderer';
+
+// A type-only import: no main-process code reaches the renderer bundle.
+import type { AppRouter } from '../../main/ipc/router';
+
+/** The renderer's only way to reach core. M0.8 wraps it in TanStack Query. */
+export const trpc = createTRPCClient({ router: routerType<AppRouter>(), links: [ipcLink()] });

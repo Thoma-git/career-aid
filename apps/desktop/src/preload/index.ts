@@ -1,3 +1,4 @@
-// Sandboxed preload. It exposes only the IPC link to the renderer (spec §3);
-// M0.5 adds the electron-trpc link here. Nothing else belongs in this file.
-export {};
+// The preload exposes exactly one thing to the page: the electron-trpc link (spec §3).
+import { exposeElectronTRPC } from 'electron-trpc/preload';
+
+exposeElectronTRPC();

@@ -19,6 +19,7 @@ import {
 } from './app-protocol';
 import { E2E_FUSES, RELEASE_FUSES } from './fuses';
 import { hardenSession, hardenWebContents, type HardenOptions } from './harden';
+import { isAllowedSender, type IpcSender } from './ipc/sender';
 import { webPreferences } from './web-preferences';
 
 describe('renderer web preferences', () => {
@@ -296,6 +297,26 @@ describe('web contents', () => {
     const attach = event();
     listeners['will-attach-webview']?.(attach, {}, { src: 'app://career-aid/index.html' });
     expect(attach.preventDefault).toHaveBeenCalled();
+  });
+});
+
+describe('IPC sender check', () => {
+  const isAppUrl = (url: string) => isSameOrigin(APP_ORIGIN, url);
+  const top = { url: `${APP_ORIGIN}/index.html`, parent: null };
+
+  it("accepts the top frame of the app's own page", () => {
+    expect(isAllowedSender(isAppUrl, { senderFrame: top })).toBe(true);
+  });
+
+  it.each([
+    ['another origin', { url: 'https://example.com/', parent: null }],
+    ['a look-alike host', { url: 'app://career-aid.example.com/', parent: null }],
+    ['a file: page', { url: 'file:///app/out/renderer/index.html', parent: null }],
+    ['an empty url', { url: '', parent: null }],
+    ['a sub-frame, even of the app', { url: `${APP_ORIGIN}/index.html`, parent: top }],
+    ['a frame that is gone', null],
+  ])('rejects %s', (_name, senderFrame: IpcSender['senderFrame']) => {
+    expect(isAllowedSender(isAppUrl, { senderFrame })).toBe(false);
   });
 });
 
