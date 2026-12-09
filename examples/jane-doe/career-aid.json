@@ -1,0 +1,10 @@
+{
+  "app": "career-aid",
+  "schemaVersion": 1,
+  "createdAt": "2026-12-01T09:00:00+01:00",
+  "createdWithAppVersion": "0.0.0",
+  "profileName": "Jane Doe",
+  "defaultDocumentLanguage": "de",
+  "locale": "de-CH",
+  "defaultThemeId": "01M8R9W90068460E9K0C5E11NM"
+}
