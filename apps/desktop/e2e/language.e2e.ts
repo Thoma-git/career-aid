@@ -49,6 +49,9 @@ test.describe('on a German system', () => {
   for (const theme of ['light', 'dark'] as const) {
     test(`German pages have no WCAG 2.2 AA violations in ${theme} (axe)`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: theme });
+      await expect
+        .poll(() => page.evaluate(() => document.documentElement.classList.contains('dark')))
+        .toBe(theme === 'dark');
       for (const [name, path] of [
         ['Start', '/'],
         ['Eingang', '/inbox'],
