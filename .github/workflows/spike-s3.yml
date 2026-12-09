@@ -1,0 +1,48 @@
+# Spike S3 (M0.14): the keychain probe on the CI runners (macOS Keychain, Windows Credential
+# Manager, headless GNOME Keyring). Throwaway; runs only when spikes/s3 changes.
+# Results are uploaded as an artifact and recorded in docs/milestones.md (S3).
+name: Spike S3 keychain
+
+on:
+  pull_request:
+    paths: ['spikes/s3/**', '.github/workflows/spike-s3.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: probe (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: spikes/s3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - run: pnpm install --frozen-lockfile
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gnome-keyring dbus
+      - if: runner.os == 'Linux'
+        run: |
+          dbus-run-session -- sh -c 'echo -n dummy-pw | gnome-keyring-daemon --unlock --components=secrets >/dev/null; node probe.mjs ci-${{ runner.os }}'
+      - if: runner.os != 'Linux'
+        run: node probe.mjs ci-${{ runner.os }}
+      # Each case is a row; the job passes even when one fails, so the artifact holds the answers.
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: s3-${{ runner.os }}
+          path: spikes/s3/results/
+          retention-days: 7
