@@ -1,14 +1,18 @@
 import { createFileRoute } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
 
 import { PlaceholderPage } from '@/components/app/placeholder-page';
 
-// English until M0.9 moves every string into i18next. Empty-state copy: IA §4.
-export const Route = createFileRoute('/repair')({
-  component: () => (
+// Empty-state copy: IA §4.
+export const Route = createFileRoute('/repair')({ component: Repair });
+
+function Repair() {
+  const { t } = useTranslation();
+  return (
     <PlaceholderPage
       to="/repair"
-      title="No issues"
-      description="The data folder is checked each time it opens; anything wrong shows up here with a fix."
+      title={t('repair.empty.title')}
+      description={t('repair.empty.description')}
     />
-  ),
-});
+  );
+}

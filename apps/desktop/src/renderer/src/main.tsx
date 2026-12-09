@@ -6,6 +6,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { TooltipProvider } from './components/ui/tooltip';
+import { initLanguage } from './lib/language';
 import { initTheme } from './lib/theme';
 import { routeTree } from './routeTree.gen';
 
@@ -33,6 +34,7 @@ const queryClient = new QueryClient({
 });
 
 initTheme();
+initLanguage();
 
 const root = document.getElementById('root');
 if (root) {

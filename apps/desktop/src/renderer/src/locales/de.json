@@ -1,0 +1,116 @@
+{
+  "about": {
+    "unreadable": "career-aid konnte seine Version nicht lesen.",
+    "version": "Version {{version}}"
+  },
+  "cvs": {
+    "empty": {
+      "description": "Erstellen Sie aus Ihrem Stammprofil einen allgemeinen Lebenslauf und passen Sie Kopien davon für Bewerbungen an.",
+      "title": "Noch keine Lebensläufe"
+    }
+  },
+  "documents": {
+    "empty": {
+      "description": "Laden Sie Notenauszüge, Arbeitszeugnisse und Zertifikate einmal hoch; Bewerbungen nehmen sie von hier.",
+      "title": "Noch keine Dokumente"
+    }
+  },
+  "home": {
+    "today": {
+      "empty": {
+        "description": "Erinnerungen, Gespräche und Fristen erscheinen hier, sobald sie anstehen.",
+        "title": "Heute steht nichts an"
+      },
+      "title": "Heute"
+    }
+  },
+  "inbox": {
+    "empty": {
+      "description": "Fügen Sie einen Link zu einem Inserat ein oder richten Sie eine gespeicherte Suche ein, um Vorschläge zu erhalten.",
+      "title": "Noch keine Stellen"
+    }
+  },
+  "language": {
+    "description": "Menüs und Meldungen erscheinen in dieser Sprache. Jeder Lebenslauf und jeder Brief hat seine eigene Sprache.",
+    "title": "Sprache"
+  },
+  "letters": {
+    "empty": {
+      "description": "Briefe und Nachrichten, die Sie für Bewerbungen schreiben, erscheinen hier.",
+      "title": "Noch keine Briefe"
+    }
+  },
+  "nav": {
+    "cvs": "Lebensläufe",
+    "documents": "Dokumente",
+    "home": "Start",
+    "inbox": "Eingang",
+    "label": "Hauptnavigation",
+    "letters": "Briefe",
+    "material": "Material",
+    "profile": "Profil",
+    "repair": "Reparatur-Center",
+    "settings": "Einstellungen",
+    "statistics": "Statistik",
+    "tracker": "Bewerbungen"
+  },
+  "notFound": {
+    "action": "Zu Start",
+    "description": "Der Link ist vielleicht veraltet. Unter Start sehen Sie, was heute ansteht.",
+    "heading": "Seite nicht gefunden",
+    "title": "Diese Seite gibt es nicht"
+  },
+  "palette": {
+    "actions": "Aktionen",
+    "description": "Zu einer Seite wechseln oder eine Aktion ausführen",
+    "empty": "Keine Treffer.",
+    "goTo": "Wechseln zu",
+    "goToPlace": "Wechseln zu {{place}}",
+    "language": "Sprache: {{language}}",
+    "placeholder": "Suchen oder Befehl ausführen",
+    "theme": "Farbmodus: {{theme}}",
+    "title": "Befehlspalette"
+  },
+  "profile": {
+    "empty": {
+      "description": "Ihre Erfahrung, Ausbildung und Fähigkeiten erscheinen hier, sobald Sie einen Lebenslauf importieren oder sie erfassen.",
+      "title": "Noch kein Profil"
+    }
+  },
+  "repair": {
+    "empty": {
+      "description": "Der Datenordner wird bei jedem Öffnen geprüft; Probleme erscheinen hier mit einer Lösung.",
+      "title": "Keine Probleme"
+    }
+  },
+  "settings": {
+    "about": "Über career-aid",
+    "appearance": "Darstellung",
+    "language": "Sprache"
+  },
+  "sidebar": {
+    "aiOff": "KI aus",
+    "localOnly": "Nur lokal",
+    "noWorkspace": "Kein Arbeitsbereich geöffnet"
+  },
+  "statistics": {
+    "empty": {
+      "description": "Die Statistik beginnt, sobald Sie sich auf einige Stellen beworben haben.",
+      "title": "Noch keine Statistik"
+    }
+  },
+  "theme": {
+    "dark": "Dunkel",
+    "description": "«System» folgt der hellen oder dunklen Einstellung Ihres Computers.",
+    "light": "Hell",
+    "system": "System",
+    "title": "Farbmodus"
+  },
+  "tracker": {
+    "empty": {
+      "action": "Zum Eingang",
+      "description": "Starten Sie eine Bewerbung aus einer Stelle im Eingang.",
+      "title": "Noch keine Bewerbungen"
+    }
+  }
+}

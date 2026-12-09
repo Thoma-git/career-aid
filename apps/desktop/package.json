@@ -13,7 +13,8 @@
     "package:e2e": "electron-vite build && electron-builder --dir --config electron-builder.e2e.config.ts",
     "fuses": "electron-fuses read --app",
     "e2e": "pnpm package:e2e && pnpm e2e:run",
-    "e2e:run": "dbus-run-session -- playwright test"
+    "e2e:run": "dbus-run-session -- playwright test",
+    "i18n:check": "i18next-cli lint && i18next-cli extract --ci --dry-run"
   },
   "devDependencies": {
     "@axe-core/playwright": "catalog:",
@@ -37,9 +38,12 @@
     "electron-builder": "catalog:",
     "electron-trpc": "catalog:",
     "electron-vite": "catalog:",
+    "i18next": "catalog:",
+    "i18next-cli": "catalog:",
     "lucide-react": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
+    "react-i18next": "catalog:",
     "tailwindcss": "catalog:",
     "tw-animate-css": "catalog:",
     "vite": "catalog:",

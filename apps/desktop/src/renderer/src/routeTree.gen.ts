@@ -21,6 +21,7 @@ import { Route as ProfileIndexRouteImport } from './routes/profile.index'
 import { Route as SettingsIndexRouteImport } from './routes/settings.index'
 import { Route as SettingsAboutRouteImport } from './routes/settings.about'
 import { Route as SettingsAppearanceRouteImport } from './routes/settings.appearance'
+import { Route as SettingsLanguageRouteImport } from './routes/settings.language'
 import { Route as TrackerIndexRouteImport } from './routes/tracker.index'
 
 const IndexRoute = IndexRouteImport.update({
@@ -83,6 +84,11 @@ const SettingsAppearanceRoute = SettingsAppearanceRouteImport.update({
   path: '/appearance',
   getParentRoute: () => SettingsRoute,
 } as any)
+const SettingsLanguageRoute = SettingsLanguageRouteImport.update({
+  id: '/language',
+  path: '/language',
+  getParentRoute: () => SettingsRoute,
+} as any)
 const TrackerIndexRoute = TrackerIndexRouteImport.update({
   id: '/tracker/',
   path: '/tracker/',
@@ -96,6 +102,7 @@ export interface FileRoutesByFullPath {
   '/statistics': typeof StatisticsRoute
   '/settings/about': typeof SettingsAboutRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
+  '/settings/language': typeof SettingsLanguageRoute
   '/cvs/': typeof CvsIndexRoute
   '/documents/': typeof DocumentsIndexRoute
   '/inbox/': typeof InboxIndexRoute
@@ -110,6 +117,7 @@ export interface FileRoutesByTo {
   '/statistics': typeof StatisticsRoute
   '/settings/about': typeof SettingsAboutRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
+  '/settings/language': typeof SettingsLanguageRoute
   '/cvs': typeof CvsIndexRoute
   '/documents': typeof DocumentsIndexRoute
   '/inbox': typeof InboxIndexRoute
@@ -126,6 +134,7 @@ export interface FileRoutesById {
   '/statistics': typeof StatisticsRoute
   '/settings/about': typeof SettingsAboutRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
+  '/settings/language': typeof SettingsLanguageRoute
   '/cvs/': typeof CvsIndexRoute
   '/documents/': typeof DocumentsIndexRoute
   '/inbox/': typeof InboxIndexRoute
@@ -143,6 +152,7 @@ export interface FileRouteTypes {
     | '/statistics'
     | '/settings/about'
     | '/settings/appearance'
+    | '/settings/language'
     | '/cvs/'
     | '/documents/'
     | '/inbox/'
@@ -157,6 +167,7 @@ export interface FileRouteTypes {
     | '/statistics'
     | '/settings/about'
     | '/settings/appearance'
+    | '/settings/language'
     | '/cvs'
     | '/documents'
     | '/inbox'
@@ -172,6 +183,7 @@ export interface FileRouteTypes {
     | '/statistics'
     | '/settings/about'
     | '/settings/appearance'
+    | '/settings/language'
     | '/cvs/'
     | '/documents/'
     | '/inbox/'
@@ -280,6 +292,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsAppearanceRouteImport
       parentRoute: typeof SettingsRoute
     }
+    '/settings/language': {
+      id: '/settings/language'
+      path: '/language'
+      fullPath: '/settings/language'
+      preLoaderRoute: typeof SettingsLanguageRouteImport
+      parentRoute: typeof SettingsRoute
+    }
     '/tracker/': {
       id: '/tracker/'
       path: '/tracker'
@@ -293,12 +312,14 @@ declare module '@tanstack/react-router' {
 interface SettingsRouteChildren {
   SettingsAboutRoute: typeof SettingsAboutRoute
   SettingsAppearanceRoute: typeof SettingsAppearanceRoute
+  SettingsLanguageRoute: typeof SettingsLanguageRoute
   SettingsIndexRoute: typeof SettingsIndexRoute
 }
 
 const SettingsRouteChildren: SettingsRouteChildren = {
   SettingsAboutRoute: SettingsAboutRoute,
   SettingsAppearanceRoute: SettingsAppearanceRoute,
+  SettingsLanguageRoute: SettingsLanguageRoute,
   SettingsIndexRoute: SettingsIndexRoute,
 }
 

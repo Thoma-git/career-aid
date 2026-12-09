@@ -1,0 +1,116 @@
+{
+  "about": {
+    "unreadable": "career-aid couldn't read its version.",
+    "version": "Version {{version}}"
+  },
+  "cvs": {
+    "empty": {
+      "description": "Create a General CV from your master profile, then tailor copies for applications.",
+      "title": "No CVs yet"
+    }
+  },
+  "documents": {
+    "empty": {
+      "description": "Upload transcripts, references and certificates once; applications pick them from here.",
+      "title": "No documents yet"
+    }
+  },
+  "home": {
+    "today": {
+      "empty": {
+        "description": "Reminders, interviews and deadlines appear here when they come up.",
+        "title": "Nothing due today"
+      },
+      "title": "Today"
+    }
+  },
+  "inbox": {
+    "empty": {
+      "description": "Paste a link to a posting, or set up a saved search to get recommendations.",
+      "title": "No jobs yet"
+    }
+  },
+  "language": {
+    "description": "Menus and messages appear in this language. Each CV and letter has its own language.",
+    "title": "Language"
+  },
+  "letters": {
+    "empty": {
+      "description": "Letters and messages you write for applications appear here.",
+      "title": "No letters yet"
+    }
+  },
+  "nav": {
+    "cvs": "CVs",
+    "documents": "Documents",
+    "home": "Home",
+    "inbox": "Inbox",
+    "label": "Main",
+    "letters": "Letters",
+    "material": "Material",
+    "profile": "Profile",
+    "repair": "Repair Center",
+    "settings": "Settings",
+    "statistics": "Statistics",
+    "tracker": "Tracker"
+  },
+  "notFound": {
+    "action": "Go to Home",
+    "description": "The link may be out of date. Home shows what needs you today.",
+    "heading": "Page not found",
+    "title": "This page doesn't exist"
+  },
+  "palette": {
+    "actions": "Actions",
+    "description": "Go to a screen or run an action",
+    "empty": "Nothing matches.",
+    "goTo": "Go to",
+    "goToPlace": "Go to {{place}}",
+    "language": "Language: {{language}}",
+    "placeholder": "Search or run a command",
+    "theme": "Theme: {{theme}}",
+    "title": "Command palette"
+  },
+  "profile": {
+    "empty": {
+      "description": "Your experience, education and skills appear here once you import a CV or add them.",
+      "title": "No profile yet"
+    }
+  },
+  "repair": {
+    "empty": {
+      "description": "The data folder is checked each time it opens; anything wrong shows up here with a fix.",
+      "title": "No issues"
+    }
+  },
+  "settings": {
+    "about": "About",
+    "appearance": "Appearance",
+    "language": "Language"
+  },
+  "sidebar": {
+    "aiOff": "AI off",
+    "localOnly": "Local only",
+    "noWorkspace": "No workspace open"
+  },
+  "statistics": {
+    "empty": {
+      "description": "Statistics start once you've applied to a few jobs.",
+      "title": "No statistics yet"
+    }
+  },
+  "theme": {
+    "dark": "Dark",
+    "description": "System follows your computer's light or dark setting.",
+    "light": "Light",
+    "system": "System",
+    "title": "Theme"
+  },
+  "tracker": {
+    "empty": {
+      "action": "Go to Inbox",
+      "description": "Start one from a job in the Inbox.",
+      "title": "No applications yet"
+    }
+  }
+}

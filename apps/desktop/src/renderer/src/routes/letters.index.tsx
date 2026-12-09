@@ -1,14 +1,18 @@
 import { createFileRoute } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
 
 import { PlaceholderPage } from '@/components/app/placeholder-page';
 
-// English until M0.9 moves every string into i18next. Empty-state copy: IA §4.
-export const Route = createFileRoute('/letters/')({
-  component: () => (
+// Empty-state copy: IA §4.
+export const Route = createFileRoute('/letters/')({ component: Letters });
+
+function Letters() {
+  const { t } = useTranslation();
+  return (
     <PlaceholderPage
       to="/letters"
-      title="No letters yet"
-      description="Letters and messages you write for applications appear here."
+      title={t('letters.empty.title')}
+      description={t('letters.empty.description')}
     />
-  ),
-});
+  );
+}

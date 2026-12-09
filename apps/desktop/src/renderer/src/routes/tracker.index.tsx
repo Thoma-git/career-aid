@@ -1,20 +1,24 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
 
 import { PlaceholderPage } from '@/components/app/placeholder-page';
 import { Button } from '@/components/ui/button';
 
-// English until M0.9 moves every string into i18next. Empty-state copy: IA §4.
-export const Route = createFileRoute('/tracker/')({
-  component: () => (
+// Empty-state copy: IA §4.
+export const Route = createFileRoute('/tracker/')({ component: Tracker });
+
+function Tracker() {
+  const { t } = useTranslation();
+  return (
     <PlaceholderPage
       to="/tracker"
-      title="No applications yet"
-      description="Start one from a job in the Inbox."
+      title={t('tracker.empty.title')}
+      description={t('tracker.empty.description')}
       action={
         <Button variant="outline" render={<Link to="/inbox" />}>
-          Go to Inbox
+          {t('tracker.empty.action')}
         </Button>
       }
     />
-  ),
-});
+  );
+}

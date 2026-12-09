@@ -1,4 +1,5 @@
 import { SearchIcon } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
 import { PALETTE_KEY } from '@/lib/shortcuts';
@@ -16,6 +17,7 @@ export function PageHeader({
   subtitle?: string;
   action?: React.ReactNode;
 }) {
+  const { t } = useTranslation();
   const openPalette = useOpenPalette();
   return (
     <header className="flex flex-wrap items-center gap-4">
@@ -29,7 +31,7 @@ export function PageHeader({
         className="h-auto min-w-[260px] justify-start gap-2 bg-card py-2 pr-2.5 pl-3 font-normal text-muted-foreground collapsed:min-w-0"
       >
         <SearchIcon aria-hidden />
-        <span className="flex-1 text-left collapsed:sr-only">Search or run a command</span>
+        <span className="flex-1 text-left collapsed:sr-only">{t('palette.placeholder')}</span>
         <KeyHint shortcut={PALETTE_KEY} />
       </Button>
       {action}

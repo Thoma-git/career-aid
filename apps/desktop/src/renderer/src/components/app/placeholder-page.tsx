@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+
 import { EmptyState } from '@/components/app/empty-state';
 import { PageHeader } from '@/components/app/page-header';
 import { navItem, type NavPath } from '@/lib/nav';
@@ -17,10 +19,11 @@ export function PlaceholderPage({
   description: string;
   action?: React.ReactNode;
 }) {
+  const { t } = useTranslation();
   const item = navItem(to);
   return (
     <>
-      <PageHeader title={item.label} />
+      <PageHeader title={item.label(t)} />
       <EmptyState icon={item.icon} title={title} description={description} action={action} />
     </>
   );
