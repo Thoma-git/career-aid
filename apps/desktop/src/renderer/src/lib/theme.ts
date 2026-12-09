@@ -16,7 +16,7 @@ export function isDark(choice: ThemeChoice, systemDark: boolean): boolean {
   return choice === 'dark' || (choice === 'system' && systemDark);
 }
 
-export function readThemeChoice(): ThemeChoice {
+function readThemeChoice(): ThemeChoice {
   try {
     return parseThemeChoice(localStorage.getItem(THEME_KEY));
   } catch {
@@ -25,7 +25,7 @@ export function readThemeChoice(): ThemeChoice {
 }
 
 /** Stores the choice and applies it; with "system", follows the OS until the returned stop is called. */
-export function applyThemeChoice(choice: ThemeChoice): () => void {
+function applyThemeChoice(choice: ThemeChoice): () => void {
   try {
     localStorage.setItem(THEME_KEY, choice);
   } catch {
@@ -39,5 +39,30 @@ export function applyThemeChoice(choice: ThemeChoice): () => void {
   query.addEventListener('change', apply);
   return () => {
     query.removeEventListener('change', apply);
+  };
+}
+
+// One choice for the whole renderer: the Settings switch and the palette both set it, and
+// main.tsx starts it so the app follows the OS from launch, whichever page is open.
+let current: ThemeChoice | undefined;
+let stopFollowing: () => void = () => undefined;
+const listeners = new Set<() => void>();
+
+export function getThemeChoice(): ThemeChoice {
+  current ??= readThemeChoice();
+  return current;
+}
+
+export function setThemeChoice(choice: ThemeChoice): void {
+  stopFollowing();
+  stopFollowing = applyThemeChoice(choice);
+  current = choice;
+  for (const listener of listeners) listener();
+}
+
+export function subscribeThemeChoice(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
   };
 }
