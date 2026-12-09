@@ -1,8 +1,11 @@
 // Puts the pinned Typst CLI into apps/desktop/resources/typst/ (gitignored, never committed;
 // spec §3, decision 0006). Run before packaging, by `pnpm package` and in CI:
-//   node scripts/fetch-typst/cli.ts
+//   node scripts/fetch-typst/cli.ts [--optional]
+// --optional (unpacked builds via `pnpm package`): on a platform without a pinned release, warn and
+// build without Typst instead of failing. Release builds (`pnpm dist`) never pass it.
 // Downloads the official release archive, checks its SHA-256 before extracting anything, and keeps
-// the binary with its LICENSE and NOTICE. Does nothing when the stamp shows the pinned release.
+// the binary with its LICENSE and NOTICE. Does nothing when the stamp shows the pinned release and
+// all three files are there.
 // Exit codes: 0 in place, 1 failed (unpinned platform, download error, checksum mismatch).
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -16,9 +19,20 @@ const STAMP = join(TARGET, '.stamp');
 const KEEP = ['typst', 'LICENSE', 'NOTICE'];
 
 async function main(): Promise<void> {
-  const asset = typstAsset(process.platform, process.arch);
+  let asset;
+  try {
+    asset = typstAsset(process.platform, process.arch);
+  } catch (error) {
+    if (!process.argv.includes('--optional')) throw error;
+    console.warn(`fetch-typst: ${(error as Error).message}; building without Typst.`);
+    return;
+  }
   const stamp = stampFor(asset);
-  if (existsSync(STAMP) && readFileSync(STAMP, 'utf8') === stamp) {
+  const inPlace =
+    existsSync(STAMP) &&
+    readFileSync(STAMP, 'utf8') === stamp &&
+    KEEP.every((name) => existsSync(join(TARGET, name)));
+  if (inPlace) {
     console.log(`Typst already in place: ${stamp.trim()}`);
     return;
   }

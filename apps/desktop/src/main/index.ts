@@ -55,14 +55,21 @@ function createWindow(): void {
 // Must run before `ready`.
 protocol.registerSchemesAsPrivileged(PRIVILEGED_SCHEMES);
 
-const refusal = sandboxRefusal(
-  (name) => app.commandLine.hasSwitch(name),
-  app.getPreferredSystemLanguages(),
-);
+const refusal = sandboxRefusal({
+  hasSwitch: (name) => app.commandLine.hasSwitch(name),
+  env: process.env,
+  preferredLanguages: app.getPreferredSystemLanguages(),
+});
 if (refusal) {
-  // Safe before `ready`; nothing else has started yet.
-  dialog.showErrorBox(refusal.title, refusal.message);
-  app.exit(1);
+  // No window, no lock, no IPC: just the message. Before `ready` Linux prints the box to stderr
+  // only, and with no display at all (headless) it can't open one.
+  console.error(`${refusal.title}\n${refusal.message}`);
+  void app.whenReady().then(() => {
+    if (app.commandLine.getSwitchValue('ozone-platform') !== 'headless') {
+      dialog.showErrorBox(refusal.title, refusal.message);
+    }
+    app.exit(1);
+  });
 } else if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {

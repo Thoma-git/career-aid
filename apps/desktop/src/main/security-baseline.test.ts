@@ -341,25 +341,36 @@ describe('fuses', () => {
 });
 
 describe('Chromium sandbox', () => {
-  const switches =
-    (...names: string[]) =>
-    (name: string) =>
-      names.includes(name);
+  const launch = (switches: string[] = [], env: NodeJS.ProcessEnv = {}, languages = ['en-GB']) => ({
+    hasSwitch: (name: string) => switches.includes(name),
+    env,
+    preferredLanguages: languages,
+  });
 
   it('lets the app start when the sandbox is on', () => {
-    expect(sandboxRefusal(switches(), ['en-GB'])).toBeNull();
+    expect(sandboxRefusal(launch())).toBeNull();
+    expect(sandboxRefusal(launch(['disable-setuid-sandbox']))).toBeNull();
   });
 
   // The AppImage launcher adds --no-sandbox by itself where user namespaces are blocked
-  // (electron-builder's static runtime); the app refuses rather than run unprotected (M0.11).
-  it('refuses to start with --no-sandbox and says how to fix it', () => {
-    const refusal = sandboxRefusal(switches('no-sandbox'), ['en-GB']);
+  // (electron-builder's static runtime); the app refuses rather than run unprotected (decision 0025).
+  it.each([
+    'no-sandbox',
+    'disable-namespace-sandbox',
+    'disable-seccomp-filter-sandbox',
+    'disable-gpu-sandbox',
+  ])('refuses to start with --%s and says how to fix it', (name) => {
+    const refusal = sandboxRefusal(launch([name]));
     expect(refusal?.title).toMatch(/sandbox/);
     expect(refusal?.message).toMatch(/AppArmor/);
   });
 
+  it('refuses ELECTRON_DISABLE_SANDBOX', () => {
+    expect(sandboxRefusal(launch([], { ELECTRON_DISABLE_SANDBOX: '1' }))).not.toBeNull();
+  });
+
   it('explains it in German when the system prefers German, with Swiss spelling', () => {
-    const refusal = sandboxRefusal(switches('no-sandbox'), ['de-CH', 'en-US']);
+    const refusal = sandboxRefusal(launch(['no-sandbox'], {}, ['de-CH', 'en-US']));
     expect(refusal?.title).toMatch(/Sandbox/);
     expect(refusal?.title).not.toMatch(/ß/);
     expect(refusal?.message).not.toMatch(/ß/);

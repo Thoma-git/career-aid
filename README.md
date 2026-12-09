@@ -35,21 +35,21 @@ sha256sum --check --ignore-missing SHA256SUMS
 
 **deb (Ubuntu, Debian):** `sudo apt install ./career-aid_<version>_amd64.deb`. It installs an AppArmor profile that lets the app use its sandbox on Ubuntu 24.04 and later.
 
-**AppImage (any distribution):** make it executable (`chmod +x career-aid-<version>-x86_64.AppImage`) and run it. career-aid always runs with the Chromium sandbox on. Ubuntu 24.04 and later can block the user namespaces the sandbox needs; career-aid then says so and quits instead of running unprotected. To allow them for the AppImage, add an AppArmor profile once (needs sudo):
+**AppImage (any distribution):** put it in `~/Applications`, make it executable (`chmod +x ~/Applications/career-aid-<version>-x86_64.AppImage`) and run it. career-aid always runs with the Chromium sandbox on. Ubuntu 24.04 and later can block the user namespaces the sandbox needs; career-aid then says so and quits instead of running unprotected. To allow them for the AppImage, add an AppArmor profile once (needs sudo):
 
 ```sh
 sudo tee /etc/apparmor.d/career-aid-appimage >/dev/null <<'EOF'
 abi <abi/4.0>,
 include <tunables/global>
 
-profile career-aid-appimage /tmp/.mount_career*/career-aid flags=(unconfined) {
+profile career-aid-appimage @{HOME}/Applications/career-aid-*.AppImage flags=(unconfined) {
   userns,
 }
 EOF
 sudo apparmor_parser --replace /etc/apparmor.d/career-aid-appimage
 ```
 
-Or install the deb, which does this for you.
+The profile covers the AppImage file, so it also covers the launcher's own check for user namespaces. Or install the deb, which sets this up for you.
 
 ## Build from source
 

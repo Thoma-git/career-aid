@@ -20,8 +20,9 @@ const config: Configuration = {
   extraResources: [
     { from: 'resources/typst', to: 'typst', filter: ['typst', 'LICENSE', 'NOTICE'] },
   ],
-  // The static AppImage runtime needs no FUSE 2 on the host, and unlike the legacy toolset it does
-  // not add --no-sandbox to the launcher: the Chromium sandbox stays on (spec §3, MUST).
+  // The static AppImage runtime needs no FUSE 2 on the host and writes no --no-sandbox into the
+  // launcher. Its AppRun still adds --no-sandbox where user namespaces are blocked; the app then
+  // refuses to start (src/main/sandbox-guard.ts, decision 0025).
   toolsets: { appimage: '1.0.3' },
   linux: {
     target: 'dir',
