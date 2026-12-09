@@ -4,7 +4,7 @@ Started 2026-12-08 · Owner: Thoma-git · Decisions: [0012](decisions/0012-roadm
 
 This is the single place that tracks progress from an empty repository to a polished v1.0. The spec says **what** to build; this file says **in which order, in which steps, and how each step is checked**. Evidence (spike results, demo notes) goes to [`milestones.md`](milestones.md); decisions go to [`decisions/`](decisions/).
 
-> **▶ Current step:** M0.15 — S4 OS integration
+> **▶ Current step:** M0.14a — Fix flaky theme E2E test
 
 ---
 
@@ -179,6 +179,7 @@ Results go to `milestones.md`; a failed spike is raised with the owner before M1
 - [x] **M0.12** · M · **S1** Linux smoke and footprint on the owner's machine (Ubuntu GNOME, Wayland, AMD iGPU): Base UI dialogs, 3,000-row virtual list, CodeMirror with German dead keys, a react-pdf page, a Recharts chart; idle memory after 10 min (`smem`); installer sizes. 👤 — 2026-12-09, PR #35
 - [x] **M0.13** · M · **S2** Typst CLI: a 2-page Jane Doe CV (from D.8) compiled 20× cold to PDF and per-page SVG/PNG; byte-identical output; preview latency against the 300 ms debounce; page images a local vision model can read. — 2026-12-09, PR #36
 - [x] **M0.14** · M · **S3** Keychain: `@napi-rs/keyring` on GNOME (host), KDE and a window manager without Secret Service (VMs); macOS and Windows via CI runners only. Clear message per error code, no silent fallback. 👤 — 2026-12-09, PR #37
+- [ ] **M0.14a** · S · Fix the flaky E2E test "the theme follows the OS until a choice is made" (`apps/desktop/e2e/design-system.e2e.ts`): it failed 2 of 3 runs on PR #37 on GitHub's ubuntu-26.04 image 20261207 (dark scheme not applied within 5 s after `emulateMedia`), while main and local runs passed. Find the cause (renderer listener vs. emulation timing) with `diagnosing-bugs`, fix the app or the test, and prove it with 10 consecutive green CI runs.
 - [ ] **M0.15** · M · **S4** OS integration: AppImage on the owner's Ubuntu 26.04 host and a Fedora VM, deb with AppArmor (and the README's AppImage profile), rpm added to the release build (decision 0025), tray on GNOME with/without AppIndicator and on KDE, autostart minimised, notifications, opt-in update notice against GitHub Releases. 👤
 - [ ] **M0.16** · M · **S5** AI streaming and capture: `streamText` through a tRPC subscription with cancel using **Ollama** (`num_ctx` per call, JSON-schema output, what Ollama / llama.cpp / LM Studio report about a model); capture three public postings with `outerHTML` + `printToPDF`; Readability on linkedom over ~30 saved postings (kept outside the repository; only counts and rates are recorded); JSON-LD hit rate. 🔑 Anthropic and Gemini streaming only with the owner's yes.
 - [ ] **M0.17** · S · **S6** Data scale and CI: a Jane Doe folder scaled to 500 jobs opens (parse, validate, MiniSearch) in < 2 s; Playwright E2E green on GitHub Actions.
