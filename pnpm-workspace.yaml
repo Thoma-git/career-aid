@@ -12,7 +12,7 @@ catalog:
   # 11.36.8 was under a day old at M0.5.
   '@trpc/client': 11.36.7
   '@trpc/server': 11.36.7
-  '@types/node': 24.19.4
+  '@types/node': 26.6.11
   '@types/react': 19.3.3
   '@types/react-dom': 19.3.0
   '@vitejs/plugin-react': 6.3.1
