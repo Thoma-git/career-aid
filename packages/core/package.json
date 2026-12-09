@@ -9,6 +9,7 @@
     ".": "./src/index.ts"
   },
   "devDependencies": {
-    "fast-check": "catalog:"
+    "fast-check": "catalog:",
+    "vitest": "catalog:"
   }
 }

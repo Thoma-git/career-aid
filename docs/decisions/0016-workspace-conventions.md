@@ -25,3 +25,5 @@ Roadmap step M0.2 sets up the pnpm monorepo. The spec (§3) names pnpm workspace
 - No package build step to keep in sync; the Electron build (M0.4) bundles the source packages directly.
 - `dist/` folders hold only declarations and build info and are never committed.
 - An urgent security fix younger than a day needs an explicit `minimumReleaseAgeExclude` entry, added in a reviewed change.
+- `packages/core`, `packages/ai` and `packages/render` compile without Node typings (`types: []`), and ESLint bans Node built-in imports in them, so the `Platform` boundary (spec §3) is checked, not just agreed.
+- Vitest projects and coverage already include `apps/*`. TypeScript references can't use globs, so M0.4 adds `apps/desktop` to the root `tsconfig.json` by hand.
