@@ -20,6 +20,7 @@ import {
 import { E2E_FUSES, RELEASE_FUSES } from './fuses';
 import { hardenSession, hardenWebContents, type HardenOptions } from './harden';
 import { isAllowedSender, type IpcSender } from './ipc/sender';
+import { sandboxRefusal } from './sandbox-guard';
 import { webPreferences } from './web-preferences';
 
 describe('renderer web preferences', () => {
@@ -336,5 +337,40 @@ describe('fuses', () => {
 
   it('differ in the E2E build only by the inspect arguments Playwright needs', () => {
     expect(E2E_FUSES).toEqual({ ...RELEASE_FUSES, enableNodeCliInspectArguments: true });
+  });
+});
+
+describe('Chromium sandbox', () => {
+  const launch = (switches: string[] = [], env: NodeJS.ProcessEnv = {}, languages = ['en-GB']) => ({
+    hasSwitch: (name: string) => switches.includes(name),
+    env,
+    preferredLanguages: languages,
+  });
+
+  it('lets the app start when the sandbox is on', () => {
+    expect(sandboxRefusal(launch())).toBeNull();
+    expect(sandboxRefusal(launch(['disable-setuid-sandbox']))).toBeNull();
+  });
+
+  it.each([
+    'no-sandbox',
+    'disable-namespace-sandbox',
+    'disable-seccomp-filter-sandbox',
+    'disable-gpu-sandbox',
+  ])('refuses to start with --%s and says how to fix it', (name) => {
+    const refusal = sandboxRefusal(launch([name]));
+    expect(refusal?.title).toMatch(/sandbox/);
+    expect(refusal?.message).toMatch(/AppArmor/);
+  });
+
+  it('refuses ELECTRON_DISABLE_SANDBOX', () => {
+    expect(sandboxRefusal(launch([], { ELECTRON_DISABLE_SANDBOX: '1' }))).not.toBeNull();
+  });
+
+  it('explains it in German when the system prefers German, with Swiss spelling', () => {
+    const refusal = sandboxRefusal(launch(['no-sandbox'], {}, ['de-CH', 'en-US']));
+    expect(refusal?.title).toMatch(/Sandbox/);
+    expect(refusal?.title).not.toMatch(/ß/);
+    expect(refusal?.message).not.toMatch(/ß/);
   });
 });

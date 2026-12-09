@@ -25,7 +25,31 @@ Profile editing, CV rendering, tracking and documents work without any AI.
 
 ## Install
 
-Coming with v0.1.0 (Linux AppImage and deb first; macOS and Windows at v1.0). Installers will be unsigned; this section will explain how to open them on each OS.
+Download from [GitHub Releases](https://github.com/Thoma-git/career-aid/releases): Linux for now (x64, AppImage and deb); macOS and Windows arrive with v1.0. Installers are unsigned. Check a download against the release's `SHA256SUMS`:
+
+```sh
+sha256sum --check --ignore-missing SHA256SUMS
+```
+
+### Linux
+
+**deb (Ubuntu, Debian):** `sudo apt install ./career-aid_<version>_amd64.deb`. It installs an AppArmor profile that lets the app use its sandbox on Ubuntu 24.04 and later.
+
+**AppImage (any distribution):** put it in `~/Applications`, make it executable (`chmod +x ~/Applications/career-aid-<version>-x86_64.AppImage`) and run it. career-aid always runs with the Chromium sandbox on. Ubuntu 24.04 and later can block the user namespaces the sandbox needs; career-aid then says so and quits instead of running unprotected. To allow them for the AppImage, add an AppArmor profile once (needs sudo):
+
+```sh
+sudo tee /etc/apparmor.d/career-aid-appimage >/dev/null <<'EOF'
+abi <abi/4.0>,
+include <tunables/global>
+
+profile career-aid-appimage @{HOME}/Applications/career-aid-*.AppImage flags=(unconfined) {
+  userns,
+}
+EOF
+sudo apparmor_parser --replace /etc/apparmor.d/career-aid-appimage
+```
+
+The profile covers the AppImage file, so it also covers the launcher's own check for user namespaces. Or install the deb, which sets this up for you.
 
 ## Build from source
 

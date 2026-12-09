@@ -104,6 +104,10 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # The app runs only with the Chromium sandbox (decision 0025), which needs unprivileged user
+      # namespaces; Ubuntu runners restrict them through AppArmor. This throwaway runner allows them.
+      - name: Allow user namespaces for the Chromium sandbox
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: E2E (Xvfb, D-Bus session)
         env:
           E2E_HEADED: '1'

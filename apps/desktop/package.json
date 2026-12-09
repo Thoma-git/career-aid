@@ -9,8 +9,10 @@
   "scripts": {
     "dev": "electron-vite dev",
     "build": "electron-vite build",
-    "package": "electron-vite build && electron-builder --dir --config electron-builder.config.ts",
+    "fetch-typst": "node ../../scripts/fetch-typst/cli.ts",
+    "package": "pnpm fetch-typst --optional && electron-vite build && electron-builder --dir --config electron-builder.config.ts",
     "package:e2e": "electron-vite build && electron-builder --dir --config electron-builder.e2e.config.ts",
+    "dist": "pnpm fetch-typst && electron-vite build && electron-builder --linux AppImage deb --config electron-builder.config.ts",
     "fuses": "electron-fuses read --app",
     "e2e": "pnpm package:e2e && pnpm e2e:run",
     "e2e:run": "dbus-run-session -- playwright test",

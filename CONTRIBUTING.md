@@ -19,6 +19,24 @@ Core, AI, render and platform code is written test-first. Before opening a pull 
 
 AI features are developed against local models (for example Ollama); tests use a mock provider and never call a real AI API.
 
+### The Chromium sandbox on Ubuntu 24.04 and later
+
+career-aid refuses to run without the Chromium sandbox, and so do `pnpm dev`, `pnpm e2e` and the unpacked builds (decision 0025). Ubuntu 24.04 and later restrict the user namespaces the sandbox needs. If the app quits with "career-aid can't start without its sandbox" or Electron reports "No usable sandbox", allow them once for the development binaries (needs sudo):
+
+```sh
+sudo tee /etc/apparmor.d/career-aid-dev >/dev/null <<'EOF'
+abi <abi/4.0>,
+include <tunables/global>
+
+profile career-aid-dev @{HOME}/**/{node_modules/electron/dist/electron,release/*/linux-unpacked/career-aid} flags=(unconfined) {
+  userns,
+}
+EOF
+sudo apparmor_parser --replace /etc/apparmor.d/career-aid-dev
+```
+
+CI lifts the restriction on its throwaway runner instead.
+
 ## Personal data
 
 The repository is public and holds **no real personal data**: no real CVs, names, addresses, phone numbers, job postings or API keys. Use the fictional persona Jane Doe (`examples/jane-doe/`) with `example.com` addresses and reserved phone ranges. `pnpm install` sets up git hooks: a privacy guard blocks the most common mistakes before each commit (decision 0017), and commitlint checks the message. The guard is a safety net, not permission. Install [gitleaks](https://github.com/gitleaks/gitleaks) to get its full secret rules locally; CI always runs it.

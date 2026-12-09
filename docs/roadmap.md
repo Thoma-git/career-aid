@@ -4,7 +4,7 @@ Started 2026-12-08 · Owner: Thoma-git · Decisions: [0012](decisions/0012-roadm
 
 This is the single place that tracks progress from an empty repository to a polished v1.0. The spec says **what** to build; this file says **in which order, in which steps, and how each step is checked**. Evidence (spike results, demo notes) goes to [`milestones.md`](milestones.md); decisions go to [`decisions/`](decisions/).
 
-> **▶ Current step:** M0.11 — Linux release pipeline
+> **▶ Current step:** M0.12 — S1 Linux smoke and footprint
 
 ---
 
@@ -170,7 +170,7 @@ Spec §3, §16, §17 M0. 🔒
 
 ### Releases
 
-- [ ] **M0.11** · M · Linux release pipeline: Typst binary downloaded and checksummed into `resources/` in CI (never committed); app icons from D.9 copied to `apps/desktop/build/`; electron-builder AppImage (static runtime) and deb with AppArmor profile; pushing a `v*` tag builds them and publishes a GitHub pre-release with `SHA256SUMS`. Write the `release` project skill (version bump, CHANGELOG, `-rc.N` and final tags, verify the release assets); it asks the owner before pushing any tag.
+- [x] **M0.11** · M · Linux release pipeline: Typst binary downloaded and checksummed into `resources/` in CI (never committed); app icons from D.9 copied to `apps/desktop/build/`; electron-builder AppImage (static runtime) and deb with AppArmor profile; pushing a `v*` tag builds them and publishes a GitHub pre-release with `SHA256SUMS`. Write the `release` project skill (version bump, CHANGELOG, `-rc.N` and final tags, verify the release assets); it asks the owner before pushing any tag. — 2026-12-09, PR #34
 
 ### Spikes
 
@@ -179,7 +179,7 @@ Results go to `milestones.md`; a failed spike is raised with the owner before M1
 - [ ] **M0.12** · M · **S1** Linux smoke and footprint on the owner's machine (Ubuntu GNOME, Wayland, AMD iGPU): Base UI dialogs, 3,000-row virtual list, CodeMirror with German dead keys, a react-pdf page, a Recharts chart; idle memory after 10 min (`smem`); installer sizes. 👤
 - [ ] **M0.13** · M · **S2** Typst CLI: a 2-page Jane Doe CV (from D.8) compiled 20× cold to PDF and per-page SVG/PNG; byte-identical output; preview latency against the 300 ms debounce; page images a local vision model can read.
 - [ ] **M0.14** · M · **S3** Keychain: `@napi-rs/keyring` on GNOME (host), KDE and a window manager without Secret Service (VMs); macOS and Windows via CI runners only. Clear message per error code, no silent fallback. 👤
-- [ ] **M0.15** · M · **S4** OS integration: AppImage on the owner's Ubuntu 26.04 host and a Fedora VM, deb with AppArmor, tray on GNOME with/without AppIndicator and on KDE, autostart minimised, notifications, opt-in update notice against GitHub Releases. 👤
+- [ ] **M0.15** · M · **S4** OS integration: AppImage on the owner's Ubuntu 26.04 host and a Fedora VM, deb with AppArmor (and the README's AppImage profile), rpm added to the release build (decision 0025), tray on GNOME with/without AppIndicator and on KDE, autostart minimised, notifications, opt-in update notice against GitHub Releases. 👤
 - [ ] **M0.16** · M · **S5** AI streaming and capture: `streamText` through a tRPC subscription with cancel using **Ollama** (`num_ctx` per call, JSON-schema output, what Ollama / llama.cpp / LM Studio report about a model); capture three public postings with `outerHTML` + `printToPDF`; Readability on linkedom over ~30 saved postings (kept outside the repository; only counts and rates are recorded); JSON-LD hit rate. 🔑 Anthropic and Gemini streaming only with the owner's yes.
 - [ ] **M0.17** · S · **S6** Data scale and CI: a Jane Doe folder scaled to 500 jobs opens (parse, validate, MiniSearch) in < 2 s; Playwright E2E green on GitHub Actions.
 - [ ] **M0.18** · L · **S7** Local model quality: throwaway prompts for `profile-extract`, `job-extract`, `job-evaluate`, `letter-write` against 2–3 open-licence Ollama models that fit 30 GB RAM; quality and seconds per call; pick the recommended model and record the import accuracy floor used in M2.

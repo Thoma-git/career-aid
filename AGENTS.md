@@ -45,9 +45,9 @@ Training data is older than this stack. Write it this way:
 
 ## Electron security baseline (spec §3, MUST)
 
-`apps/desktop/src/main/security-baseline.test.ts` checks it; the settings live in `web-preferences.ts`, `app-protocol.ts`, `harden.ts`, `fuses.ts` and `ipc/` beside it (decisions 0018, 0019). Keep every item; a change that needs one weakened goes to the owner first.
+`apps/desktop/src/main/security-baseline.test.ts` checks it; the settings live in `web-preferences.ts`, `app-protocol.ts`, `harden.ts`, `fuses.ts`, `sandbox-guard.ts` and `ipc/` beside it (decisions 0018, 0019, 0025). Keep every item; a change that needs one weakened goes to the owner first.
 
-- Renderer: `sandbox: true`, `contextIsolation: true`, `nodeIntegration: false`.
+- Renderer: `sandbox: true`, `contextIsolation: true`, `nodeIntegration: false`. The app refuses to start with `--no-sandbox`, which the AppImage launcher adds by itself where user namespaces are blocked.
 - Preload exposes only the electron-trpc link.
 - App pages load from the `app://` protocol with a strict Content Security Policy, never from `file://`.
 - Permission requests, navigation away from the app and new windows are denied.

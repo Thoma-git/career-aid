@@ -51,6 +51,8 @@ export const test = base.extend<Fixtures>({
     try {
       const app = await electron.launch({
         executablePath: EXECUTABLE,
+        // Playwright adds --no-sandbox unless told otherwise; the app refuses it (decision 0025).
+        chromiumSandbox: true,
         // The developer's own locale must not change what the tests see (spec §15: the app follows it).
         args: [`--lang=${systemLanguage}`, ...(headed ? [] : ['--ozone-platform=headless'])],
         env: {
@@ -89,6 +91,8 @@ export const test = base.extend<Fixtures>({
   page: async ({ app }, use) => {
     const page = await app.firstWindow();
     await page.waitForLoadState('domcontentloaded');
+    // The shell is mounted, so its keyboard shortcuts listen: a key pressed earlier is lost.
+    await page.locator('nav').first().waitFor();
     await use(page);
   },
 });
