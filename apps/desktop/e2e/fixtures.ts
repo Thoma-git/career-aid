@@ -100,3 +100,10 @@ export async function accessibilityViolations(page: Page): Promise<Violation[]> 
 }
 
 export { expect } from '@playwright/test';
+
+/** Opens a route through the hash history (decision 0023), as a deep link or a reload would. */
+export async function goTo(page: Page, path: string): Promise<void> {
+  await page.evaluate((hash) => {
+    location.hash = hash;
+  }, `#${path}`);
+}

@@ -1,0 +1,27 @@
+import { EmptyState } from '@/components/app/empty-state';
+import { PageHeader } from '@/components/app/page-header';
+import { navItem, type NavPath } from '@/lib/nav';
+
+/**
+ * A sidebar page before its milestone: the nav item's title and icon, and its empty state from
+ * IA §4 (without actions that don't work yet, decision 0023).
+ */
+export function PlaceholderPage({
+  to,
+  title,
+  description,
+  action,
+}: {
+  to: NavPath;
+  title: string;
+  description: string;
+  action?: React.ReactNode;
+}) {
+  const item = navItem(to);
+  return (
+    <>
+      <PageHeader title={item.label} />
+      <EmptyState icon={item.icon} title={title} description={description} action={action} />
+    </>
+  );
+}

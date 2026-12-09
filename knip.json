@@ -9,6 +9,7 @@
   },
   "ignoreBinaries": ["dbus-run-session"],
   "ignoreIssues": {
-    "apps/desktop/src/renderer/src/components/ui/**": ["exports"]
+    "apps/desktop/src/renderer/src/components/ui/**": ["exports"],
+    "apps/desktop/src/renderer/src/routeTree.gen.ts": ["types"]
   }
 }

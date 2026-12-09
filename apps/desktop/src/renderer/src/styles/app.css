@@ -5,6 +5,9 @@
 @import './tokens.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
+/* The sidebar collapses to icons below layout.sidebar-collapse-below (IA §2). Media queries can't
+   read CSS variables, so the width is repeated here; collapse-breakpoint.test.ts checks it against tokens.json. */
+@custom-variant collapsed (@media (width < 900px));
 
 @layer base {
   * {

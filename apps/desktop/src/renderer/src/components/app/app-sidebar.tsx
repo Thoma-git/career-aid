@@ -1,0 +1,126 @@
+// The app sidebar (IA §2, mock-up shell): brand, workspace card, nav groups, AI status.
+// Below 900 px it collapses to icons; labels stay as screen-reader text, tooltips show them.
+// English until M0.9 moves every string into i18next.
+import { Link } from '@tanstack/react-router';
+import { BotOffIcon, LaptopIcon } from 'lucide-react';
+
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { Badge } from '@/components/ui/badge';
+import { NAV_GROUPS, type NavItem } from '@/lib/nav';
+
+import { KeyHint } from './key-hint';
+
+const COLLAPSED = 'collapsed:sr-only';
+
+function NavLink({ item }: { item: NavItem }) {
+  const Icon = item.icon;
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Link
+            to={item.to}
+            activeOptions={{ exact: item.exact ?? false }}
+            className="flex items-center gap-2.5 rounded-md px-3 py-2 font-medium text-sidebar-foreground outline-none transition-colors duration-(--duration-fast) hover:bg-sidebar-accent/60 focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-sidebar-accent-foreground aria-[current=page]:shadow-raised collapsed:justify-center collapsed:p-2.5 [&[aria-current=page]>svg]:text-primary"
+          />
+        }
+      >
+        <Icon aria-hidden className="size-4 shrink-0" />
+        <span className={`flex-1 whitespace-nowrap ${COLLAPSED}`}>{item.label}</span>
+      </TooltipTrigger>
+      <TooltipContent side="right">
+        {item.label}
+        {item.shortcut && <KeyHint shortcut={item.shortcut} />}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
+export function AppSidebar() {
+  return (
+    <aside className="flex w-(--layout-sidebar-width) flex-none flex-col gap-5 overflow-y-auto border-r border-sidebar-border bg-sidebar px-3 py-5 text-sidebar-foreground collapsed:w-(--layout-sidebar-collapsed-width) collapsed:items-center collapsed:px-2">
+      <div className="flex items-center gap-2.5 px-1.5 text-card-title text-foreground collapsed:px-0">
+        <span
+          aria-hidden
+          className="grid size-[26px] flex-none place-items-center rounded-sm bg-primary text-badge text-primary-foreground"
+        >
+          ca
+        </span>
+        <span className={COLLAPSED}>career-aid</span>
+      </div>
+
+      {/* WorkspaceSwitcher: its menu (and chevron), name and folder arrive with workspaces in M1 (decision 0023). */}
+      <div className="flex w-full items-center gap-2.5 rounded-lg border border-border bg-card px-3 py-2.5 collapsed:w-auto collapsed:p-2">
+        <span
+          aria-hidden
+          className="h-7 w-(--stroke-stripe-width) flex-none rounded-xs bg-workspace-indigo"
+        />
+        <span className={`min-w-0 flex-1 font-semibold text-foreground ${COLLAPSED}`}>
+          No workspace open
+        </span>
+      </div>
+
+      <nav aria-label="Main" className="flex w-full flex-col gap-4">
+        {NAV_GROUPS.map(({ label, items }, index) => (
+          <div key={label ?? index}>
+            {label && (
+              <div
+                aria-hidden
+                className="px-3 pb-1 text-caption text-muted-foreground collapsed:hidden"
+              >
+                {label}
+              </div>
+            )}
+            <ul className="flex flex-col gap-0.5" aria-label={label}>
+              {items
+                .filter((item) => !item.hidden)
+                .map((item) => (
+                  <li key={item.to}>
+                    <NavLink item={item} />
+                  </li>
+                ))}
+            </ul>
+          </div>
+        ))}
+      </nav>
+
+      <AiStatus localOnly={false} />
+    </aside>
+  );
+}
+
+/**
+ * Sidebar bottom (components.md `AiStatus`). Until Settings → AI exists (M2) it says "AI off" and
+ * links nowhere; the "Local only" badge shows while Keep my data on this device is on (spec §14).
+ */
+export function AiStatus({ localOnly }: { localOnly: boolean }) {
+  return (
+    <div className="mt-auto grid justify-items-start gap-1.5 px-1.5 text-caption text-foreground-secondary collapsed:justify-items-center collapsed:px-0">
+      {localOnly && <LocalOnlyBadge />}
+      <Tooltip>
+        <TooltipTrigger
+          // Collapsed, the icon stays and the tooltip names it; the label stays for screen readers.
+          render={<span className="inline-flex items-center gap-1.5" />}
+        >
+          <BotOffIcon aria-hidden className="size-3.5" />
+          <span className={COLLAPSED}>AI off</span>
+        </TooltipTrigger>
+        <TooltipContent side="right" className="not-collapsed:hidden">
+          AI off
+        </TooltipContent>
+      </Tooltip>
+    </div>
+  );
+}
+
+function LocalOnlyBadge() {
+  return (
+    <Badge
+      variant="outline"
+      className="border-feedback-local-border bg-feedback-local-bg text-feedback-local-fg"
+    >
+      <LaptopIcon aria-hidden />
+      <span className={COLLAPSED}>Local only</span>
+    </Badge>
+  );
+}

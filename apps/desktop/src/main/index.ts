@@ -34,7 +34,8 @@ function createWindow(): void {
     title: 'career-aid',
     width: 1280,
     height: 800,
-    minWidth: 960,
+    // Half a 14" laptop screen (IA §2); the sidebar collapses to icons below 900 px.
+    minWidth: 768,
     minHeight: 600,
     show: false,
     webPreferences: webPreferences(preloadPath),

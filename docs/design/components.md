@@ -46,7 +46,7 @@ The components we take from shadcn (Base UI variant), what they are for in caree
 
 | shadcn | Used for | Notes |
 | --- | --- | --- |
-| `sidebar` | App shell sidebar (IA §2) | Collapses to icons below `layout.sidebar-collapse-below`; badges become dots with the count in the tooltip. Top slot: `WorkspaceSwitcher`; bottom slot: `AiStatus`. |
+| `sidebar` | App shell sidebar (IA §2) | Built as our own `AppSidebar` from links and tooltips, not shadcn's `sidebar` (decision 0023). Collapses to icons below `layout.sidebar-collapse-below`; badges become dots with the count in the tooltip. Top slot: `WorkspaceSwitcher`; bottom slot: `AiStatus`. |
 | `breadcrumb` | Back from detail screens to their list, filters restored (IA §3) | The current page is the last crumb, not a link. |
 | `tabs` | Application workspace tabs (#14), Settings sub-sections, Tracker view switch (Board / Table / Contacts / Offers) | Tabs that change the route are links styled as tabs, so back and the palette work; in-page tabs use `tabs`. Arrow keys move between tabs. |
 | `resizable` | Split views: CV import review (#3), Variant editor (#21), Letter editor (#24), Tailoring review (#16) | Keyboard: the handle is focusable, arrow keys resize. Sizes kept per screen. |

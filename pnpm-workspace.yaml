@@ -14,6 +14,9 @@ catalog:
   '@fontsource-variable/inter': 5.3.1
   '@playwright/test': 1.65.2
   '@tailwindcss/vite': 4.3.5
+  '@tanstack/react-query': 5.108.7
+  '@tanstack/react-router': 1.171.0
+  '@tanstack/router-plugin': 1.170.1
   # 11.36.8 was under a day old at M0.5.
   '@trpc/client': 11.36.7
   '@trpc/server': 11.36.7
@@ -68,4 +71,8 @@ permissions:
   '@trpc/client':
     skills: false
   '@trpc/server':
+    skills: false
+  '@tanstack/react-router':
+    skills: false
+  '@tanstack/router-plugin':
     skills: false

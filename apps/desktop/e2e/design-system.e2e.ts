@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { accessibilityViolations, expect, test } from './fixtures';
+import { accessibilityViolations, expect, goTo, test } from './fixtures';
 
 const isDark = (page: import('@playwright/test').Page) =>
   page.evaluate(() => document.documentElement.classList.contains('dark'));
@@ -10,6 +10,7 @@ const isDark = (page: import('@playwright/test').Page) =>
 test('the theme follows the OS until a choice is made, and the choice is kept', async ({
   page,
 }) => {
+  await goTo(page, '/settings/appearance');
   const theme = page.getByRole('group', { name: 'Theme' });
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect.poll(() => isDark(page)).toBe(true);
@@ -25,9 +26,10 @@ test('the theme follows the OS until a choice is made, and the choice is kept', 
 });
 
 for (const choice of ['Light', 'Dark']) {
-  test(`the page has no WCAG 2.2 AA violations in ${choice.toLowerCase()} (axe)`, async ({
+  test(`Settings has no WCAG 2.2 AA violations in ${choice.toLowerCase()} (axe)`, async ({
     page,
   }) => {
+    await goTo(page, '/settings/appearance');
     await page.getByRole('group', { name: 'Theme' }).getByRole('button', { name: choice }).click();
     await expect.poll(() => isDark(page)).toBe(choice === 'Dark');
     expect(await accessibilityViolations(page)).toEqual([]);
@@ -49,11 +51,9 @@ test('Inter loads from the app bundle under the CSP', async ({ page }) => {
 });
 
 test('the release build has no kitchen-sink page', async ({ page }) => {
-  // The packaged renderer: the page ignores the dev route.
-  await page.evaluate(() => {
-    location.hash = '#/dev/kitchen-sink';
-  });
-  await expect(page.getByRole('heading', { level: 1, name: 'career-aid' })).toBeVisible();
+  // The packaged renderer: the dev route is an unknown page.
+  await goTo(page, '/dev/kitchen-sink');
+  await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Kitchen sink' })).toHaveCount(0);
 
   // And the built files: the bundler dropped the chunk.

@@ -3,6 +3,9 @@
 import { SearchIcon } from 'lucide-react';
 import { useState } from 'react';
 
+import { AiStatus } from '@/components/app/app-sidebar';
+import { EmptyState } from '@/components/app/empty-state';
+import { KeyHint } from '@/components/app/key-hint';
 import { ThemeSwitch } from '@/components/app/theme-switch';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -136,7 +139,8 @@ export default function KitchenSink() {
   const [paletteOpen, setPaletteOpen] = useState(false);
 
   return (
-    <main className="mx-auto flex max-w-5xl flex-col gap-8 p-8">
+    // Rendered inside the shell (decision 0023), which holds the page's <main>.
+    <div className="flex flex-col gap-8">
       <header className="flex items-center justify-between gap-4">
         <h1 className="text-page-title">Kitchen sink</h1>
         <ThemeSwitch />
@@ -226,6 +230,25 @@ export default function KitchenSink() {
         </div>
       </Section>
 
+      <Section title="Shell">
+        <div className="flex flex-wrap items-start gap-6">
+          <div className="bg-sidebar flex w-56 flex-col rounded-lg border p-3">
+            <AiStatus localOnly />
+          </div>
+          <div className="flex items-center gap-2">
+            Open the palette with <KeyHint shortcut="K" />
+          </div>
+        </div>
+        <div className="bg-card max-w-md rounded-lg border p-5">
+          <EmptyState
+            variant="card"
+            icon={SearchIcon}
+            title="Nothing here yet"
+            description="One sentence on what will appear, and at most one next step."
+          />
+        </div>
+      </Section>
+
       <Section title="Skeleton and separator">
         <div className="bg-card flex max-w-md flex-col gap-2 rounded-lg border p-4">
           <Skeleton className="h-4 w-2/3" />
@@ -258,6 +281,6 @@ export default function KitchenSink() {
           <ColourSet group={group} names={names} />
         </Section>
       ))}
-    </main>
+    </div>
   );
 }

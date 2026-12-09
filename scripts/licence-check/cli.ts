@@ -32,6 +32,13 @@ const EXCEPTIONS: Exception[] = [
     licence: 'CC0-1.0',
     reason: `${BUILD_TOOL} (eslint-plugin-jsx-a11y-x)`,
   },
+  // Unlicense is a public-domain dedication. TanStack Router uses isbot only for server rendering;
+  // the renderer bundle doesn't contain it (checked in M0.8b, decision 0023).
+  {
+    name: 'isbot',
+    licence: 'Unlicense',
+    reason: 'dependency of @tanstack/react-router, tree-shaken out of the app bundle',
+  },
   { name: 'truncate-utf8-bytes', licence: 'WTFPL', reason: `${BUILD_TOOL} (electron-builder)` },
   // Ships: decision 0007 allows OFL-1.1 for bundled fonts; listed in THIRD_PARTY_NOTICES.md.
   {
