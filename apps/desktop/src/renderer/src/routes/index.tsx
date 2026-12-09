@@ -6,8 +6,7 @@ import { EmptyState } from '@/components/app/empty-state';
 import { PageHeader } from '@/components/app/page-header';
 import { navItem } from '@/lib/nav';
 
-// Home (IA §4 #4): the Today card is the
-// only one shown while empty; New, Waiting and Needs attention join with their data.
+// Home (IA §4 #4): the Today card is the only one shown while empty; New, Waiting and Needs attention join with their data.
 export const Route = createFileRoute('/')({ component: Home });
 
 function Home() {

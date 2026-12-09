@@ -47,6 +47,7 @@ export const test = base.extend<Fixtures>({
 
   app: async ({ pageErrors, systemLanguage }, use, testInfo) => {
     const home = await mkdtemp(join(tmpdir(), 'career-aid-e2e-'));
+    const posixLocale = systemLanguage.replace('-', '_');
     try {
       const app = await electron.launch({
         executablePath: EXECUTABLE,
@@ -54,8 +55,8 @@ export const test = base.extend<Fixtures>({
         args: [`--lang=${systemLanguage}`, ...(headed ? [] : ['--ozone-platform=headless'])],
         env: {
           ...process.env,
-          LANG: `${systemLanguage.replace('-', '_')}.UTF-8`,
-          LANGUAGE: systemLanguage.replace('-', '_'),
+          LANG: `${posixLocale}.UTF-8`,
+          LANGUAGE: posixLocale,
           LC_ALL: '',
           HOME: home,
           XDG_CONFIG_HOME: join(home, '.config'),

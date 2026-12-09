@@ -21,9 +21,11 @@ import type { FileRoutesByTo } from '../routeTree.gen';
 /** A route of the app; checked against the generated route tree. */
 export type NavPath = keyof FileRoutesByTo;
 
+/** A translated text, written as a t() call so i18next-cli finds the key (decision 0024). */
+export type Label = (t: TFunction) => string;
+
 export interface NavItem {
-  /** Written as a t() call, so i18next-cli finds the key (decision 0024). */
-  label: (t: TFunction) => string;
+  label: Label;
   to: NavPath;
   icon: LucideIcon;
   /** The key pressed with Ctrl (⌘ on macOS). */
@@ -35,7 +37,7 @@ export interface NavItem {
 }
 
 /** Sidebar groups in order; only Material has a heading (IA §2). */
-export const NAV_GROUPS: { label?: NavItem['label']; items: NavItem[] }[] = [
+export const NAV_GROUPS: { label?: Label; items: NavItem[] }[] = [
   {
     items: [
       { label: (t) => t('nav.home'), to: '/', icon: HouseIcon, shortcut: '1', exact: true },
@@ -77,3 +79,13 @@ export function navItem(to: NavPath): NavItem {
   if (!item) throw new Error(`No nav item for ${to}`);
   return item;
 }
+
+/**
+ * Settings pages in spec §15 order; /settings opens on the first until Workspaces exists (M1).
+ * IA §4 #29 lists nine; the others arrive with their milestones (decisions 0023, 0024).
+ */
+export const SETTINGS_PAGES = [
+  { to: '/settings/language', label: (t) => t('settings.language') },
+  { to: '/settings/appearance', label: (t) => t('settings.appearance') },
+  { to: '/settings/about', label: (t) => t('settings.about') },
+] as const satisfies readonly { to: NavPath; label: Label }[];

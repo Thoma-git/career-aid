@@ -33,6 +33,9 @@ function readStored(): string | null {
 export function initLanguage(): void {
   const language = pickLanguage(readStored(), navigator.languages);
   document.documentElement.lang = language;
+  i18next.on('languageChanged', (next) => {
+    document.documentElement.lang = next;
+  });
   void i18next.use(initReactI18next).init({
     resources: { de: { translation: de }, en: { translation: en } },
     lng: language,
@@ -49,6 +52,10 @@ export function setLanguage(language: Language): void {
   } catch {
     // Storage unavailable: the choice lasts for this session only.
   }
-  document.documentElement.lang = language;
   void i18next.changeLanguage(language);
+}
+
+/** The language in use. */
+export function getLanguage(): Language {
+  return pickLanguage(i18next.language, []);
 }

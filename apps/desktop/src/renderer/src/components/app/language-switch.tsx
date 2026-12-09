@@ -1,17 +1,20 @@
 import { useTranslation } from 'react-i18next';
 
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { LANGUAGE_NAMES, LANGUAGES, setLanguage } from '@/lib/language';
+import { getLanguage, LANGUAGE_NAMES, LANGUAGES, setLanguage } from '@/lib/language';
+
+import { PRESSED_CLASS } from './theme-switch';
 
 /** German or English for the app's own words; applied at once and kept. */
 export function LanguageSwitch() {
-  const { t, i18n } = useTranslation();
+  // Re-renders when the language changes.
+  const { t } = useTranslation();
 
   return (
     <ToggleGroup
       aria-label={t('language.title')}
       variant="outline"
-      value={[i18n.resolvedLanguage ?? 'en']}
+      value={[getLanguage()]}
       onValueChange={(values: unknown[]) => {
         const next = LANGUAGES.find((language) => values.includes(language));
         if (next) setLanguage(next);
@@ -23,8 +26,7 @@ export function LanguageSwitch() {
           value={language}
           // Each name is in its own language; lang lets a screen reader say it right.
           lang={language}
-          // Same "on" style as the theme switch.
-          className="aria-pressed:border-primary aria-pressed:bg-primary/10"
+          className={PRESSED_CLASS}
         >
           {LANGUAGE_NAMES[language]}
         </ToggleGroupItem>

@@ -1,4 +1,4 @@
-/** The product name: the same in every language, so it is not a translation. */
+/** The product name in the renderer (main and the build config hold their own): never translated. */
 export const APP_NAME = 'career-aid';
 
 /** The brand mark in the sidebar's logo square. */

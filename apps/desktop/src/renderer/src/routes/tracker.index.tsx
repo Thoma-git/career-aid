@@ -12,8 +12,8 @@ function Tracker() {
   return (
     <PlaceholderPage
       to="/tracker"
-      title={t('tracker.empty.title')}
-      description={t('tracker.empty.description')}
+      title={(t) => t('tracker.empty.title')}
+      description={(t) => t('tracker.empty.description')}
       action={
         <Button variant="outline" render={<Link to="/inbox" />}>
           {t('tracker.empty.action')}

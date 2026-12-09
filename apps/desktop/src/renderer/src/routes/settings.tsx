@@ -1,19 +1,10 @@
 import { createFileRoute, Link, Outlet } from '@tanstack/react-router';
-import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 
 import { PageHeader } from '@/components/app/page-header';
-import { navItem } from '@/lib/nav';
+import { navItem, SETTINGS_PAGES } from '@/lib/nav';
 
-// IA §4 #29 lists nine pages; the others
-// arrive with their milestones (Workspaces in M1, AI in M2, …), decision 0023.
 export const Route = createFileRoute('/settings')({ component: Settings });
-
-const PAGES = [
-  { to: '/settings/language', label: (t: TFunction) => t('settings.language') },
-  { to: '/settings/appearance', label: (t: TFunction) => t('settings.appearance') },
-  { to: '/settings/about', label: (t: TFunction) => t('settings.about') },
-] as const;
 
 function Settings() {
   const { t } = useTranslation();
@@ -24,7 +15,7 @@ function Settings() {
       <div className="flex gap-8 collapsed:flex-col collapsed:gap-4">
         <nav aria-label={title} className="w-44 flex-none collapsed:w-auto">
           <ul className="flex flex-col gap-0.5 collapsed:flex-row">
-            {PAGES.map((page) => (
+            {SETTINGS_PAGES.map((page) => (
               <li key={page.to}>
                 <Link
                   to={page.to}

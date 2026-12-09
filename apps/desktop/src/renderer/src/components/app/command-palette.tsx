@@ -100,41 +100,33 @@ export function CommandPaletteProvider({ children }: { children: React.ReactNode
               })}
             </CommandGroup>
             <CommandGroup heading={t('palette.actions')}>
-              {THEME_CHOICES.map((choice) => {
-                const { label, Icon } = THEME_OPTIONS[choice];
-                const text = t('palette.theme', { theme: label(t) });
-                return (
-                  <CommandItem
-                    key={choice}
-                    value={text}
-                    onSelect={() => {
-                      run(() => {
-                        setThemeChoice(choice);
-                      });
-                    }}
-                  >
-                    <Icon aria-hidden />
-                    {text}
-                  </CommandItem>
-                );
-              })}
-              {LANGUAGES.map((language) => {
-                const text = t('palette.language', { language: LANGUAGE_NAMES[language] });
-                return (
-                  <CommandItem
-                    key={language}
-                    value={text}
-                    onSelect={() => {
-                      run(() => {
-                        setLanguage(language);
-                      });
-                    }}
-                  >
-                    <LanguagesIcon aria-hidden />
-                    {text}
-                  </CommandItem>
-                );
-              })}
+              {[
+                ...THEME_CHOICES.map((choice) => ({
+                  text: t('palette.theme', { theme: THEME_OPTIONS[choice].label(t) }),
+                  Icon: THEME_OPTIONS[choice].Icon,
+                  action: () => {
+                    setThemeChoice(choice);
+                  },
+                })),
+                ...LANGUAGES.map((language) => ({
+                  text: t('palette.language', { language: LANGUAGE_NAMES[language] }),
+                  Icon: LanguagesIcon,
+                  action: () => {
+                    setLanguage(language);
+                  },
+                })),
+              ].map(({ text, Icon, action }) => (
+                <CommandItem
+                  key={text}
+                  value={text}
+                  onSelect={() => {
+                    run(action);
+                  }}
+                >
+                  <Icon aria-hidden />
+                  {text}
+                </CommandItem>
+              ))}
             </CommandGroup>
           </CommandList>
         </Command>
