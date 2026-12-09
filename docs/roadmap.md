@@ -4,7 +4,7 @@ Started 2026-12-08 · Owner: Thoma-git · Decisions: [0012](decisions/0012-roadm
 
 This is the single place that tracks progress from an empty repository to a polished v1.0. The spec says **what** to build; this file says **in which order, in which steps, and how each step is checked**. Evidence (spike results, demo notes) goes to [`milestones.md`](milestones.md); decisions go to [`decisions/`](decisions/).
 
-> **▶ Current step:** M0.11 — Linux release pipeline
+> **▶ Current step:** M0.12 — S1 Linux smoke and footprint
 
 ---
 
@@ -170,7 +170,7 @@ Spec §3, §16, §17 M0. 🔒
 
 ### Releases
 
-- [ ] **M0.11** · M · Linux release pipeline: Typst binary downloaded and checksummed into `resources/` in CI (never committed); app icons from D.9 copied to `apps/desktop/build/`; electron-builder AppImage (static runtime) and deb with AppArmor profile; pushing a `v*` tag builds them and publishes a GitHub pre-release with `SHA256SUMS`. Write the `release` project skill (version bump, CHANGELOG, `-rc.N` and final tags, verify the release assets); it asks the owner before pushing any tag.
+- [x] **M0.11** · M · Linux release pipeline: Typst binary downloaded and checksummed into `resources/` in CI (never committed); app icons from D.9 copied to `apps/desktop/build/`; electron-builder AppImage (static runtime) and deb with AppArmor profile; pushing a `v*` tag builds them and publishes a GitHub pre-release with `SHA256SUMS`. Write the `release` project skill (version bump, CHANGELOG, `-rc.N` and final tags, verify the release assets); it asks the owner before pushing any tag. — 2026-12-09, PR #34
 
 ### Spikes
 
