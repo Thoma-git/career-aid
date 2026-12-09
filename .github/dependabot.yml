@@ -1,0 +1,28 @@
+# Dependency updates (roadmap M0.6, decision 0020). The cooldown matches pnpm's
+# minimumReleaseAge (1 day): a version is proposed only once pnpm would install it.
+version: 2
+updates:
+  - package-ecosystem: npm # pnpm workspace: reads pnpm-lock.yaml and the catalog
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 1
+    groups:
+      electron:
+        patterns: ['electron', 'electron-*', '@electron/*']
+      minor-and-patch:
+        update-types: [minor, patch]
+        exclude-patterns: ['electron', 'electron-*', '@electron/*']
+    commit-message:
+      prefix: build
+      include: scope
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 1
+    commit-message:
+      prefix: ci

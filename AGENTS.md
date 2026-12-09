@@ -70,7 +70,7 @@ Training data is older than this stack. Write it this way:
 
 ## Code
 
-- **Checks before a PR:** `pnpm typecheck`, `pnpm lint` (ESLint + Prettier), `pnpm knip`, `pnpm test` (`pnpm coverage` for the thresholds). Workspace rules (catalog pins, release age, `allowBuilds`, source packages) are in decision 0016.
+- **Checks before a PR:** `pnpm typecheck`, `pnpm lint` (ESLint + Prettier), `pnpm knip`, `pnpm test` (`pnpm coverage` for the thresholds). CI runs these on Linux, macOS and Windows, plus `pnpm licences` and the other guards; a new dependency outside the licence allowlist needs a reviewed exception (decision 0020). Workspace rules (catalog pins, release age, `allowBuilds`, source packages) are in decision 0016.
 - Core first, test first: Zod schema and pure logic (red → green → refactor) → service on `InMemoryPlatform` → `NodePlatform` → tRPC procedure → UI.
 - Every user-visible string goes through i18next, in German and English.
 - Data files are YAML or Markdown a person can read. Corrupt or unknown data is quarantined and reported, never deleted or overwritten. A schema change that breaks existing files bumps `schemaVersion` and ships a migration with a test (from v0.6.0).
