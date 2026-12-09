@@ -78,7 +78,7 @@ NSIS and dmg are not built until M9 (decision 0025), so their sizes are recorded
 
 ### S2 — Typst CLI (M0.13)
 
-2026-12-09 · PR #? · Verdict: **pass** for export, determinism and preview; page images pass, the smoke model reading them **fails** (handed to S7)
+2026-12-09 · PR #36 · Verdict: **pass** for export, determinism and preview; page images pass, the smoke model reading them **fails** (handed to S7)
 
 **Setup.** The owner's laptop (Ryzen 7 PRO 5850U, 8 cores / 16 threads, 30 GB RAM), run from the agent's shell. Typst 0.15.1 called the way decision 0006 says: a new process per compile, `--ignore-system-fonts`, the bundled fonts through `--font-path`, a fixed `SOURCE_DATE_EPOCH`, the render model as a JSON file through `--input`. The two 2-page D.8 CVs: classic (EN, Libertinus Serif) and sidebar (DE, Inter, photo). Spike script `spikes/s2/run.mjs`, 20 runs per case.
 
