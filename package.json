@@ -22,7 +22,9 @@
     "coverage": "vitest run --coverage",
     "e2e": "node scripts/not-yet.mjs e2e M0.7",
     "eval": "node scripts/not-yet.mjs eval M2",
-    "privacy-guard": "node scripts/privacy-guard/cli.ts --all"
+    "privacy-guard": "node scripts/privacy-guard/cli.ts --all",
+    "licence-check": "node scripts/licence-check/cli.ts",
+    "design-check": "node docs/design/build-design-sheet.mjs && git diff --exit-code -- docs/design/design-sheet.html docs/design/mockups/tokens.css"
   },
   "devDependencies": {
     "@commitlint/cli": "catalog:",

@@ -1,0 +1,55 @@
+// Licence check (decision 0007, 0020). Run by CI and by hand:
+//   node scripts/licence-check/cli.ts
+// Reads `pnpm -r licenses list --json` for the whole workspace. Every app dependency is a
+// devDependency (electron-vite bundles them), so pnpm can't tell shipped packages from build tools:
+// every installed package is checked, and build-only tools outside the allowlist are listed below.
+// Exit codes: 0 clean, 1 a licence problem.
+import { execFileSync } from 'node:child_process';
+
+import { checkLicences, type Exception, type Report } from './policy.ts';
+
+const BUILD_TOOL = 'build or dev tool only, never in the app bundle';
+
+/** Reviewed one by one; a new entry is added in the PR that brings the package (decision 0020). */
+const EXCEPTIONS: Exception[] = [
+  // BlueOak-1.0.0 is a permissive licence; these come with typescript-eslint, knip and electron-builder.
+  ...[
+    '@isaacs/nonrecursive-glob-match',
+    'chownr',
+    'graceful-fs',
+    'isexe',
+    'minimatch',
+    'minipass',
+    'sax',
+    'tar',
+    'yallist',
+  ].map((name) => ({ name, licence: 'BlueOak-1.0.0', reason: BUILD_TOOL })),
+  { name: 'argparse', licence: 'Python-2.0', reason: `${BUILD_TOOL} (js-yaml CLI)` },
+  { name: 'caniuse-lite', licence: 'CC-BY-4.0', reason: `${BUILD_TOOL} (browser data for Vite)` },
+  {
+    name: 'language-subtag-registry',
+    licence: 'CC0-1.0',
+    reason: `${BUILD_TOOL} (eslint-plugin-jsx-a11y-x)`,
+  },
+  { name: 'truncate-utf8-bytes', licence: 'WTFPL', reason: `${BUILD_TOOL} (electron-builder)` },
+];
+
+const json = execFileSync('pnpm', ['-r', 'licenses', 'list', '--json'], {
+  encoding: 'utf8',
+  maxBuffer: 64 * 1024 * 1024,
+  shell: process.platform === 'win32',
+});
+const report = JSON.parse(json) as Report;
+const problems = checkLicences(report, EXCEPTIONS);
+const count = Object.values(report).reduce((sum, packages) => sum + packages.length, 0);
+
+if (problems.length > 0) {
+  console.error(
+    `licence check: ${String(problems.length)} problem(s) in ${String(count)} packages`,
+  );
+  for (const problem of problems) console.error(`  ${problem}`);
+  process.exit(1);
+}
+console.log(
+  `licence check: ${String(count)} packages OK (${String(EXCEPTIONS.length)} reviewed exceptions)`,
+);

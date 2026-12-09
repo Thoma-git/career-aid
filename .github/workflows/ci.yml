@@ -1,0 +1,90 @@
+# CI (roadmap M0.6, decision 0020). Actions are pinned to commit SHAs; Dependabot keeps them current.
+# Binaries come from official releases and are checked against pinned SHA-256 sums before running;
+# bumping one means changing its version and sum together, by hand (Dependabot doesn't see them).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # A newer push cancels an older PR run; every commit on main keeps its own run.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  checks:
+    name: checks (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm knip
+      # Linux also enforces the coverage thresholds (roadmap test policy).
+      - if: runner.os == 'Linux'
+        run: pnpm coverage
+      - if: runner.os != 'Linux'
+        run: pnpm test
+
+  guards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+      OSV_SCANNER_VERSION: 2.7.1
+      OSV_SCANNER_SHA256: fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # gitleaks scans the whole history
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      # Steps that need no dependencies first, so they report before the install.
+      - name: Privacy guard (every tracked file)
+        run: node scripts/privacy-guard/cli.ts --all
+      - name: Design sheet and tokens.css checked and in sync with tokens.json
+        run: pnpm design-check
+
+      - name: Install gitleaks and OSV-Scanner (checksums verified)
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin" && cd "$RUNNER_TEMP/bin"
+          curl -fsSLo gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSLo osv-scanner "https://github.com/google/osv-scanner/releases/download/v${OSV_SCANNER_VERSION}/osv-scanner_linux_amd64"
+          sha256sum --check --strict <<SUMS
+          ${GITLEAKS_SHA256}  gitleaks.tar.gz
+          ${OSV_SCANNER_SHA256}  osv-scanner
+          SUMS
+          tar -xzf gitleaks.tar.gz gitleaks && rm gitleaks.tar.gz
+          chmod +x osv-scanner
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: gitleaks (whole history)
+        run: gitleaks git --redact --no-banner --log-level=warn .
+      - name: OSV-Scanner (known vulnerabilities in the lockfile)
+        run: osv-scanner scan source --config osv-scanner.toml --lockfile pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+      - name: Licence check (decision 0007)
+        run: pnpm licence-check

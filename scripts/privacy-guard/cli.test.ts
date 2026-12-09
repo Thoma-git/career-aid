@@ -6,13 +6,16 @@ import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const CLI = join(import.meta.dirname, 'cli.ts');
-// A plain PATH keeps the test independent of a locally installed gitleaks.
-const PATH = [dirname(process.execPath), '/usr/bin', '/bin'].join(':');
+// The parent's environment without GIT_* variables, so a git hook's index or directory can't leak
+// into the temporary repositories (works on every OS, unlike a hand-built PATH).
+const env = Object.fromEntries(
+  Object.entries(process.env).filter(([name]) => !name.toUpperCase().startsWith('GIT_')),
+);
 const fakeKey = ['sk', 'ant', 'api03'].join('-') + '-' + 'A1b2C3d4E5'.repeat(4);
 
 let repo: string;
 
-const git = (...args: string[]) => execFileSync('git', args, { cwd: repo, env: { PATH } });
+const git = (...args: string[]) => execFileSync('git', args, { cwd: repo, env });
 const write = (path: string, content: string | Buffer) => {
   mkdirSync(dirname(join(repo, path)), { recursive: true });
   writeFileSync(join(repo, path), content);
@@ -20,7 +23,7 @@ const write = (path: string, content: string | Buffer) => {
 const commitAll = () =>
   git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-qm', 'x', '--no-verify');
 const guardIn = (cwd: string, ...args: string[]) =>
-  spawnSync(process.execPath, [CLI, ...args], { cwd, env: { PATH }, encoding: 'utf8' });
+  spawnSync(process.execPath, [CLI, ...args], { cwd, env, encoding: 'utf8' });
 const guard = (...args: string[]) => guardIn(repo, ...args);
 
 beforeEach(() => {
