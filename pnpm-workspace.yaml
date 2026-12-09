@@ -1,0 +1,32 @@
+# Workspace conventions: docs/decisions/0016-workspace-conventions.md
+packages:
+  - apps/*
+  - packages/*
+
+# Exact versions, one place. Packages reference them as "catalog:".
+catalog:
+  '@eslint/js': 10.0.1
+  '@types/node': 24.19.4
+  '@vitest/coverage-v8': 5.1.2
+  eslint: 10.16.0
+  eslint-config-prettier: 10.1.9
+  eslint-plugin-jsx-a11y-x: 0.2.1
+  eslint-plugin-react-hooks: 7.1.1
+  fast-check: 4.11.0
+  globals: 17.15.0
+  knip: 6.53.0
+  prettier: 3.10.2
+  # TypeScript stays on 6.0: typescript-eslint supports <6.1 (decision 0008).
+  typescript: 6.0.3
+  typescript-eslint: 8.75.0
+  vitest: 5.1.2
+
+# Dependency install scripts run only for packages listed here (reviewed one by one).
+allowBuilds: {}
+
+# A new release must be a day old before it is installed (supply-chain guard).
+minimumReleaseAge: 1440
+
+engineStrict: true
+saveExact: true
+linkWorkspacePackages: true

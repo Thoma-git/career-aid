@@ -1,0 +1,11 @@
+{
+  "name": "@career-aid/render",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Render-model builders for the Typst CLI",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

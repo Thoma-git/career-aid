@@ -1,0 +1,9 @@
+# Prettier formats code and config only (decision 0016).
+*.md
+docs/
+examples/
+research_notes/
+pnpm-lock.yaml
+dist/
+out/
+coverage/
