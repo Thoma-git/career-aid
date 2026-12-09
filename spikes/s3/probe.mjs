@@ -135,17 +135,21 @@ async function full() {
   await check('findCredentials after cleanup', () => findCredentials(SERVICE).length)
 
   // 20 sequential reads: what the key-injecting fetch would pay per request.
-  pinned('timing').setPassword('dummy-timing')
-  const times = []
-  for (let i = 0; i < 20; i++) {
-    const t = performance.now()
-    await pinnedAsync('timing').getPassword()
-    times.push(performance.now() - t)
-  }
-  pinned('timing').deleteCredential()
-  times.sort((a, b) => a - b)
-  const r = (x) => Math.round(x * 10) / 10
-  await check('async get timing ms (median, max)', () => [r(times[10]), r(times[19])])
+  await check('async get timing ms (median, max)', async () => {
+    pinned('timing').setPassword('dummy-timing')
+    const times = []
+    for (let i = 0; i < 20; i++) {
+      const t = performance.now()
+      await pinnedAsync('timing').getPassword()
+      times.push(performance.now() - t)
+    }
+    pinned('timing').deleteCredential()
+    times.sort((a, b) => a - b)
+    const r = (x) => Math.round(x * 10) / 10
+    return [r(times[10]), r(times[19])]
+  })
+  // With the pin and no Secret Service, the constructor itself throws.
+  await check('constructor alone (pinned)', () => typeof pinned('ctor'))
 }
 
 export async function run(label, runtime) {

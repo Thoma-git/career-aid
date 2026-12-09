@@ -27,6 +27,19 @@ docker run --rm -v "$PWD:/spike" s3-gnomekeyring dbus-run-session -- sh -c \
   'echo -n dummy-pw | gnome-keyring-daemon --unlock --components=secrets; node probe.mjs gnome-keyring-unlocked'
 ```
 
+The KDE run used a Fedora 45 KDE Plasma VM started with plain QEMU (on Ubuntu 26.04, GNOME Boxes'
+libvirt session is blocked by AppArmor):
+
+```sh
+qemu-img create -f qcow2 ~/VMs/fedora-kde.qcow2 30G
+qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 4096 -drive file=$HOME/VMs/fedora-kde.qcow2,if=virtio \
+  -nic user,model=virtio-net-pci -device virtio-vga -display gtk -usb -device usb-tablet \
+  [-cdrom Fedora-KDE-Desktop-Live-45-1.4.x86_64.iso -boot once=d]   # first start only
+```
+
+Inside it the host is `10.0.2.2`. Plasma 6 serves the Secret Service from `ksecretd`; lock it with
+`busctl --user call org.freedesktop.secrets /org/freedesktop/secrets org.freedesktop.Secret.Service Lock ao 1 /org/freedesktop/secrets/collection/kdewallet`.
+
 macOS and Windows run on CI runners (`.github/workflows/spike-s3.yml`, results as an artifact).
 Each run saves `results/<label>-<runtime>-<mode>.json` (ignored). Results are recorded in
 [`docs/milestones.md`](../../docs/milestones.md) (S3).
