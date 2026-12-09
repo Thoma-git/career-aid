@@ -1,0 +1,6 @@
+# Spike S3 is its own pnpm root, so its dependencies never reach the app's lockfile,
+# lint, knip, licence check or Dependabot. Same supply-chain guards as the app.
+packages: []
+minimumReleaseAge: 1440
+saveExact: true
+allowBuilds: {}

@@ -4,7 +4,7 @@ Started 2026-12-08 · Owner: Thoma-git · Decisions: [0012](decisions/0012-roadm
 
 This is the single place that tracks progress from an empty repository to a polished v1.0. The spec says **what** to build; this file says **in which order, in which steps, and how each step is checked**. Evidence (spike results, demo notes) goes to [`milestones.md`](milestones.md); decisions go to [`decisions/`](decisions/).
 
-> **▶ Current step:** M0.14 — S3 Keychain
+> **▶ Current step:** M0.15 — S4 OS integration
 
 ---
 
@@ -178,7 +178,7 @@ Results go to `milestones.md`; a failed spike is raised with the owner before M1
 
 - [x] **M0.12** · M · **S1** Linux smoke and footprint on the owner's machine (Ubuntu GNOME, Wayland, AMD iGPU): Base UI dialogs, 3,000-row virtual list, CodeMirror with German dead keys, a react-pdf page, a Recharts chart; idle memory after 10 min (`smem`); installer sizes. 👤 — 2026-12-09, PR #35
 - [x] **M0.13** · M · **S2** Typst CLI: a 2-page Jane Doe CV (from D.8) compiled 20× cold to PDF and per-page SVG/PNG; byte-identical output; preview latency against the 300 ms debounce; page images a local vision model can read. — 2026-12-09, PR #36
-- [ ] **M0.14** · M · **S3** Keychain: `@napi-rs/keyring` on GNOME (host), KDE and a window manager without Secret Service (VMs); macOS and Windows via CI runners only. Clear message per error code, no silent fallback. 👤
+- [x] **M0.14** · M · **S3** Keychain: `@napi-rs/keyring` on GNOME (host), KDE and a window manager without Secret Service (VMs); macOS and Windows via CI runners only. Clear message per error code, no silent fallback. 👤 — 2026-12-09, PR #37
 - [ ] **M0.15** · M · **S4** OS integration: AppImage on the owner's Ubuntu 26.04 host and a Fedora VM, deb with AppArmor (and the README's AppImage profile), rpm added to the release build (decision 0025), tray on GNOME with/without AppIndicator and on KDE, autostart minimised, notifications, opt-in update notice against GitHub Releases. 👤
 - [ ] **M0.16** · M · **S5** AI streaming and capture: `streamText` through a tRPC subscription with cancel using **Ollama** (`num_ctx` per call, JSON-schema output, what Ollama / llama.cpp / LM Studio report about a model); capture three public postings with `outerHTML` + `printToPDF`; Readability on linkedom over ~30 saved postings (kept outside the repository; only counts and rates are recorded); JSON-LD hit rate. 🔑 Anthropic and Gemini streaming only with the owner's yes.
 - [ ] **M0.17** · S · **S6** Data scale and CI: a Jane Doe folder scaled to 500 jobs opens (parse, validate, MiniSearch) in < 2 s; Playwright E2E green on GitHub Actions.
@@ -229,7 +229,7 @@ Spec §6, §14, §15 (AI settings), §17 M2. 🔒
 
 ### AI plumbing
 
-- [ ] **M2.6** · M · Keychain service: `@napi-rs/keyring` (service `career-aid`, accounts per §14), probe only when needed, clear refusal messages, opt-in `CAREER_AID_KEY_<PROVIDER>` env vars; keys never reach the renderer after entry. The CI E2E job gets an in-memory secret store (GNOME Keyring in the D-Bus session, moved from M0.7) and an E2E test that stores and reads a fake key.
+- [ ] **M2.6** · M · Keychain service: `@napi-rs/keyring` (service `career-aid`, accounts per §14), probe only when needed, clear refusal messages, opt-in `CAREER_AID_KEY_<PROVIDER>` env vars; keys never reach the renderer after entry. Apply S3's findings (`milestones.md`): Linux store pinned to the Secret Service, the probe reads the real key (a sentinel can't see a locked keyring), errors mapped by message, keys over 1,280 characters refused, keychain never awaited on the startup path; check that the packaged AppImage and deb load the addon. The CI E2E job gets an in-memory secret store (GNOME Keyring in the D-Bus session, moved from M0.7) and an E2E test that stores and reads a fake key.
 - [ ] **M2.7** · L · Main-process HTTP layer: per-provider key-injecting `fetch` (base-URL match, HTTPS or loopback only), retries with backoff on 429/5xx, cancellation, local/cloud classification (loopback or "This is my own machine"; Ollama `-cloud` tags count as cloud), **Keep my data on this device** blocking every cloud call (unit test).
 - [ ] **M2.8** · L · Provider adapters on the AI SDK: Anthropic, OpenAI, Gemini, Mistral, OpenRouter, Ollama (`ai-sdk-ollama`, `num_ctx` per call), OpenAI-compatible (llama.cpp, LM Studio, custom); `MockProvider` replaying fixtures; capabilities per model; bundled models.dev snapshot, price table with `retrievedAt`, suggested models per tier. Tested with mocks and Ollama only.
 - [ ] **M2.9** · M · Local runtime detection (Ollama, llama.cpp server, LM Studio), capabilities and context length from the runtime, one-click Ollama download of the recommended model (from S7) with size and progress, Hugging Face GGUF search filtered by memory and pulled as `hf.co/…` (decision 0015), install guide when none is found.
@@ -376,7 +376,7 @@ Spec §16 (CI and release), §17 M9, §18 Q13. 🔒
 - [ ] **M9.1** · M · Accessibility audit: axe on every route in E2E, keyboard-only walk-through of the core loop, visible focus, labels, AA contrast in both themes.
 - [ ] **M9.2** · M · Performance: startup time, 500-job open, preview latency, idle memory, search-run duration; fix regressions against the spike numbers.
 - [ ] **M9.3** · M · Security: full `/security-review`, Electron baseline re-check, dependency and licence audit, log review (no profile content, posting text, prompts or keys). 👤 The owner runs `/code-review ultra` once (billed; the agent can't start it).
-- [ ] **M9.4** · M · macOS (dmg) and Windows (NSIS) in the tag build matrix, plus rpm; best-effort manual checks with step-by-step instructions 👤 if a machine is available.
+- [ ] **M9.4** · M · macOS (dmg) and Windows (NSIS) in the tag build matrix, plus rpm; best-effort manual checks with step-by-step instructions 👤 if a machine is available. Includes S3's open check: an unsigned macOS app keeps keychain access across an update, or the prompt it shows is documented.
 - [ ] **M9.5** · S · Opt-in update notice (off by default) on all three OSes.
 - [ ] **M9.6** · L · Docs: README (screenshots, install per OS incl. unsigned-app steps and the manual macOS login item, privacy model), `architecture.md`, `data-folder.md`, `templates.md`, `skills.md`.
 - [ ] **M9.7** · S · Spec §18 Q13: re-check Gemini's EEA/CH/UK terms for bring-your-own-key apps; record the outcome as a decision note.

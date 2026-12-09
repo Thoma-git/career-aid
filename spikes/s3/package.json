@@ -1,0 +1,15 @@
+{
+  "name": "career-aid-spike-s3",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Spike S3 (M0.14): OS keychain through @napi-rs/keyring. Throwaway; not part of the app.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "probe": "node probe.mjs",
+    "probe:electron": "../../apps/desktop/node_modules/.bin/electron electron-main.mjs"
+  },
+  "dependencies": {
+    "@napi-rs/keyring": "2.1.2"
+  }
+}

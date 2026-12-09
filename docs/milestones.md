@@ -135,7 +135,52 @@ Name and email were right; the rest was misread or invented. It got a phone digi
 
 ### S3 — Keychain (M0.14)
 
-Pending.
+2026-12-09 · PR #37 · Verdict: **pass with caveats**. The store works everywhere; the startup probe and the error handling planned in the research report need changing.
+
+**Setup.** `@napi-rs/keyring` 2.1.2 with the Linux store pinned to the Secret Service (`{ linux: { store: 'secret-service' } }`), service `career-aid-spike-s3`, dummy values only, deleted afterwards. One script, `spikes/s3/probe.mjs`, runs the same checks everywhere: store, read, overwrite and delete under the spec's account names (`anthropic`, `p1/anthropic`, `search/tavily`, `p1/search/tavily`), Unicode, 4 KB and empty values, sync and async API, `findCredentials`, 20 timed reads, and each failure's `code` and message.
+
+| Where | Store | Result | Read, median / max |
+| --- | --- | --- | --- |
+| Owner's laptop, Ubuntu 26.04 GNOME, Node 24 and Electron 45 main | GNOME Keyring | all pass | 7 / 17 ms |
+| Fedora 45 KDE Plasma VM (QEMU), Node 22 | KWallet through `ksecretd` | all pass | 4.9 / 6.5 ms |
+| GitHub `ubuntu-latest`, headless | GNOME Keyring in `dbus-run-session` | all pass | 5.1 / 6.2 ms |
+| GitHub `macos-latest` (macOS 26, arm64) | Keychain | all pass | 1.4 / 4 ms |
+| GitHub `windows-latest` | Credential Manager | all pass except the 4 KB value | 0.1 / 0.5 ms |
+| Docker, D-Bus session without a Secret Service (stands in for a window manager without a keychain) | none | every call throws, as intended | — |
+
+**Locked and missing stores** (GNOME on the host and in Docker, KDE in the VM):
+
+| State | Reading an absent entry | Reading an existing entry, or writing | Message |
+| --- | --- | --- | --- |
+| No Secret Service on the bus | throws | throws; with the pin, `new Entry(…)` itself throws | `Platform failure: DBus error: … not provided by any .service files` |
+| No session bus | throws | throws | `Platform failure: DBus error: …` |
+| Daemon running, no keyring ever created | `null` | write throws | `Couldn't access platform storage: Secret Service: no result found` |
+| Locked, user cancels the unlock dialog | `null` | throws | `Couldn't access platform storage: Secret Service: unlock prompt was dismissed` (GNOME and KDE alike) |
+| Locked, user unlocks | `null` | succeeds after the dialog (2.4–9.5 s: the user's time) | — |
+
+**Findings.**
+
+1. **Silent fallback without the pin.** On Linux, an entry created without the store option silently falls back to the kernel keyring (keyutils) when no Secret Service answers. That store lives in memory and is lost at reboot. Seen on the host with no session bus: the unpinned write succeeded and the pinned one threw. Every entry must be pinned.
+2. **No error codes to branch on.** `code` is always `GenericFailure`; only the message tells the cases apart. "No entry" isn't an error in 2.1.2 at all: `getPassword()` returns `null`. `findCredentials` words a missing Secret Service differently (`zbus error: org.freedesktop.DBus.Error.ServiceUnknown …`).
+3. **A sentinel read can't detect a locked keyring.** Searching for an absent item needs no unlock, so it returns `null` whether the keyring is open, locked or was never created. Only reading an existing item or writing one shows the real state.
+4. **A locked store blocks the call** until the user answers the dialog, and an `AbortSignal` is ignored (an already-aborted signal still returned the value). There is no timeout.
+5. **Windows Credential Manager limit:** a value may be at most 2,560 bytes as UTF-16 (1,280 characters). Real API keys are far shorter.
+6. **KDE Plasma 6** serves the Secret Service from `ksecretd`, started at login with `--pam-login`, so the wallet opens with the login password. The old `kwalletd6` D-Bus calls (`closeAllWallets`) don't lock it; the Secret Service `Lock` method does.
+7. **The addon loads in Electron 45's main process** unchanged. Whether electron-builder unpacks it from the asar archive in the AppImage and deb is checked in M2.6, when the dependency enters the app.
+8. **Headless CI recipe:** `dbus-run-session -- sh -c 'echo -n <pw> | gnome-keyring-daemon --unlock --components=secrets; <command>'` gives tests a working, unlocked store on `ubuntu-latest` (`.github/workflows/spike-s3.yml`).
+
+Not tested: KeePassXC's Secret Service, and an unsigned macOS app across an update. Keychain access is tied to the app's code signature, so an unsigned update may ask again; that needs a real app build and a GUI, so it moves to M9.4.
+
+**What it changes.** M2.6 (keychain service):
+- Pin `linux: { store: 'secret-service' }` on every entry, with a test that no entry is created without it; create the entry inside the same `try` as the call.
+- Probe by reading the configured provider's real key, not a sentinel. On the AI settings page, storing a key is the write that shows a locked or missing keyring.
+- Map errors by message prefix: `Platform failure:` or `zbus error: …ServiceUnknown` → no keychain; `unlock prompt was dismissed` → locked; `no result found` → no keyring set up yet; anything else → a generic message. Keep `@napi-rs/keyring` pinned exactly and test the mapping, because messages aren't a stable API.
+- Never wait for the keychain on the startup path or the UI thread: run one probe at a time in the background and show the provider as "checking" meanwhile.
+- Refuse keys over 1,280 characters with a clear message.
+- Read the key for every request, with no cache in memory: reads take under 20 ms.
+- Use the headless GNOME Keyring recipe above in the E2E job.
+
+S4 (M0.15) uses the same Fedora KDE VM (QEMU, since GNOME Boxes' libvirt session is blocked by AppArmor on the owner's Ubuntu 26.04). M9.4 adds the unsigned-macOS keychain check.
 
 ### S4 — OS integration (M0.15)
 
