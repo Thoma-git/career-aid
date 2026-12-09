@@ -83,7 +83,7 @@ jobs:
       - name: gitleaks (whole history)
         run: gitleaks git --redact --no-banner --log-level=warn .
       - name: OSV-Scanner (known vulnerabilities in the lockfile)
-        run: osv-scanner scan source --lockfile pnpm-lock.yaml
+        run: osv-scanner scan source --config osv-scanner.toml --lockfile pnpm-lock.yaml
 
       - run: pnpm install --frozen-lockfile
       - name: Licence check (decision 0007)
