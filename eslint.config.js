@@ -10,7 +10,16 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  globalIgnores(['**/dist/', '**/out/', '**/coverage/', 'docs/', 'examples/', 'research_notes/']),
+  globalIgnores([
+    '**/dist/',
+    '**/out/',
+    '**/coverage/',
+    'docs/',
+    'examples/',
+    'research_notes/',
+    // shadcn CLI output stays as generated (components.md); tsc still checks it.
+    'apps/desktop/src/renderer/src/components/ui/',
+  ]),
   {
     files: ['**/*.{js,mjs,ts,tsx}'],
     extends: [js.configs.recommended, tseslint.configs.strictTypeChecked],
@@ -38,6 +47,12 @@ export default defineConfig(
         },
       ],
     },
+  },
+  {
+    // Plain browser scripts copied as they are (theme-init.js runs before the bundle); no tsconfig covers them.
+    files: ['apps/desktop/src/renderer/public/**/*.js'],
+    extends: [tseslint.configs.disableTypeChecked],
+    languageOptions: { globals: globals.browser, sourceType: 'script' },
   },
   {
     files: ['**/*.tsx'],

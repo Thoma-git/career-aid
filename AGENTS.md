@@ -73,6 +73,7 @@ Training data is older than this stack. Write it this way:
 - **Checks before a PR:** `pnpm typecheck`, `pnpm lint` (ESLint + Prettier), `pnpm knip`, `pnpm test` (`pnpm coverage` for the thresholds). CI runs these on Linux, macOS and Windows, plus `pnpm licence-check` and the other guards; a new dependency outside the licence allowlist needs a reviewed exception (decision 0020). Workspace rules (catalog pins, release age, `allowBuilds`, source packages) are in decision 0016.
 - Core first, test first: Zod schema and pure logic (red → green → refactor) → service on `InMemoryPlatform` → `NodePlatform` → tRPC procedure → UI.
 - Every user-visible string goes through i18next, in German and English.
+- **UI:** shadcn components in `apps/desktop/src/renderer/src/components/ui/` stay as the CLI generates them (add or update them from `apps/desktop` with `pnpm dlx shadcn@4 add <name>`); our own go in `components/app/`. Colours, type and radii come from the generated theme (`styles/tokens.css`): change `docs/design/tokens.json`, never the CSS (decision 0022).
 - Data files are YAML or Markdown a person can read. Corrupt or unknown data is quarantined and reported, never deleted or overwritten. A schema change that breaks existing files bumps `schemaVersion` and ships a migration with a test (from v0.6.0).
 - Commits follow Conventional Commits (`feat(core): …`, `fix(ui): …`, `docs: …`). See [`CONTRIBUTING.md`](CONTRIBUTING.md).
 

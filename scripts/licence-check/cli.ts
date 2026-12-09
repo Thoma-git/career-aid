@@ -2,7 +2,8 @@
 //   node scripts/licence-check/cli.ts
 // Reads `pnpm -r licenses list --json` for the whole workspace. Every app dependency is a
 // devDependency (electron-vite bundles them), so pnpm can't tell shipped packages from build tools:
-// every installed package is checked, and build-only tools outside the allowlist are listed below.
+// every installed package is checked, and build-only tools outside the allowlist are listed below,
+// as are bundled fonts, which decision 0007 allows under OFL-1.1.
 // Exit codes: 0 clean, 1 a licence problem.
 import { execFileSync } from 'node:child_process';
 
@@ -32,6 +33,12 @@ const EXCEPTIONS: Exception[] = [
     reason: `${BUILD_TOOL} (eslint-plugin-jsx-a11y-x)`,
   },
   { name: 'truncate-utf8-bytes', licence: 'WTFPL', reason: `${BUILD_TOOL} (electron-builder)` },
+  // Ships: decision 0007 allows OFL-1.1 for bundled fonts; listed in THIRD_PARTY_NOTICES.md.
+  {
+    name: '@fontsource-variable/inter',
+    licence: 'OFL-1.1',
+    reason: 'bundled font (decision 0007)',
+  },
 ];
 
 const json = execFileSync('pnpm', ['-r', 'licenses', 'list', '--json'], {

@@ -57,7 +57,7 @@ Rules:
 
 ## 3. Routes
 
-TanStack Router, file-based (M0.8). One workspace is open at a time, so routes carry no workspace id. Search params hold filters and view state, so the back button and the palette can restore them.
+TanStack Router, file-based (M0.8b). One workspace is open at a time, so routes carry no workspace id. Search params hold filters and view state, so the back button and the palette can restore them.
 
 ```
 /welcome                                   first run, no workspace open (outside the shell)
@@ -105,7 +105,7 @@ TanStack Router, file-based (M0.8). One workspace is open at a time, so routes c
 /settings                                  → /settings/workspaces
 /settings/:page                            workspaces | ai | search-schedule | reminders | documents | language | backups | appearance | about
 
-/dev/kitchen-sink                          development builds only (M0.8)
+/dev/kitchen-sink                          development builds only (M0.8b)
 ```
 
 Detail screens keep the parent's sidebar item active (a job keeps **Inbox** active, an application keeps **Tracker** active). Every detail screen has a breadcrumb back to its list, with the list's filters restored.

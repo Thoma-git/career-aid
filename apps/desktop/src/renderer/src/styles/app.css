@@ -1,0 +1,29 @@
+/* The app's styles: Tailwind, bundled Inter, and the theme generated from tokens.json (M0.8a). */
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@fontsource-variable/inter';
+@import './tokens.css';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background font-sans text-body text-foreground antialiased;
+  }
+  :focus-visible {
+    outline-width: var(--focus-width);
+    outline-offset: var(--focus-offset);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: var(--duration-fast) !important;
+      transition-duration: var(--duration-fast) !important;
+      animation-iteration-count: 1 !important;
+    }
+  }
+}

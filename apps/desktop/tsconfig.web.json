@@ -5,7 +5,11 @@
     "outDir": "dist/web",
     "tsBuildInfoFile": "dist/web/.tsbuildinfo",
     "lib": ["es2024", "dom", "dom.iterable"],
-    "jsx": "react-jsx"
+    "jsx": "react-jsx",
+    "paths": {
+      "@/*": ["./src/renderer/src/*"]
+    },
+    "types": ["vite/client"]
   },
   "include": ["src/renderer"],
   "references": [
