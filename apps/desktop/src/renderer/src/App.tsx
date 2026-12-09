@@ -7,18 +7,14 @@ export function App() {
   const [version, setVersion] = useState<string>();
 
   useEffect(() => {
-    let current = true;
     trpc.system.info.query().then(
       (info) => {
-        if (current) setVersion(info.version);
+        setVersion(info.version);
       },
       (error: unknown) => {
         console.error('career-aid: system.info failed', error);
       },
     );
-    return () => {
-      current = false;
-    };
   }, []);
 
   return (

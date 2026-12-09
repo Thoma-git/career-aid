@@ -52,7 +52,7 @@ minimumReleaseAge: 1440
 engineStrict: true
 saveExact: true
 linkWorkspacePackages: true
-# Agent skills that packages ship are not installed (we use only reviewed skills).
+# Agent skills that packages ship wait for approval; we deny them (only reviewed skills are used).
 permissions:
   '@trpc/client':
     skills: false

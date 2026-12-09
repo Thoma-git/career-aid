@@ -303,10 +303,9 @@ describe('web contents', () => {
 describe('IPC sender check', () => {
   const isAppUrl = (url: string) => isSameOrigin(APP_ORIGIN, url);
   const top = { url: `${APP_ORIGIN}/index.html`, parent: null };
-  const sender = (senderFrame: IpcSender['senderFrame']): IpcSender => ({ senderFrame });
 
   it("accepts the top frame of the app's own page", () => {
-    expect(isAllowedSender(isAppUrl, sender(top))).toBe(true);
+    expect(isAllowedSender(isAppUrl, { senderFrame: top })).toBe(true);
   });
 
   it.each([
@@ -316,8 +315,8 @@ describe('IPC sender check', () => {
     ['an empty url', { url: '', parent: null }],
     ['a sub-frame, even of the app', { url: `${APP_ORIGIN}/index.html`, parent: top }],
     ['a frame that is gone', null],
-  ])('rejects %s', (_name, frame) => {
-    expect(isAllowedSender(isAppUrl, sender(frame))).toBe(false);
+  ])('rejects %s', (_name, senderFrame: IpcSender['senderFrame']) => {
+    expect(isAllowedSender(isAppUrl, { senderFrame })).toBe(false);
   });
 });
 

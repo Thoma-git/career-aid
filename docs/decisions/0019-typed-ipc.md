@@ -10,6 +10,7 @@ Spec §3 sets electron-trpc as the bridge between UI and core. It requires a Zod
 
 1. **Library.** `electron-trpc` 1.0.0 on tRPC 11. Our own preload calls `exposeElectronTRPC()`, so the handler runs with `preload: false` and registers no preload on any session. The preload exposes one global, `electronTRPC`, with `sendMessage` and `onMessage` only.
 2. **Where it lives.** `apps/desktop/src/main/ipc/`:
+   - `trpc.ts` holds the only procedure builder.
    - `router.ts` holds the procedures. The renderer imports its `AppRouter` type, never its code.
    - `sender.ts` holds the sender check.
    - `handler.ts` wires the router to electron-trpc.
@@ -19,7 +20,7 @@ Spec §3 sets electron-trpc as the bridge between UI and core. It requires a Zod
    - and has the app's origin: `app://career-aid`, or the Vite dev server when unpackaged.
    
    Anything else, sub-frames of the app's own page included, gets `FORBIDDEN`. `security-baseline.test.ts` covers this check.
-4. **Inputs.** Every procedure declares `.input()` with a Zod schema, `z.void()` when it takes none. Object inputs use `z.strictObject`, so unknown keys are rejected rather than dropped. Numbers and strings have bounds. A test walks the router and fails on any procedure without an input schema.
+4. **Inputs.** Procedures are built only with `procedure(schema)` from `ipc/trpc.ts`, and the schema must be `z.void()` or a `z.strictObject`, so unknown keys are rejected rather than dropped. A missing schema is a compile error. A loose `z.object` has the same type as a strict one, so the builder throws when the router is built. Numbers and strings have bounds. As a backstop, a test walks the router and fails on any procedure without an input schema.
 5. **Errors and logs.** A failed call is logged as one line: the procedure path and the error code, never the input. Stack traces reach the renderer only in unpackaged builds (`isDev`).
 6. **Plain JSON.** No transformer such as superjson: what crosses IPC is plain JSON, with dates as ISO strings. A later step that needs richer types revisits this.
 7. **Renderer client.** One `createTRPCClient` with `ipcLink()` in `src/renderer/src/trpc.ts`. M0.8 wraps it in TanStack Query with `networkMode: 'always'`.

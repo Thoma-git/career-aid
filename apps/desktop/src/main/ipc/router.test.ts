@@ -1,4 +1,3 @@
-import { TRPCError } from '@trpc/server';
 import { describe, expect, it } from 'vitest';
 
 import { createAppRouter } from './router';
@@ -6,15 +5,6 @@ import { createAppRouter } from './router';
 const deps = { isDev: false, appInfo: { version: '1.2.3', platform: 'linux' } };
 const callerFor = (signal?: AbortSignal) =>
   createAppRouter(deps).createCaller({}, signal ? { signal } : {});
-
-async function errorCode(promise: Promise<unknown>): Promise<string | undefined> {
-  try {
-    await promise;
-    return undefined;
-  } catch (error) {
-    return error instanceof TRPCError ? error.code : 'not a TRPCError';
-  }
-}
 
 describe('system.info (query)', () => {
   it('returns the app version and platform', async () => {
@@ -43,7 +33,7 @@ describe('example.increment (mutation)', () => {
   ])('rejects %s as BAD_REQUEST', async (_name, input) => {
     // Inputs come from the renderer untyped; the cast stands in for that.
     const increment = callerFor().example.increment as (input: unknown) => Promise<unknown>;
-    expect(await errorCode(increment(input))).toBe('BAD_REQUEST');
+    await expect(increment(input)).rejects.toMatchObject({ code: 'BAD_REQUEST' });
   });
 });
 
@@ -84,12 +74,12 @@ describe('example.ticks (subscription)', () => {
     ['an unknown key', { intervalMs: 50, count: 1, extra: 1 }],
   ])('rejects %s as BAD_REQUEST', async (_name, input) => {
     const ticks = callerFor().example.ticks as (input: unknown) => Promise<unknown>;
-    expect(await errorCode(ticks(input))).toBe('BAD_REQUEST');
+    await expect(ticks(input)).rejects.toMatchObject({ code: 'BAD_REQUEST' });
   });
 });
 
 describe('every procedure', () => {
-  it('declares a Zod input schema, so no input reaches a procedure unchecked', () => {
+  it('has an input schema (a backstop for the typed builder in trpc.ts)', () => {
     const procedures = Object.entries(createAppRouter(deps)._def.procedures);
     expect(procedures.length).toBeGreaterThan(0);
     for (const [path, procedure] of procedures) {
