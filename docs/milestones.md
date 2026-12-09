@@ -78,7 +78,60 @@ NSIS and dmg are not built until M9 (decision 0025), so their sizes are recorded
 
 ### S2 — Typst CLI (M0.13)
 
-Pending.
+2026-12-09 · PR #36 · Verdict: **pass** for export, determinism and preview; page images pass, the smoke model reading them **fails** (handed to S7)
+
+**Setup.** The owner's laptop (Ryzen 7 PRO 5850U, 8 cores / 16 threads, 30 GB RAM), run from the agent's shell. Typst 0.15.1 called the way decision 0006 says: a new process per compile, `--ignore-system-fonts`, the bundled fonts through `--font-path`, a fixed `SOURCE_DATE_EPOCH`, the render model as a JSON file through `--input`. The two 2-page D.8 CVs: classic (EN, Libertinus Serif) and sidebar (DE, Inter, photo). Spike script `spikes/s2/run.mjs`, 20 runs per case.
+
+**Export** (20 cold compiles each, ms):
+
+| CV | Output | Median | p95 | Max | 20 runs byte-identical |
+| --- | --- | --- | --- | --- | --- |
+| classic EN | PDF (49 KB) | 68 | 72 | 73 | yes |
+| classic EN | SVG, 2 pages | 65 | 70 | 76 | yes |
+| classic EN | PNG 144 ppi, 2 pages | 149 | 156 | 157 | yes |
+| sidebar DE | PDF (59 KB) | 47 | 50 | 72 | yes |
+| sidebar DE | SVG, 2 pages | 48 | 53 | 55 | yes |
+| sidebar DE | PNG 144 ppi, 2 pages | 102 | 112 | 114 | yes |
+
+The < 1 s requirement (spec §17 M3) holds by a factor of more than ten. The first run of each series was no slower than the rest.
+
+**Preview latency** (model edited before each compile; what the user waits for = 300 ms debounce + compile, medians):
+
+| Output after an edit | classic EN | sidebar DE |
+| --- | --- | --- |
+| SVG, all pages | 33 ms → 333 ms | 49 ms → 349 ms |
+| SVG, page 1 only (`--pages 1`) | 33 ms → 333 ms | 48 ms → 348 ms |
+| PNG 144 ppi, all pages | 81 ms → 381 ms | 101 ms → 401 ms |
+| PNG 144 ppi, page 1 only | 124 ms → 424 ms | 97 ms → 397 ms |
+| `typst watch`, edit to new page-1 PNG | 194 ms → 494 ms | 166 ms → 466 ms |
+
+`--pages 1` saves nothing, because Typst lays out the whole document either way. `typst watch` (decision 0006's fallback) is slower than a cold compile: it waits on its own file-change debounce, and its first build takes 77–98 ms.
+
+**PDF page images for a model** (decision 0006: a one-line Typst document places the page with `image(…, page: n)` and exports PNG):
+
+| ppi | Page size | Time per page | Size per page |
+| --- | --- | --- | --- |
+| 72 | 595 × 842 | 26–67 ms | 31–175 KB |
+| 110 | 909 × 1286 | 47–103 ms | 54–312 KB |
+| 150 | 1240 × 1754 | 75–133 ms | 79–455 KB |
+
+All three are sharp to the eye: text, diacritics (ä, ü) and dates read clearly at 110 ppi and up. The smoke model `gemma4:e2b` (Ollama 0.21.1, temperature 0, JSON-schema output, both pages in one call) then extracted name, email, phone and the 9 entries of experience, education, projects and awards (30 fields):
+
+| ppi | classic EN | sidebar DE | Seconds per call |
+| --- | --- | --- | --- |
+| 72 | 5 / 30 | 5 / 30 | 55–71 |
+| 110 | 3 / 30 | 2 / 30 | 49–60 |
+| 150 | 5 / 30 | 2 / 30 | 60–61 |
+
+Name and email were right; the rest was misread or invented. It got a phone digit wrong, filed skill rows as experience and made up dates. Free-text transcription of a single page was better but still reordered blocks and dropped dates. The cause is the model's image budget, not the images: Ollama gave each image about 290 prompt tokens whatever its resolution, and cutting a page into three strips (also made with Typst) didn't raise that. Gemma 4 itself supports budgets of 70–1120 tokens per image; no Ollama setting for it was found.
+
+**Findings.**
+
+1. The CLI is fast and deterministic enough as decided: no in-process compiler, no `typst watch`. The variant editor's preview compiles to **SVG for all pages** on each debounced change (about 350 ms end to end on this laptop).
+2. Page images: **110 ppi** is the default (sharp, half the size of 150 ppi). Higher resolution doesn't help a model that downsamples to a fixed budget.
+3. A 2B-class local model can't read CV page images. CV import on local models relies on the pdf.js text (spec §6) and adds page images only for a model that reads them well.
+
+**What it changes.** S7 (M0.18) adds a vision check to `profile-extract`: page images made the S2 way, scored against the Jane Doe model with `spikes/s2/run.mjs vision` (`S2_VISION_MODEL=…`). Pulling a larger vision model is part of S7's owner-run setup. M2.12 renders page images at 110 ppi; M2.13 sends them only to a model S7 rated as reading them. M3's variant editor uses SVG preview with the 300 ms debounce as specified.
 
 ### S3 — Keychain (M0.14)
 
