@@ -63,14 +63,18 @@ afterEach(() => {
   handler[Symbol.dispose]();
 });
 
-const settled = () => new Promise((resolve) => setTimeout(resolve, 20));
+/** Waits until the page has received `count` replies. */
+const settled = (page: { replies: unknown[] }, count: number) =>
+  vi.waitFor(() => {
+    expect(page.replies).toHaveLength(count);
+  });
 const errorCodes = (replies: Reply['message'][]) => replies.map((reply) => reply.error?.data.code);
 
 describe('IPC handler', () => {
   it("answers the app's own page", async () => {
     const page = fakeFrame(appPage);
     page.request(1, 'query', 'system.info');
-    await settled();
+    await settled(page, 1);
     expect(page.replies).toEqual([
       { id: 1, result: { type: 'data', data: { version: '1.2.3', platform: 'linux' } } },
     ]);
@@ -83,16 +87,24 @@ describe('IPC handler', () => {
     const page = makeFrame();
     page.request(1, 'query', 'system.info');
     page.request(2, 'mutation', 'example.increment', { amount: 1 });
-    await settled();
+    await settled(page, 2);
     expect(errorCodes(page.replies)).toEqual(['FORBIDDEN', 'FORBIDDEN']);
   });
 
   it('refuses bad input and logs only the path and the code, never the input', async () => {
     const page = fakeFrame(appPage);
     page.request(1, 'mutation', 'example.increment', { amount: 1, secret: 'jane@example.com' });
-    await settled();
+    await settled(page, 1);
     expect(errorCodes(page.replies)).toEqual(['BAD_REQUEST']);
     expect(log.mock.calls).toEqual([['IPC "example.increment" failed: BAD_REQUEST']]);
+  });
+
+  it('logs a path the router does not know as unknown, so renderer text never reaches the log', async () => {
+    const page = fakeFrame(appPage);
+    page.request(1, 'query', 'jane.doe.notes '.repeat(100));
+    await settled(page, 1);
+    expect(errorCodes(page.replies)).toEqual(['NOT_FOUND']);
+    expect(log.mock.calls).toEqual([['IPC (unknown procedure) failed: NOT_FOUND']]);
   });
 
   it('streams a subscription until the page stops it', async () => {
@@ -101,8 +113,8 @@ describe('IPC handler', () => {
     await vi.waitFor(() => {
       expect(page.replies.length).toBeGreaterThanOrEqual(3);
     });
+    // A stop is handled synchronously: nothing may arrive after it, even over three intervals.
     page.stop(1);
-    await settled();
     const count = page.replies.length;
     await new Promise((resolve) => setTimeout(resolve, 150));
 
