@@ -1,12 +1,15 @@
-import { MonitorIcon, MoonIcon, SunIcon } from 'lucide-react';
+import { type LucideIcon, MonitorIcon, MoonIcon, SunIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { applyThemeChoice, readThemeChoice, THEME_CHOICES, type ThemeChoice } from '@/lib/theme';
 
 // English until M0.9 moves every string into i18next.
-const LABELS: Record<ThemeChoice, string> = { light: 'Light', dark: 'Dark', system: 'System' };
-const ICONS = { light: SunIcon, dark: MoonIcon, system: MonitorIcon };
+const OPTIONS: Record<ThemeChoice, { label: string; Icon: LucideIcon }> = {
+  light: { label: 'Light', Icon: SunIcon },
+  dark: { label: 'Dark', Icon: MoonIcon },
+  system: { label: 'System', Icon: MonitorIcon },
+};
 
 /** Light, dark or system; the choice is kept and applied at once. */
 export function ThemeSwitch() {
@@ -25,7 +28,7 @@ export function ThemeSwitch() {
       }}
     >
       {THEME_CHOICES.map((option) => {
-        const Icon = ICONS[option];
+        const { label, Icon } = OPTIONS[option];
         return (
           <ToggleGroupItem
             key={option}
@@ -34,7 +37,7 @@ export function ThemeSwitch() {
             className="aria-pressed:border-primary aria-pressed:bg-primary/10"
           >
             <Icon aria-hidden />
-            {LABELS[option]}
+            {label}
           </ToggleGroupItem>
         );
       })}

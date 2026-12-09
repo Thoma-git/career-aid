@@ -31,80 +31,29 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/in
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import themeNames from '@/styles/theme-names.json';
 
-const BUTTON_VARIANTS = [
-  'default',
-  'secondary',
-  'outline',
-  'ghost',
-  'destructive',
-  'link',
-] as const;
-const BADGE_VARIANTS = ['default', 'secondary', 'outline', 'ghost', 'destructive', 'link'] as const;
+const VARIANTS = ['default', 'secondary', 'outline', 'ghost', 'destructive', 'link'] as const;
 
-const UI_COLOURS = [
-  'background',
-  'foreground',
-  'foreground-secondary',
-  'card',
-  'popover',
-  'primary',
-  'secondary',
-  'muted',
-  'muted-foreground',
-  'accent',
-  'destructive',
-  'border',
-  'input',
-  'ring',
-  'divider',
-  'link',
-  'sidebar',
-];
-
-/** Semantic sets drawn as chips: `--<set>-<state>-{fg,bg,border}` (the `:root` names; `@theme inline` emits no `--color-*`). */
-const CHIP_SETS: Record<string, string[]> = {
-  fit: ['strong', 'good', 'partial', 'weak'],
-  readiness: ['not-reviewed', 'needs-work', 'approved', 'edited-after-approval'],
-  status: [
-    'interested',
-    'preparing',
-    'submitted',
-    'in-process',
-    'offer',
-    'accepted',
-    'rejected',
-    'withdrawn',
-    'ghosted',
-    'closed',
-  ],
-  filter: ['pass', 'fail', 'unknown'],
-  coverage: ['covered', 'partly', 'not-covered'],
-  checklist: ['missing', 'available', 'needs-update', 'ready', 'not-applicable'],
-  diff: ['added', 'removed'],
-  feedback: ['dismiss', 'success', 'warning', 'error', 'local'],
-};
-
-const ROUNDS = ['passed', 'failed', 'current', 'planned', 'unknown', 'cancelled'];
-const WORKSPACES = ['indigo', 'teal', 'graphite', 'plum', 'ochre', 'rose', 'sky', 'olive'];
-
-const TYPE_SCALE = [
-  'text-page-title',
-  'text-dialog-title',
-  'text-section-title',
-  'text-card-title',
-  'text-body-strong',
-  'text-body',
-  'text-table',
-  'text-badge',
+// Literal class names, so Tailwind sees them; kitchen-sink.test.ts checks them against the theme.
+export const TYPE_SCALE = [
   'text-caption',
+  'text-badge',
+  'text-table',
+  'text-body',
+  'text-body-strong',
+  'text-card-title',
+  'text-section-title',
+  'text-dialog-title',
+  'text-page-title',
 ];
-const RADII = [
+export const RADII = [
   'rounded-xs',
   'rounded-sm',
   'rounded-md',
   'rounded-lg',
   'rounded-xl',
+  'rounded-2xl',
   'rounded-full',
 ];
 
@@ -117,26 +66,68 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-function Chip({ set, state }: { set: string; state: string }) {
-  return (
-    <span
-      className="text-badge rounded-sm border px-2 py-0.5"
-      style={{
-        color: `var(--${set}-${state}-fg)`,
-        background: `var(--${set}-${state}-bg)`,
-        borderColor: `var(--${set}-${state}-border)`,
-      }}
-    >
-      {state}
-    </span>
-  );
-}
+const SWATCH_SUFFIXES = { chip: ['fg', 'bg', 'border'], node: ['fill', 'border', 'icon'] };
 
-function Swatch({ colour }: { colour: string }) {
+/** A set's colours: `<state>-fg/bg/border` as chips, `<state>-fill/border/icon` as nodes, the rest as swatches. */
+function ColourSet({ group, names }: { group: string; names: string[] }) {
+  const bases = (first: string) =>
+    names
+      .filter((name) => name.endsWith(`-${first}`))
+      .map((name) => name.slice(0, -first.length - 1));
+  const chips = bases('fg');
+  const nodes = bases('fill');
+  const shown = new Set([
+    ...chips.flatMap((base) => SWATCH_SUFFIXES.chip.map((suffix) => `${base}-${suffix}`)),
+    ...nodes.flatMap((base) => SWATCH_SUFFIXES.node.map((suffix) => `${base}-${suffix}`)),
+  ]);
+  const label = (base: string) => base.replace(`${group}-`, '');
+
   return (
-    <div className="flex items-center gap-2">
-      <span className="size-6 rounded-sm border" style={{ background: `var(--${colour})` }} />
-      <code className="text-caption">{colour}</code>
+    <div className="flex flex-col gap-3">
+      {chips.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {chips.map((base) => (
+            <span
+              key={base}
+              className="text-badge rounded-sm border px-2 py-0.5"
+              style={{
+                color: `var(--${base}-fg)`,
+                background: `var(--${base}-bg)`,
+                borderColor: `var(--${base}-border)`,
+              }}
+            >
+              {label(base)}
+            </span>
+          ))}
+        </div>
+      )}
+      {nodes.length > 0 && (
+        <div className="flex flex-wrap gap-3">
+          {nodes.map((base) => (
+            <span
+              key={base}
+              className="text-caption flex size-16 items-center justify-center rounded-full border-2"
+              style={{
+                background: `var(--${base}-fill)`,
+                borderColor: `var(--${base}-border)`,
+                color: `var(--${base}-icon)`,
+              }}
+            >
+              {label(base)}
+            </span>
+          ))}
+        </div>
+      )}
+      <div className="grid grid-cols-3 gap-2">
+        {names
+          .filter((name) => !shown.has(name))
+          .map((name) => (
+            <div key={name} className="flex items-center gap-2">
+              <span className="size-6 rounded-sm border" style={{ background: `var(--${name})` }} />
+              <code className="text-caption">{name}</code>
+            </div>
+          ))}
+      </div>
     </div>
   );
 }
@@ -153,7 +144,7 @@ export default function KitchenSink() {
 
       <Section title="Buttons">
         <div className="flex flex-wrap gap-2">
-          {BUTTON_VARIANTS.map((variant) => (
+          {VARIANTS.map((variant) => (
             <Button key={variant} variant={variant}>
               {variant}
             </Button>
@@ -170,7 +161,7 @@ export default function KitchenSink() {
 
       <Section title="Badges">
         <div className="flex flex-wrap gap-2">
-          {BADGE_VARIANTS.map((variant) => (
+          {VARIANTS.map((variant) => (
             <Badge key={variant} variant={variant}>
               {variant}
             </Badge>
@@ -262,46 +253,11 @@ export default function KitchenSink() {
         </div>
       </Section>
 
-      <Section title="Interface colours">
-        <div className="grid grid-cols-3 gap-2">
-          {UI_COLOURS.map((colour) => (
-            <Swatch key={colour} colour={colour} />
-          ))}
-        </div>
-      </Section>
-
-      {Object.entries(CHIP_SETS).map(([set, states]) => (
-        <Section key={set} title={`Colours: ${set}`}>
-          <div className="flex flex-wrap gap-2">
-            {states.map((state) => (
-              <Chip key={state} set={set} state={state} />
-            ))}
-          </div>
+      {Object.entries(themeNames.colours).map(([group, names]) => (
+        <Section key={group} title={`Colours: ${group}`}>
+          <ColourSet group={group} names={names} />
         </Section>
       ))}
-
-      <Section title="Colours: rounds and workspaces">
-        <div className="flex flex-wrap gap-3">
-          {ROUNDS.map((round) => (
-            <span
-              key={round}
-              className="text-caption flex size-16 items-center justify-center rounded-full border-2"
-              style={{
-                background: `var(--rounds-${round}-fill)`,
-                borderColor: `var(--rounds-${round}-border)`,
-                color: `var(--rounds-${round}-icon)`,
-              }}
-            >
-              {round}
-            </span>
-          ))}
-        </div>
-        <div className="grid grid-cols-4 gap-2">
-          {WORKSPACES.map((workspace) => (
-            <Swatch key={workspace} colour={`workspace-${workspace}`} />
-          ))}
-        </div>
-      </Section>
     </main>
   );
 }

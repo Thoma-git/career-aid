@@ -8,24 +8,9 @@ import { trpc } from './trpc';
 const KitchenSink = import.meta.env.DEV ? lazy(() => import('./dev/kitchen-sink')) : null;
 const KITCHEN_SINK_HASH = '#/dev/kitchen-sink';
 
-function useHash() {
-  const [hash, setHash] = useState(location.hash);
-  useEffect(() => {
-    const update = () => {
-      setHash(location.hash);
-    };
-    addEventListener('hashchange', update);
-    return () => {
-      removeEventListener('hashchange', update);
-    };
-  }, []);
-  return hash;
-}
-
 // Placeholder page; M0.8b brings the shell, sidebar and routes, M0.9 the translations.
 export function App() {
   const [version, setVersion] = useState<string>();
-  const hash = useHash();
 
   useEffect(() => {
     trpc.system.info.query().then(
@@ -38,7 +23,8 @@ export function App() {
     );
   }, []);
 
-  if (KitchenSink && hash === KITCHEN_SINK_HASH) {
+  // Read on render: after changing the hash by hand, reload the window.
+  if (KitchenSink && location.hash === KITCHEN_SINK_HASH) {
     return (
       <Suspense>
         <KitchenSink />

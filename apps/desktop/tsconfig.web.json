@@ -10,9 +10,10 @@
       "cn": ["./src/renderer/src/lib/cn.ts"],
       "@/*": ["./src/renderer/src/*"]
     },
-    "types": ["vite/client"]
+    "types": ["vite/client"],
+    "resolveJsonModule": true
   },
-  "include": ["src/renderer"],
+  "include": ["src/renderer", "src/renderer/src/styles/theme-names.json"],
   "references": [
     {
       "path": "./tsconfig.node.json"

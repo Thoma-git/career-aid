@@ -3,27 +3,14 @@
 // files stay untouched and still get our theme names.
 import { createCn } from 'cn/config';
 
-/** Type styles from the generated theme (`text-body`); without them a merge mistakes them for colours. */
-export const TEXT_STYLES = [
-  'caption',
-  'badge',
-  'table',
-  'body',
-  'body-strong',
-  'card-title',
-  'section-title',
-  'dialog-title',
-  'page-title',
-];
+import themeNames from '../styles/theme-names.json';
 
-/** Elevations from the generated theme (`shadow-raised`). */
-export const SHADOWS = ['raised', 'overlay'];
-
+// Without these, a merge mistakes `text-body` for a colour and keeps `shadow-sm` next to `shadow-raised`.
 export const cn = createCn({
   extend: {
     classGroups: {
-      'font-size': [{ text: TEXT_STYLES }],
-      shadow: [{ shadow: SHADOWS }],
+      'font-size': [{ text: themeNames.textStyles }],
+      shadow: [{ shadow: themeNames.shadows }],
     },
   },
 });
