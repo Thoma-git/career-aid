@@ -11,10 +11,13 @@
     "build": "electron-vite build",
     "package": "electron-vite build && electron-builder --dir --config electron-builder.config.ts",
     "package:e2e": "electron-vite build && electron-builder --dir --config electron-builder.e2e.config.ts",
-    "fuses": "electron-fuses read --app"
+    "fuses": "electron-fuses read --app",
+    "e2e": "pnpm package:e2e && playwright test"
   },
   "devDependencies": {
+    "@axe-core/playwright": "catalog:",
     "@electron/fuses": "catalog:",
+    "@playwright/test": "catalog:",
     "@trpc/client": "catalog:",
     "@trpc/server": "catalog:",
     "@types/react": "catalog:",

@@ -163,7 +163,7 @@ Spec §3, §16, §17 M0. 🔒
 
 ### UI foundation
 
-- [ ] **M0.8** · L · Design system in code: Tailwind theme from `tokens.json` (D.4), shadcn/ui on Base UI, bundled Inter, Lucide, light/dark/system; app shell with sidebar, profile accent stripe, "Local only" badge slot, basic `cmdk` palette; TanStack Router routes for every nav item with designed empty states; TanStack Query with `networkMode: 'always'`; dev-only `/dev/kitchen-sink` route showing every component and token (stripped from production builds).
+- [ ] **M0.8** · L · Design system in code: Tailwind theme from `tokens.json` (D.4), shadcn/ui on Base UI, bundled Inter, Lucide, light/dark/system; app shell with sidebar, profile accent stripe, "Local only" badge slot, basic `cmdk` palette; TanStack Router routes for every nav item with designed empty states; TanStack Query with `networkMode: 'always'`; dev-only `/dev/kitchen-sink` route showing every component and token (stripped from production builds); the E2E smoke test also checks that the sidebar is visible (moved from M0.7).
 - [ ] **M0.9** · M · i18n: i18next + react-i18next + i18next-cli, DE and EN, typed keys, extraction, lint rules banning hard-coded UI strings and "ß" in the German UI file (D.10), language switcher in the shell.
 - [ ] **M0.10** · S · `examples/jane-doe/` skeleton: manifest and empty layout matching spec §4 (filled in M1–M8); validated in CI once M1 lands.
 
@@ -228,7 +228,7 @@ Spec §6, §14, §15 (AI settings), §17 M2. 🔒
 
 ### AI plumbing
 
-- [ ] **M2.6** · M · Keychain service: `@napi-rs/keyring` (service `career-aid`, accounts per §14), probe only when needed, clear refusal messages, opt-in `CAREER_AID_KEY_<PROVIDER>` env vars; keys never reach the renderer after entry.
+- [ ] **M2.6** · M · Keychain service: `@napi-rs/keyring` (service `career-aid`, accounts per §14), probe only when needed, clear refusal messages, opt-in `CAREER_AID_KEY_<PROVIDER>` env vars; keys never reach the renderer after entry. The CI E2E job gets an in-memory secret store (GNOME Keyring in the D-Bus session, moved from M0.7) and an E2E test that stores and reads a fake key.
 - [ ] **M2.7** · L · Main-process HTTP layer: per-provider key-injecting `fetch` (base-URL match, HTTPS or loopback only), retries with backoff on 429/5xx, cancellation, local/cloud classification (loopback or "This is my own machine"; Ollama `-cloud` tags count as cloud), **Keep my data on this device** blocking every cloud call (unit test).
 - [ ] **M2.8** · L · Provider adapters on the AI SDK: Anthropic, OpenAI, Gemini, Mistral, OpenRouter, Ollama (`ai-sdk-ollama`, `num_ctx` per call), OpenAI-compatible (llama.cpp, LM Studio, custom); `MockProvider` replaying fixtures; capabilities per model; bundled models.dev snapshot, price table with `retrievedAt`, suggested models per tier. Tested with mocks and Ollama only.
 - [ ] **M2.9** · M · Local runtime detection (Ollama, llama.cpp server, LM Studio), capabilities and context length from the runtime, one-click Ollama download of the recommended model (from S7) with size and progress, Hugging Face GGUF search filtered by memory and pulled as `hf.co/…` (decision 0015), install guide when none is found.
