@@ -1,10 +1,12 @@
 // Launches the E2E-fused build (decision 0018: only it allows Playwright's inspector) in a
 // throwaway home, so the app's data, caches and single-instance lock never touch a real profile.
 // `pnpm e2e` also runs inside `dbus-run-session`, so the app never sees the desktop's D-Bus session.
+// Decision 0021.
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import AxeBuilder from '@axe-core/playwright';
 import {
   _electron as electron,
   test as base,
@@ -21,28 +23,29 @@ interface Fixtures {
   app: ElectronApplication;
   /** The app's first window. */
   page: Page;
-  /** Console errors and uncaught exceptions in the app's pages, from launch on. */
+  /**
+   * Console errors and uncaught exceptions in the app's pages, from launch on. Any entry fails
+   * the test when it ends, unless the test sets `test.use({ allowPageErrors: true })`.
+   */
   pageErrors: string[];
-}
-
-/** Runs every step, even if one throws, then rethrows the first error. */
-async function cleanUp(...steps: (() => Promise<unknown>)[]) {
-  const errors: unknown[] = [];
-  for (const step of steps) await step().catch((error: unknown) => errors.push(error));
-  if (errors.length > 0) throw errors[0];
+  allowPageErrors: boolean;
 }
 
 export const test = base.extend<Fixtures>({
-  // eslint-disable-next-line no-empty-pattern -- Playwright requires the destructuring pattern.
-  pageErrors: async ({}, use) => {
-    await use([]);
+  allowPageErrors: [false, { option: true }],
+
+  pageErrors: async ({ allowPageErrors }, use) => {
+    const errors: string[] = [];
+    await use(errors);
+    if (!allowPageErrors && errors.length > 0) {
+      throw new Error(`The app logged errors:\n${errors.join('\n')}`);
+    }
   },
 
   app: async ({ pageErrors }, use, testInfo) => {
     const home = await mkdtemp(join(tmpdir(), 'career-aid-e2e-'));
-    let app: ElectronApplication | undefined;
     try {
-      app = await electron.launch({
+      const app = await electron.launch({
         executablePath: EXECUTABLE,
         args: headed ? [] : ['--ozone-platform=headless'],
         env: {
@@ -54,31 +57,24 @@ export const test = base.extend<Fixtures>({
           XDG_CACHE_HOME: join(home, '.cache'),
         },
       });
-      // Context-wide listeners, attached before the first page has run any script.
-      const context = app.context();
-      context.on('console', (message) => {
-        if (message.type() === 'error') pageErrors.push(message.text());
-      });
-      context.on('weberror', (error) => pageErrors.push(error.error().message));
-      await context.tracing.start({ screenshots: true, snapshots: true });
+      try {
+        // Context-wide listeners, attached before the first page has run any script.
+        const context = app.context();
+        context.on('console', (message) => {
+          if (message.type() === 'error') pageErrors.push(message.text());
+        });
+        context.on('weberror', (error) => pageErrors.push(error.error().message));
+        await context.tracing.start({ screenshots: true, snapshots: true });
 
-      await use(app);
+        await use(app);
+
+        const failed = testInfo.status !== testInfo.expectedStatus;
+        await context.tracing.stop(failed ? { path: testInfo.outputPath('trace.zip') } : {});
+      } finally {
+        await app.close();
+      }
     } finally {
-      const failed = testInfo.status !== testInfo.expectedStatus;
-      const started = app;
-      await cleanUp(
-        async () => {
-          if (started) {
-            await started
-              .context()
-              .tracing.stop(failed ? { path: testInfo.outputPath('trace.zip') } : {});
-          }
-        },
-        async () => {
-          await started?.close();
-        },
-        () => rm(home, { recursive: true, force: true }),
-      );
+      await rm(home, { recursive: true, force: true });
     }
   },
 
@@ -88,5 +84,19 @@ export const test = base.extend<Fixtures>({
     await use(page);
   },
 });
+
+type Violation = Awaited<ReturnType<AxeBuilder['analyze']>>['violations'][number];
+
+/**
+ * axe's WCAG 2.2 AA findings for the page. Legacy mode runs axe inside the page: Electron can't open
+ * the helper page axe's default mode uses for cross-origin frames, and the CSP allows no frames.
+ */
+export async function accessibilityViolations(page: Page): Promise<Violation[]> {
+  const results = await new AxeBuilder({ page })
+    .setLegacyMode(true)
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  return results.violations;
+}
 
 export { expect } from '@playwright/test';

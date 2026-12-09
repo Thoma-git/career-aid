@@ -4,8 +4,6 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: 'e2e',
   testMatch: '**/*.e2e.ts',
-  outputDir: 'test-results',
-  timeout: 30_000,
   forbidOnly: Boolean(process.env['CI']),
   // One app at a time: each test starts its own instance.
   workers: 1,
