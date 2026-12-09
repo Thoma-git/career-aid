@@ -29,10 +29,13 @@ interface Fixtures {
    */
   pageErrors: string[];
   allowPageErrors: boolean;
+  /** The OS language the app sees (a BCP 47 tag); English unless a test sets it. */
+  systemLanguage: string;
 }
 
 export const test = base.extend<Fixtures>({
   allowPageErrors: [false, { option: true }],
+  systemLanguage: ['en-US', { option: true }],
 
   pageErrors: async ({ allowPageErrors }, use) => {
     const errors: string[] = [];
@@ -42,14 +45,18 @@ export const test = base.extend<Fixtures>({
     }
   },
 
-  app: async ({ pageErrors }, use, testInfo) => {
+  app: async ({ pageErrors, systemLanguage }, use, testInfo) => {
     const home = await mkdtemp(join(tmpdir(), 'career-aid-e2e-'));
     try {
       const app = await electron.launch({
         executablePath: EXECUTABLE,
-        args: headed ? [] : ['--ozone-platform=headless'],
+        // The developer's own locale must not change what the tests see (spec §15: the app follows it).
+        args: [`--lang=${systemLanguage}`, ...(headed ? [] : ['--ozone-platform=headless'])],
         env: {
           ...process.env,
+          LANG: `${systemLanguage.replace('-', '_')}.UTF-8`,
+          LANGUAGE: systemLanguage.replace('-', '_'),
+          LC_ALL: '',
           HOME: home,
           XDG_CONFIG_HOME: join(home, '.config'),
           XDG_DATA_HOME: join(home, '.local/share'),

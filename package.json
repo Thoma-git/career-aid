@@ -14,7 +14,7 @@
     "dev": "pnpm --filter @career-aid/desktop dev",
     "build": "pnpm --filter @career-aid/desktop build",
     "typecheck": "tsc -b",
-    "lint": "eslint . && prettier --check --cache .",
+    "lint": "eslint . && prettier --check --cache . && pnpm --filter @career-aid/desktop i18n:check",
     "format": "prettier --write --cache .",
     "knip": "knip",
     "test": "vitest run",

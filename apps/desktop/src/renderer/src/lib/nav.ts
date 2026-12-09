@@ -52,7 +52,16 @@ export const NAV_GROUPS: { label?: NavItem['label']; items: NavItem[] }[] = [
       { label: (t) => t('nav.documents'), to: '/documents', icon: FolderIcon, shortcut: '7' },
     ],
   },
-  { items: [{ label: (t) => t('nav.statistics'), to: '/statistics', icon: ChartColumnIcon, shortcut: '8' }] },
+  {
+    items: [
+      {
+        label: (t) => t('nav.statistics'),
+        to: '/statistics',
+        icon: ChartColumnIcon,
+        shortcut: '8',
+      },
+    ],
+  },
   {
     items: [
       { label: (t) => t('nav.repair'), to: '/repair', icon: WrenchIcon, hidden: true },
