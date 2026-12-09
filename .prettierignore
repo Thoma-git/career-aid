@@ -2,6 +2,8 @@
 *.md
 docs/
 examples/
+# Throwaway spike code (roadmap: Spikes).
+spikes/
 pnpm-lock.yaml
 # shadcn CLI output stays as generated (components.md).
 apps/desktop/src/renderer/src/components/ui/
