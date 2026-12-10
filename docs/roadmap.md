@@ -4,7 +4,7 @@ Started 2026-12-08 · Owner: Thoma-git · Decisions: [0012](decisions/0012-roadm
 
 This is the single place that tracks progress from an empty repository to a polished v1.0. The spec says **what** to build; this file says **in which order, in which steps, and how each step is checked**. Evidence (spike results, demo notes) goes to [`milestones.md`](milestones.md); decisions go to [`decisions/`](decisions/).
 
-> **▶ Current step:** M0.16 — S5 AI streaming and capture
+> **▶ Current step:** M0.17 — S6 Data scale and CI
 
 ---
 
@@ -182,7 +182,7 @@ Results go to `milestones.md`; a failed spike is raised with the owner before M1
 - [x] **M0.14a** · S · Fix the flaky E2E test "the theme follows the OS until a choice is made" (`apps/desktop/e2e/design-system.e2e.ts`): it failed 2 of 3 runs on PR #37 on GitHub's ubuntu-26.04 image 20261207 (dark scheme not applied within 5 s after `emulateMedia`), while main and local runs passed. Find the cause (renderer listener vs. emulation timing) with `diagnosing-bugs`, fix the app or the test, and prove it with 10 consecutive green CI runs. — 2026-12-10, PR #39
 - [x] **M0.15** · M · **S4** OS integration: AppImage on the owner's Ubuntu 26.04 host and a Fedora VM, deb with AppArmor (and the README's AppImage profile), rpm added to the release build (decision 0025), tray on GNOME with/without AppIndicator and on KDE, autostart minimised, notifications, opt-in update notice against GitHub Releases. 👤 — 2026-12-10, PR #40
 - [x] **M0.15a** · S · The window never appears where Chromium doesn't paint a hidden window (found in S4 on the Fedora 45 KDE VM, software rendering): show it at `ready-to-show` or after 3 s at the latest, through a small tested helper that logs when the timeout path was taken. Proof: the AppImage and the rpm open their window in that VM without a second launch. 👤 — 2026-12-10, PR #42
-- [ ] **M0.16** · M · **S5** AI streaming and capture: `streamText` through a tRPC subscription with cancel using **Ollama** (`num_ctx` per call, JSON-schema output, what Ollama / llama.cpp / LM Studio report about a model); capture three public postings with `outerHTML` + `printToPDF`; Readability on linkedom over ~30 saved postings (kept outside the repository; only counts and rates are recorded); JSON-LD hit rate. 🔑 Anthropic and Gemini streaming only with the owner's yes.
+- [x] **M0.16** · M · **S5** AI streaming and capture: `streamText` through a tRPC subscription with cancel using **Ollama** (`num_ctx` per call, JSON-schema output, what Ollama / llama.cpp / LM Studio report about a model); capture three public postings with `outerHTML` + `printToPDF`; Readability on linkedom over ~30 saved postings (kept outside the repository; only counts and rates are recorded); JSON-LD hit rate. 🔑 Anthropic and Gemini streaming only with the owner's yes. — 2026-12-10, PR #43
 - [ ] **M0.17** · S · **S6** Data scale and CI: a Jane Doe folder scaled to 500 jobs opens (parse, validate, MiniSearch) in < 2 s; Playwright E2E green on GitHub Actions.
 - [ ] **M0.18** · L · **S7** Local model quality: throwaway prompts for `profile-extract`, `job-extract`, `job-evaluate`, `letter-write` against 2–3 open-licence Ollama models that fit 30 GB RAM; quality and seconds per call; pick the recommended model and record the import accuracy floor used in M2. Includes a vision check of Typst page images (`spikes/s2/run.mjs vision`) with at least one larger vision model, since `gemma4:e2b` failed it in S2.
 

@@ -249,7 +249,7 @@ Installer sizes (0.0.0, Typst bundled): AppImage 142.2 MB, deb 121.3 MB, **rpm 1
 
 ### S5 — AI streaming and capture (M0.16)
 
-2026-12-10 · PR #? · Verdict: **pass** for everything local. Streaming with cancel, `num_ctx` per call, JSON-schema output, capture and extraction all work; two capture cases need handling in M4.5. Anthropic and Gemini streaming are not tested yet (🔑, see the roadmap's Pending owner approvals).
+2026-12-10 · PR #43 · Verdict: **pass** for everything local. Streaming with cancel, `num_ctx` per call, JSON-schema output, capture and extraction all work; two capture cases need handling in M4.5. Anthropic and Gemini streaming are not tested yet (🔑, see the roadmap's Pending owner approvals).
 
 **Setup.**
 - **Machine:** the owner's laptop (Ryzen 7 PRO 5850U, 30 GB). Ollama 0.21.1 runs `gemma4:e2b` (5.1B, Q4_K_M) **on the CPU only**: 0 of 36 layers go to the iGPU, with one request at a time (`Parallel:1`).
