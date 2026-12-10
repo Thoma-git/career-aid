@@ -1,0 +1,14 @@
+# Spike S5 is its own pnpm root, so its dependencies never reach the app's lockfile,
+# lint, knip, licence check or Dependabot. Same supply-chain guards as the app.
+packages: []
+minimumReleaseAge: 1440
+saveExact: true
+allowBuilds: {}
+# Agent skills that packages ship are denied, as in the app.
+permissions:
+  '@trpc/client':
+    skills: false
+  '@trpc/server':
+    skills: false
+  ai:
+    skills: false

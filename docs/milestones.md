@@ -249,7 +249,119 @@ Installer sizes (0.0.0, Typst bundled): AppImage 142.2 MB, deb 121.3 MB, **rpm 1
 
 ### S5 — AI streaming and capture (M0.16)
 
-Pending.
+2026-12-10 · PR #43 · Verdict: **pass** for everything local. Streaming with cancel, `num_ctx` per call, JSON-schema output, capture and extraction all work; two capture cases need handling in M4.5. Anthropic and Gemini streaming are not tested yet (🔑, see the roadmap's Pending owner approvals).
+
+**Setup.**
+- **Machine:** the owner's laptop (Ryzen 7 PRO 5850U, 30 GB). Ollama 0.21.1 runs `gemma4:e2b` (5.1B, Q4_K_M) **on the CPU only**: 0 of 36 layers go to the iGPU, with one request at a time (`Parallel:1`).
+- **Libraries:** AI SDK `ai` 7.1.3 with `ai-sdk-ollama` 4.7.0 provider instances; electron-trpc 1.0.0 and tRPC 11.36.7 as in the app.
+- **llama.cpp:** official build b12977 (v1.1.1), CPU, with Qwen3-0.6B Q8_0.
+- **LM Studio:** not installed (owner's choice); its documented API is recorded instead.
+- **Code:** `spikes/s5/`.
+- **Third-party content:** postings, captures and models stay in `~/.cache/career-aid-spikes/s5/`, outside the repository.
+
+**Streaming through a tRPC subscription** (`electron-main.mjs`):
+- **Setup:** a sandboxed `app://` page subscribes. Main runs `streamText` and yields each text chunk. The page unsubscribes to cancel, and the AI SDK's `abortSignal` is the subscription's `signal`.
+- **Full streams:** first token in 287–515 ms; 40–52 tokens in 2.6–3.0 s, about 17 tokens/s.
+- **Cancel mid-stream** (2 s after the first token, 3 runs):
+  - Main saw the abort within 0–1 ms. Its loop ended with `AbortError` within 1–11 ms.
+  - The page got no chunk after unsubscribing.
+- **Cancel before the first token** (50 ms after subscribing, 2 runs): same result.
+- **Ollama really stops.** A 1-token request sent right after a cancel took 426–733 ms, against 339–355 ms when idle. Had Ollama finished the cancelled 1,500-token run, that request would have waited about 100 s. Ollama's own log shows the cancelled requests ending 2.5 s after they started (0.5–0.7 s for early cancels: Ollama notices the closed connection only after reading the prompt).
+
+**`num_ctx` per call** (`json.mjs`, Ollama `/api/ps` after each call):
+
+| Requested `num_ctx` | Context of the loaded model | Call time |
+| --- | --- | --- |
+| not set | 4,096 (Ollama's default) | 6.7 s (cold load) |
+| 2,048 | 2,048 | 7.1 s |
+| 8,192 | 8,192 | 7.2 s |
+| 8,192 again | 8,192 | 0.4 s |
+| 2,048 | 2,048 | 7.1 s |
+
+`num_ctx` applies per call, but **every change reloads the model** (about 7 s here). The app should pick one context per model and runtime, and not size it per prompt.
+
+**JSON-schema output** (`generateText` with `Output.object` and a 10-field Zod schema, on a fictional ~200-word German posting, temperature 0):
+
+| Variant | Valid on the first try | 4 checked values right | Median time |
+| --- | --- | --- | --- |
+| Raw: no retries, no repair (`reliableObjectGeneration: false`), `think: false` | 10/10 | 40/40 | 14.5 s |
+| Provider default (repair and up to 3 retries), `think: false` | 10/10 | 40/40 | 14.4 s |
+| Raw, `think: true` | 3/3 | 12/12 | 59.1 s |
+
+Ollama's grammar-constrained `format` makes the raw output valid. `ai-sdk-ollama` repairs and retries silently by default, which would hide failures from the skill runner's own validation and retry (spec §14). Thinking took 4× longer for the same result.
+
+**What the runtimes report about a model** (`runtimes.mjs`; app-relevant fields only):
+
+| Runtime and endpoint | Context | Capabilities | Other |
+| --- | --- | --- | --- |
+| Ollama `/api/show` | `model_info["<arch>.context_length"]` = training maximum (131,072); `parameters` has no `num_ctx` unless the Modelfile sets one | `capabilities`: `completion`, `vision`, `audio`, `tools`, `thinking` | `details.parameter_size`, `quantization_level` |
+| Ollama `/api/ps` | `context_length` of the **loaded** model | — | `size_vram` (0 = CPU only) |
+| Ollama `/v1/models` | — | — | only `id`, `object`, `created`, `owned_by` |
+| llama.cpp `/props` | `default_generation_settings.n_ctx` = the loaded context (set at server start with `-c`) | `modalities` (`vision`, `audio`, `video`) | `build_info` |
+| llama.cpp `/v1/models` | `meta.n_ctx` (loaded), `meta.n_ctx_train` (maximum) | — | `n_params`, `size`, `ftype`; the id is the file path unless `--alias` is set |
+| LM Studio `/api/v1/models` (documentation, not run) | `max_context_length`; loaded context in `loaded_instances[].config.context_length` | `capabilities.vision`, `trained_for_tool_use`, `reasoning` | `quantization`, `size_bytes`, `params_string`; port 1234 by default; context per request only on its native `/api/v1/chat` |
+
+The OpenAI-compatible `/v1/models` alone says almost nothing about Ollama models. M2.9 needs each runtime's native endpoint.
+
+**Capture** (`capture.mjs`: hidden window, own in-memory session, sandbox, no preload, permissions, downloads and new windows denied, DOM read from an isolated world). 30 public postings, all fetched with HTTP 200:
+- 6 from jobs.ch
+- 6 from Greenhouse boards
+- 3 from Lever
+- 4 from SmartRecruiters
+- 2 from Workday
+- 4 from the federal job portal
+- 4 from a canton's portal
+- 1 company career page embedding a Greenhouse board
+
+| Measure | Median | Range |
+| --- | --- | --- |
+| Load (`loadURL`) | 469 ms | 147–2,841 ms |
+| Settle (visible text stable for 1 s) | 1,047 ms | 1,004–2,310 ms |
+| `outerHTML` from the isolated world | 3 ms | 1–8 ms |
+| `printToPDF` (A4) | 89 ms | 35–1,009 ms |
+| PDF pages / size | 4 pages, 124 KB | 2–7 pages, 48 KB–9.6 MB |
+| HTML size | 146 KB | 17–727 KB |
+
+**Extraction** (`extract.mjs`, on linkedom; a page counts as usable at ≥ 80 words):
+
+| | Readability 0.6.0 | Defuddle 0.19.13 |
+| --- | --- | --- |
+| Usable text | 29/30 | 27/30 |
+| Median time (parse included) | 13 ms | 51 ms |
+| Median words | 477 | 463 |
+| Posting title found, on the 19 pages with JSON-LD | 18/19 | 18/19 |
+| Kept ≥ 70 % of the JSON-LD description's words | 18/19 | 19/19 |
+
+- **JSON-LD `JobPosting`:** on 19 of 30 pages (63 %): all of jobs.ch, Lever, Workday, the federal and the canton pages. None on Greenhouse, SmartRecruiters or the embedded board, which the ATS feed adapters planned in M4.3 cover instead.
+- **JSON-LD fields:** where present, title, description, `datePosted`, `hiringOrganization`, `jobLocation` and `employmentType` were always filled. `validThrough` appeared on the public-sector pages, `baseSalary` and `workHours` only on jobs.ch. linkedom parsed every page (median 4 ms) and no extractor threw.
+
+**Findings.**
+
+1. **Scroll-locked pages print as one page.** jobs.ch locks scrolling: `body` is `position: fixed` at viewport height, apparently while its consent dialog is open. `printToPDF` therefore cut every posting after page 1 (116–188 words in the PDF).
+   - Emulating `screen` media didn't help.
+   - Print CSS injected before printing fixed it: `position: static; height: auto` on `html, body`, plus `overflow: visible; max-height: none` on everything. The six jobs.ch postings then printed in full: 399–578 words, against 116–188 before. The 24 other PDFs stayed within ±3 % of their word count, the difference being dynamic page parts.
+2. **Embedded boards are invisible in `outerHTML`.** The company page shows its Greenhouse posting in an `<iframe>`, so the top frame's HTML holds no posting (Defuddle found 0 words; Readability kept the page's own marketing text). The PDF has it all (1,073 words).
+3. **Short postings fall under the threshold.** Two Greenhouse postings of about 150 words gave Readability 66–83 words and Defuddle 41. That's no extractor failure: the visible text was only 1,000 characters, navigation included.
+4. **One GGUF file doesn't fit every runtime.** llama.cpp b12977 refuses Ollama's `gemma4:e2b` blob ("wrong number of tensors; expected 2012, got 601"), because Ollama stores the vision and audio parts its own way. A model pulled with Ollama can't be handed to llama.cpp by file path.
+5. **The CPU-only speed sets the expectation for S7.** About 17 tokens/s and 14.5 s per structured extraction of a short posting, with `think: false`.
+
+**What it changes.**
+- **M2.8:**
+  - Ollama calls pass `think: false` unless a skill asks for reasoning.
+  - Turn off `ai-sdk-ollama`'s silent repair and retries (`reliableObjectGeneration: false`) so the skill runner's own validation and single retry (M2.10) see real failures.
+  - Choose `num_ctx` per model, not per prompt, so the model isn't reloaded on every change.
+- **M2.9:** detect capabilities and context from native endpoints:
+  - Ollama: `/api/show` plus `/api/ps`.
+  - llama.cpp: `/props` plus `/v1/models` `meta`.
+  - LM Studio: `/api/v1/models`.
+
+  Report the loaded context and the maximum separately. Don't offer to reuse an Ollama model file in llama.cpp.
+- **M4.3:** the planned order holds: JSON-LD, then the ATS feed adapters, then Readability on linkedom. Defuddle is not needed: it was slower and usable less often, and only marginally better at keeping the JSON-LD description.
+- **M4.5:** the capture window adds:
+  - the scroll-lock print CSS before `printToPDF`;
+  - for known ATS iframes (Greenhouse `grnhse_iframe`, refline and the like), the frame's HTML read as well, or the frame's URL captured instead;
+  - a size cap or warning for PDFs (one was 9.6 MB, from images).
+- **Streaming design:** confirmed as planned. A tRPC subscription per AI call, the subscription's `signal` passed to the AI SDK as `abortSignal`, and no extra cancel procedure needed.
 
 ### S6 — Data scale and CI (M0.17)
 
