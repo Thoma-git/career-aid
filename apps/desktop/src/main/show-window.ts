@@ -12,14 +12,19 @@ interface ShowableWindow {
 }
 
 export function showWhenReady(window: ShowableWindow, log: (line: string) => void): void {
-  const fallback = setTimeout(() => {
-    if (window.isDestroyed() || window.isVisible()) return;
-    log(`window shown after ${String(SHOW_FALLBACK_MS)} ms without ready-to-show`);
+  const showIfHidden = (): boolean => {
+    if (window.isDestroyed() || window.isVisible()) return false;
     window.show();
+    return true;
+  };
+
+  const fallback = setTimeout(() => {
+    if (showIfHidden())
+      log(`window shown after ${String(SHOW_FALLBACK_MS)} ms without ready-to-show`);
   }, SHOW_FALLBACK_MS);
 
   window.once('ready-to-show', () => {
     clearTimeout(fallback);
-    if (!window.isDestroyed() && !window.isVisible()) window.show();
+    showIfHidden();
   });
 }
