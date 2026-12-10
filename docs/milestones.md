@@ -365,7 +365,38 @@ The OpenAI-compatible `/v1/models` alone says almost nothing about Ollama models
 
 ### S6 — Data scale and CI (M0.17)
 
-Pending.
+**Result: pass.** A Jane Doe folder scaled to 500 jobs opens in about 1 s in Electron's main process, against the 2 s target (decision 0012). Playwright E2E is green on GitHub Actions. Code: [`spikes/s6/`](../spikes/s6/).
+
+**Set-up.**
+- Owner's laptop: AMD Ryzen 7 PRO 5850U (8 cores, 16 threads), 30 GB RAM, NVMe. Electron 45.6.1 main process, no window; Node 24.17 for the warm loops.
+- `generate.mjs` writes a synthetic, fictional folder shaped like spec §4/§5, outside the repository: 500 jobs (`job.yaml`, `posting/text.md` of about 500 words, `evaluation.yaml` for 90 %), 120 companies, 80 applications, profile and criteria, 60 search-run logs and 1,200 usage lines. 1,717 files, 5.1 MB read, 14 MB on disk.
+- `open.mjs` runs steps 1, 4, 5 and 6 of "Validation on open" on one thread: walk (`readdir` recursive), read (`fs/promises`, parallel), parse, validate with strict Zod 4 schemas close to §5, reference checks, and a MiniSearch 7.2 index over title, company, location, summary, requirements and posting text.
+- Each number below is the median of 10 fresh Electron processes, one open each (a first open after start-up, with the OS page cache warm). "One core" pins the process with `taskset` as a stand-in for a slower laptop.
+
+**Numbers (ms).**
+
+| YAML parser | Cores | Total | Parse | Validate | Index | Walk + read |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| `yaml` 2.9.1 (eemeli) | all | 968 (max 1,051) | 590 | 40 | 110 | 212 |
+| `yaml` 2.9.1 | one | 1,411 (max 1,471) | 812 | 64 | 144 | 393 |
+| `js-yaml` 5.5.0 | all | 491 (max 535) | 108 | 44 | 113 | 218 |
+| `js-yaml` 5.5.0 | one | 822 (max 842) | 194 | 70 | 153 | 399 |
+
+Headroom, same set-up at **1,500 jobs** (5,014 files, 39 MB), three fresh processes each: `yaml` 2,414–2,528 ms (over the target), `js-yaml` 1,100–1,129 ms. Time grows linearly with the folder.
+
+**Findings.**
+1. **YAML parsing is the cost, not Zod or MiniSearch.** With `yaml` it is about 60 % of the open time: 3.4 MB of YAML at roughly 6 MB/s. Zod validation of 1,151 documents takes 15–70 ms, and the MiniSearch index over 500 postings about 110 ms.
+2. **js-yaml's `load` is 6–8× faster** on the same files and returned identical data for all 1,151 documents. Spot checks of YAML 1.1 traps (`2026-12-10`, `no`, `0o17`, `012`, `1_000`, timestamps) gave the same values in both: js-yaml 5 uses the YAML 1.2 core schema and keeps dates as strings.
+3. **The main process is fast enough at 500 jobs** with either parser, even on one core. The utility process is not needed for opening (decisions 0001, 0005, 0011), and no cache is needed.
+4. **An Electron ESM main entry must not `await app.whenReady()` at top level**: the ready event never fires and the process hangs. Use `app.whenReady().then(…)`. (The app's main entry is bundled by electron-vite and isn't affected; this hit the spike's bare ESM script.)
+5. **Cold disk** wasn't measured: dropping the page cache needs root. Walk and read take about 210 ms warm on NVMe, so a cold read on a slower SSD is the remaining risk, mostly for the 1,500-job case.
+
+**E2E in CI.** The `e2e` job (Playwright `_electron` on the E2E-fused build, `xvfb-run`, private D-Bus session; M0.7, decision 0021) runs on every push and PR. On `main` run 48530608232 (ubuntu-26.04, image 20261207.23.1) it passed 21 tests in 47 s, with the job taking 92 s. Since the flaky theme test was fixed (M0.14a, PR #39, proved by 10 consecutive green runs), every non-cancelled `e2e` job has passed: 8 of 8 on `main`, step branches and Dependabot up to 2026-12-10.
+
+**What it changes.**
+- **M1.2 / M1.5 (open for the owner):** parse data files on open with `js-yaml` 5 `load` (MIT, core schema), and keep `yaml`'s Document API for writing and comment-preserving edits. That keeps the open time under 1 s at 500 jobs and under the target up to about 1,500 jobs. The cost is two YAML libraries, so the YAML round-trip property tests (M1.2) must parse each file with both and compare the results. If the owner prefers one library, `yaml` alone passes at 500 jobs, with less headroom.
+- **M1.8:** the scale test "500 jobs < 2 s" holds with these schemas. Run it on the generated folder in CI as a regression check with a generous budget (CI runners are slower and noisy), not as a strict 2 s assert.
+- **M1.9:** validation on open stays in the main process. Read files in parallel, but parse and validate on one thread; moving parsing to the utility process is the fallback if real folders grow past about 1,500 jobs.
 
 ### S7 — Local model quality (M0.18)
 
