@@ -19,6 +19,7 @@ import {
 import { hardenSession, hardenWebContents } from './harden';
 import { startIpcHandler } from './ipc/handler';
 import { sandboxRefusal } from './sandbox-guard';
+import { showWhenReady } from './show-window';
 import { webPreferences } from './web-preferences';
 
 const devServerUrl = devServerUrlFor({ isPackaged: app.isPackaged, env: process.env });
@@ -29,6 +30,10 @@ const appOrigin = appOriginFor(devServerUrl);
 const isAppUrl = (url: string) => isSameOrigin(appOrigin, url);
 
 let mainWindow: BrowserWindow | null = null;
+
+function log(line: string): void {
+  console.error(`career-aid: ${line}`);
+}
 
 function createWindow(): void {
   mainWindow = new BrowserWindow({
@@ -41,7 +46,7 @@ function createWindow(): void {
     show: false,
     webPreferences: webPreferences(preloadPath),
   });
-  mainWindow.once('ready-to-show', () => mainWindow?.show());
+  showWhenReady(mainWindow, log);
   mainWindow.on('closed', () => {
     mainWindow = null;
   });
@@ -102,9 +107,7 @@ if (refusal) {
       isAppUrl,
       isDev: !app.isPackaged,
       appInfo: { version: app.getVersion(), platform: process.platform },
-      log: (line) => {
-        console.error(`career-aid: ${line}`);
-      },
+      log,
     });
     createWindow();
   });

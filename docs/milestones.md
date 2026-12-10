@@ -233,6 +233,7 @@ Installer sizes (0.0.0, Typst bundled): AppImage 142.2 MB, deb 121.3 MB, **rpm 1
    - Not a language issue: the German UI works locally.
 
    The fix is step **M0.15a**: show the window at `ready-to-show` or after 3 s at the latest.
+   **Fixed in M0.15a** (2026-12-10): in the same VM, the AppImage and the rpm (fresh install) both open their window without a second launch. Both log `window shown after 3000 ms without ready-to-show`, so the fallback is the path that shows it there.
 2. **The AppImage launcher turns the sandbox off silently** where user namespaces are blocked: the spike, which has no guard, ran unsandboxed. This confirms the real app's sandbox guard and the README profile (decision 0025).
 3. **Tray host detection works through D-Bus**: ask whether `org.kde.StatusNotifierWatcher` exists and has `IsStatusNotifierHostRegistered`. The host can disappear while the app runs (a GNOME extension switched off), so check again at every close.
 4. **The AppImage has no desktop entry**, so the notification server finds no icon for it on GNOME or KDE. The deb and rpm install one and show the app icon.
