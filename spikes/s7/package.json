@@ -1,0 +1,12 @@
+{
+  "name": "career-aid-spike-s7",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Spike S7 (M0.18): local model quality for profile-extract, job-extract, job-evaluate and letter-write. Throwaway; not part of the app.",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "unpdf": "3.0.0",
+    "zod": "4.6.7"
+  }
+}
