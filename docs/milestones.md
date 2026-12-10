@@ -184,7 +184,7 @@ S4 (M0.15) uses the same Fedora KDE VM (QEMU, since GNOME Boxes' libvirt session
 
 ### S4 — OS integration (M0.15)
 
-2026-12-10 · PR #? · Verdict: **pass with caveats**. Packaging, sandbox, tray, autostart, notifications and the update check work on GNOME and KDE. One bug in the app: in the Fedora VM its window never appears (M0.15a).
+2026-12-10 · PR #40 · Verdict: **pass with caveats**. Packaging, sandbox, tray, autostart, notifications and the update check work on GNOME and KDE. One bug in the app: in the Fedora VM its window never appears (M0.15a).
 
 **Setup.**
 - **Machines:** the owner's laptop (Ubuntu 26.04, GNOME Shell 50.1 on Wayland, `kernel.apparmor_restrict_unprivileged_userns = 1`, Ubuntu's AppIndicator extension on) and the Fedora 45 KDE Plasma VM from S3 (Wayland, QEMU `virtio-vga` without 3D acceleration).
