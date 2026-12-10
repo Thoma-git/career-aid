@@ -25,7 +25,7 @@ Profile editing, CV rendering, tracking and documents work without any AI.
 
 ## Install
 
-Download from [GitHub Releases](https://github.com/Thoma-git/career-aid/releases): Linux for now (x64, AppImage and deb); macOS and Windows arrive with v1.0. Installers are unsigned. Check a download against the release's `SHA256SUMS`:
+Download from [GitHub Releases](https://github.com/Thoma-git/career-aid/releases): Linux for now (x64: AppImage, deb and rpm); macOS and Windows arrive with v1.0. Installers are unsigned. Check a download against the release's `SHA256SUMS`:
 
 ```sh
 sha256sum --check --ignore-missing SHA256SUMS
@@ -34,6 +34,8 @@ sha256sum --check --ignore-missing SHA256SUMS
 ### Linux
 
 **deb (Ubuntu, Debian):** `sudo apt install ./career-aid_<version>_amd64.deb`. It installs an AppArmor profile that lets the app use its sandbox on Ubuntu 24.04 and later.
+
+**rpm (Fedora and others):** `sudo dnf install ./career-aid-<version>.x86_64.rpm`. Fedora doesn't restrict the user namespaces the sandbox needs, so no profile is needed. dnf notes that the package is unsigned, like every career-aid installer.
 
 **AppImage (any distribution):** put it in `~/Applications`, make it executable (`chmod +x ~/Applications/career-aid-<version>-x86_64.AppImage`) and run it. career-aid always runs with the Chromium sandbox on. Ubuntu 24.04 and later can block the user namespaces the sandbox needs; career-aid then says so and quits instead of running unprotected. To allow them for the AppImage, add an AppArmor profile once (needs sudo):
 

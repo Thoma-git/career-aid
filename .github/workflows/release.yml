@@ -1,5 +1,5 @@
-# Release (roadmap M0.11, spec §16, decision 0004). Pushing a `v*` tag builds the Linux AppImage and
-# deb and publishes them with SHA256SUMS as a GitHub Release: `vX.Y.Z-rc.N` as a pre-release,
+# Release (roadmap M0.11, spec §16, decision 0004). Pushing a `v*` tag builds the Linux AppImage, deb
+# and rpm and publishes them with SHA256SUMS as a GitHub Release: `vX.Y.Z-rc.N` as a pre-release,
 # `vX.Y.Z` as a normal release (the update notice reads the latest normal one). Unsigned. macOS and
 # Windows join in M9 (decision 0012). Tags are pushed only through the `release` skill.
 # Actions are pinned to commit SHAs; Dependabot keeps them current.
@@ -39,8 +39,11 @@ jobs:
             exit 1
           fi
       - run: pnpm install --frozen-lockfile
+      # electron-builder needs rpmbuild for the rpm target (decision 0025).
+      - name: Install rpmbuild
+        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends rpm
       # Downloads the pinned Typst CLI and checks its SHA-256 (scripts/fetch-typst) before building.
-      - name: Build AppImage and deb
+      - name: Build AppImage, deb and rpm
         run: pnpm --filter @career-aid/desktop dist
       - name: Release fuses match src/main/fuses.ts and Typst is bundled
         working-directory: apps/desktop
@@ -50,7 +53,7 @@ jobs:
       - name: SHA256SUMS
         working-directory: apps/desktop/release/app
         run: |
-          sha256sum -- *.AppImage *.deb > SHA256SUMS
+          sha256sum -- *.AppImage *.deb *.rpm > SHA256SUMS
           cat SHA256SUMS
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -58,6 +61,7 @@ jobs:
           path: |
             apps/desktop/release/app/*.AppImage
             apps/desktop/release/app/*.deb
+            apps/desktop/release/app/*.rpm
             apps/desktop/release/app/SHA256SUMS
           if-no-files-found: error
           retention-days: 7

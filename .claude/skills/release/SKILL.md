@@ -5,7 +5,7 @@ description: "Cut a career-aid release: bump the app version, update CHANGELOG.m
 
 # Release career-aid
 
-Pushing a `v*` tag runs `.github/workflows/release.yml`: it builds the Linux AppImage and deb, writes `SHA256SUMS` and publishes a GitHub Release (`-rc.N` as a pre-release, otherwise a normal release). Decision 0025 has the reasons. A pushed tag is public and can't be taken back cleanly, so **never push a tag without the owner's yes for that tag**.
+Pushing a `v*` tag runs `.github/workflows/release.yml`: it builds the Linux AppImage, deb and rpm, writes `SHA256SUMS` and publishes a GitHub Release (`-rc.N` as a pre-release, otherwise a normal release). Decision 0025 has the reasons. A pushed tag is public and can't be taken back cleanly, so **never push a tag without the owner's yes for that tag**.
 
 Versions: milestone M0 → `0.1.0`, M1 → `0.2.0` … M8 → `0.9.0`, M9 → `1.0.0` (roadmap overview). Fixes after a release are `0.N.1`, `0.N.2` … The version lives in `apps/desktop/package.json`; the workflow refuses a tag that doesn't match it.
 
@@ -70,9 +70,10 @@ gh release download vX.Y.Z[-rc.N] --dir "<scratchpad>/release"
 cd "<scratchpad>/release" && sha256sum --check --strict SHA256SUMS
 ```
 
-- Exactly three assets: `career-aid-X.Y.Z[-rc.N]-x86_64.AppImage`, `career-aid_X.Y.Z[-rc.N]_amd64.deb`, `SHA256SUMS`; `isPrerelease` is true for `-rc.N` only.
+- Exactly four assets: `career-aid-X.Y.Z[-rc.N]-x86_64.AppImage`, `career-aid_X.Y.Z[-rc.N]_amd64.deb`, `career-aid-X.Y.Z[-rc.N].x86_64.rpm`, `SHA256SUMS`; `isPrerelease` is true for `-rc.N` only.
 - deb: `dpkg-deb -I` shows the version; `dpkg-deb -c` lists `opt/career-aid/resources/apparmor-profile` and `opt/career-aid/resources/typst/{typst,LICENSE,NOTICE}`.
+- rpm: `rpm -qip` shows the version (an `-rc.N` appears as `X.Y.Z~rc.N`, which sorts before `X.Y.Z`); `rpm -qpl` lists `/opt/career-aid/resources/typst/typst`.
 - AppImage: `./career-aid-…AppImage --appimage-extract` in the scratchpad; `squashfs-root/career-aid.desktop` has `Exec=AppRun %U` (no `--no-sandbox`); `node apps/desktop/scripts/check-fuses.ts <scratchpad>/release/squashfs-root/career-aid` passes; `squashfs-root/resources/typst/typst --version` prints the pinned version.
-- Note both installer sizes in MB.
+- Note the three installer sizes in MB.
 
 Report the release URL, the checks and the sizes to the owner. For a gate, the sizes and the release URL go into that milestone's demo note in `docs/milestones.md`.

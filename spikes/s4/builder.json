@@ -1,0 +1,42 @@
+{
+  "appId": "io.github.thoma-git.career-aid-spike-s4",
+  "productName": "career-aid-spike-s4",
+  "executableName": "career-aid-spike-s4",
+  "electronVersion": "45.6.1",
+  "electronDist": "../../apps/desktop/node_modules/electron/dist",
+  "directories": {
+    "output": "release",
+    "buildResources": "../../apps/desktop/build"
+  },
+  "files": [
+    "main.mjs",
+    "preload.cjs",
+    "index.html",
+    "package.json"
+  ],
+  "extraResources": [
+    {
+      "from": "../../apps/desktop/build/icons/32x32.png",
+      "to": "tray.png"
+    }
+  ],
+  "asar": true,
+  "toolsets": {
+    "appimage": "1.0.3"
+  },
+  "linux": {
+    "category": "Office",
+    "executableArgs": [],
+    "icon": "../../apps/desktop/build/icons",
+    "maintainer": "career-aid contributors <https://github.com/Thoma-git/career-aid>"
+  },
+  "appImage": {
+    "artifactName": "${productName}-${version}-${arch}.${ext}"
+  },
+  "rpm": {
+    "artifactName": "${productName}-${version}.${arch}.${ext}"
+  },
+  "extraMetadata": {
+    "desktopName": "career-aid-spike-s4.desktop"
+  }
+}

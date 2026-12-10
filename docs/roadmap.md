@@ -4,7 +4,7 @@ Started 2026-12-08 · Owner: Thoma-git · Decisions: [0012](decisions/0012-roadm
 
 This is the single place that tracks progress from an empty repository to a polished v1.0. The spec says **what** to build; this file says **in which order, in which steps, and how each step is checked**. Evidence (spike results, demo notes) goes to [`milestones.md`](milestones.md); decisions go to [`decisions/`](decisions/).
 
-> **▶ Current step:** M0.15 — S4 OS integration
+> **▶ Current step:** M0.15a — Window-show fallback
 
 ---
 
@@ -180,7 +180,8 @@ Results go to `milestones.md`; a failed spike is raised with the owner before M1
 - [x] **M0.13** · M · **S2** Typst CLI: a 2-page Jane Doe CV (from D.8) compiled 20× cold to PDF and per-page SVG/PNG; byte-identical output; preview latency against the 300 ms debounce; page images a local vision model can read. — 2026-12-09, PR #36
 - [x] **M0.14** · M · **S3** Keychain: `@napi-rs/keyring` on GNOME (host), KDE and a window manager without Secret Service (VMs); macOS and Windows via CI runners only. Clear message per error code, no silent fallback. 👤 — 2026-12-09, PR #37
 - [x] **M0.14a** · S · Fix the flaky E2E test "the theme follows the OS until a choice is made" (`apps/desktop/e2e/design-system.e2e.ts`): it failed 2 of 3 runs on PR #37 on GitHub's ubuntu-26.04 image 20261207 (dark scheme not applied within 5 s after `emulateMedia`), while main and local runs passed. Find the cause (renderer listener vs. emulation timing) with `diagnosing-bugs`, fix the app or the test, and prove it with 10 consecutive green CI runs. — 2026-12-10, PR #39
-- [ ] **M0.15** · M · **S4** OS integration: AppImage on the owner's Ubuntu 26.04 host and a Fedora VM, deb with AppArmor (and the README's AppImage profile), rpm added to the release build (decision 0025), tray on GNOME with/without AppIndicator and on KDE, autostart minimised, notifications, opt-in update notice against GitHub Releases. 👤
+- [x] **M0.15** · M · **S4** OS integration: AppImage on the owner's Ubuntu 26.04 host and a Fedora VM, deb with AppArmor (and the README's AppImage profile), rpm added to the release build (decision 0025), tray on GNOME with/without AppIndicator and on KDE, autostart minimised, notifications, opt-in update notice against GitHub Releases. 👤 — 2026-12-10, PR #40
+- [ ] **M0.15a** · S · The window never appears where Chromium doesn't paint a hidden window (found in S4 on the Fedora 45 KDE VM, software rendering): show it at `ready-to-show` or after 3 s at the latest, through a small tested helper that logs when the timeout path was taken. Proof: the AppImage and the rpm open their window in that VM without a second launch. 👤
 - [ ] **M0.16** · M · **S5** AI streaming and capture: `streamText` through a tRPC subscription with cancel using **Ollama** (`num_ctx` per call, JSON-schema output, what Ollama / llama.cpp / LM Studio report about a model); capture three public postings with `outerHTML` + `printToPDF`; Readability on linkedom over ~30 saved postings (kept outside the repository; only counts and rates are recorded); JSON-LD hit rate. 🔑 Anthropic and Gemini streaming only with the owner's yes.
 - [ ] **M0.17** · S · **S6** Data scale and CI: a Jane Doe folder scaled to 500 jobs opens (parse, validate, MiniSearch) in < 2 s; Playwright E2E green on GitHub Actions.
 - [ ] **M0.18** · L · **S7** Local model quality: throwaway prompts for `profile-extract`, `job-extract`, `job-evaluate`, `letter-write` against 2–3 open-licence Ollama models that fit 30 GB RAM; quality and seconds per call; pick the recommended model and record the import accuracy floor used in M2. Includes a vision check of Typst page images (`spikes/s2/run.mjs vision`) with at least one larger vision model, since `gemma4:e2b` failed it in S2.
@@ -327,7 +328,7 @@ From R1 on, real data exists and this repository is public. The real data folder
 
 Spec §3 (background work), §7 (channels A, B, D), §14 (web search, quotas, budget), §17 M6. 🔒
 
-- [ ] **M6.1** · L · Scheduler: croner, 30 s wall-clock check, `powerMonitor` resume, catch-up offer on launch, tray with close-to-tray (only with a tray host, one-time note), opt-in start at login minimised (XDG autostart on Linux, login item elsewhere), schedules only for the open profile.
+- [ ] **M6.1** · L · Scheduler: croner, 30 s wall-clock check, `powerMonitor` resume, catch-up offer on launch, tray with close-to-tray (only with a tray host, one-time note; detect the host per S4: a `StatusNotifierWatcher` with a registered host on the session bus, checked again at every close), opt-in start at login minimised (XDG autostart on Linux pointing at `$APPIMAGE` for the AppImage, login item elsewhere), schedules only for the open profile.
 - [ ] **M6.2** · L · Search sources: SearXNG, Tavily, Exa, Brave (each with cost and openness labels, keys in the keychain), provider built-in search adapter (Anthropic, OpenAI) with a measured cost per run 🔑 (until measured, a price-table cost marked "estimate"); quota guard per key and month across profiles in the app data dir (stop scheduled runs at 90 %, ask before going past it otherwise; tests for two profiles sharing a key).
 - [ ] **M6.3** · L · Search pipeline: `job-search-queries` (6–15 DE/EN queries) → search → fetch → extract → dedup → hard filters → score → top N; run log with recommended, near-miss and rejected entries with reasons; only fetched URLs stored.
 - [ ] **M6.4** · M · On-demand search ("Find me …") with live progress, stop, criteria toggle, results list, save as schedule.
@@ -342,7 +343,7 @@ Spec §3 (background work), §7 (channels A, B, D), §14 (web search, quotas, bu
 
 Spec §12, §17 M7. 🔒
 
-- [ ] **M7.1** · M · Reminders engine with every default from §12 (configurable), auto-create and auto-close, OS notifications, missed ones on Home and in the tray menu.
+- [ ] **M7.1** · M · Reminders engine with every default from §12 (configurable), auto-create and auto-close, OS notifications (with an explicit icon: the AppImage has no desktop entry to supply one, S4), missed ones on Home and in the tray menu.
 - [ ] **M7.2** · S · Calendar: per-event .ics and an optional `calendar.ics` in the data folder.
 - [ ] **M7.3** · M · Contacts: `applications/contacts.yaml`, from posting / by hand / from interviewers, reused across applications, used by message skills.
 - [ ] **M7.4** · L · `interview-prep` (through `research-queries`): company, role, likely questions with STAR stories from verified items, questions to ask, logistics with the snapshot, past-round questions; editable `prep/<round-id>.md`.
@@ -377,8 +378,8 @@ Spec §16 (CI and release), §17 M9, §18 Q13. 🔒
 - [ ] **M9.1** · M · Accessibility audit: axe on every route in E2E, keyboard-only walk-through of the core loop, visible focus, labels, AA contrast in both themes.
 - [ ] **M9.2** · M · Performance: startup time, 500-job open, preview latency, idle memory, search-run duration; fix regressions against the spike numbers.
 - [ ] **M9.3** · M · Security: full `/security-review`, Electron baseline re-check, dependency and licence audit, log review (no profile content, posting text, prompts or keys). 👤 The owner runs `/code-review ultra` once (billed; the agent can't start it).
-- [ ] **M9.4** · M · macOS (dmg) and Windows (NSIS) in the tag build matrix, plus rpm; best-effort manual checks with step-by-step instructions 👤 if a machine is available. Includes S3's open check: an unsigned macOS app keeps keychain access across an update, or the prompt it shows is documented.
-- [ ] **M9.5** · S · Opt-in update notice (off by default) on all three OSes.
+- [ ] **M9.4** · M · macOS (dmg) and Windows (NSIS) in the tag build matrix; best-effort manual checks with step-by-step instructions 👤 if a machine is available. Includes S3's open check: an unsigned macOS app keeps keychain access across an update, or the prompt it shows is documented.
+- [ ] **M9.5** · S · Opt-in update notice (off by default) on all three OSes. S4 tested the check: `releases/latest` (normal releases only; 404 until the first one), unauthenticated limit 60 calls an hour per IP, timeouts and refused connections reported.
 - [ ] **M9.6** · L · Docs: README (screenshots, install per OS incl. unsigned-app steps and the manual macOS login item, privacy model), `architecture.md`, `data-folder.md`, `templates.md`, `skills.md`.
 - [ ] **M9.7** · S · Spec §18 Q13: re-check Gemini's EEA/CH/UK terms for bring-your-own-key apps; record the outcome as a decision note.
 - [ ] **M9.8** · S · 🔑 Cloud smoke pass: one short call per cloud provider (Anthropic, OpenAI, Gemini, Mistral, OpenRouter) and one built-in search run each for Anthropic and OpenAI, which also measures the per-run price for the search label. The agent asks once with an itemised cost estimate; without a yes, the step stays under [Pending owner approvals](#pending-owner-approvals).

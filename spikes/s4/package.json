@@ -1,0 +1,16 @@
+{
+  "name": "career-aid-spike-s4",
+  "productName": "career-aid-spike-s4",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Spike S4 (M0.15): tray, autostart, notifications and the update notice. Throwaway; not part of the app.",
+  "author": "career-aid contributors",
+  "homepage": "https://github.com/Thoma-git/career-aid",
+  "license": "MIT",
+  "type": "module",
+  "main": "main.mjs",
+  "scripts": {
+    "start": "../../apps/desktop/node_modules/.bin/electron .",
+    "dist": "../../apps/desktop/node_modules/.bin/electron-builder --linux AppImage deb rpm --config builder.json"
+  }
+}

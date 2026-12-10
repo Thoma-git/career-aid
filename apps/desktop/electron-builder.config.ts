@@ -1,5 +1,5 @@
 // Packaging (spec §16, decision 0004). `pnpm package` builds an unpacked folder to check the fuses;
-// `pnpm dist` and the release workflow build the Linux AppImage and deb (M0.11). Unsigned.
+// `pnpm dist` and the release workflow build the Linux AppImage, deb (M0.11) and rpm (M0.15). Unsigned.
 import type { Configuration } from 'electron-builder';
 
 import { RELEASE_FUSES } from './src/main/fuses';
@@ -26,6 +26,8 @@ const config: Configuration = {
     target: 'dir',
     category: 'Office',
     synopsis: 'Local-first job search assistant',
+    // deb and rpm both need a maintainer; there is no email to give.
+    maintainer: `career-aid contributors <${HOMEPAGE}>`,
     description: 'A local-first desktop app for one person’s job search.',
     executableArgs: [],
   },
@@ -34,9 +36,11 @@ const config: Configuration = {
   // Ubuntu 24.04+) from its post-install script.
   deb: {
     artifactName: '${productName}_${version}_${arch}.${ext}',
-    maintainer: `career-aid contributors <${HOMEPAGE}>`,
     packageCategory: 'utils',
   },
+  // Fedora and other rpm systems: no AppArmor there, user namespaces are allowed, so the sandbox
+  // works as is. Building needs rpmbuild (`apt install rpm`).
+  rpm: { artifactName: '${productName}-${version}.${arch}.${ext}' },
   // desktopName is the Wayland app_id, so the shell links the window to its launcher entry.
   extraMetadata: { homepage: HOMEPAGE, desktopName: 'career-aid.desktop' },
 };
