@@ -1,6 +1,6 @@
 # 0005 — Files and an in-memory index; no SQLite in v1
 
-Status: accepted · 2026-12-04 · Research: [2026-12-tech-stack.md](../research/2026-12-tech-stack.md) · Amended by: [0011](0011-local-models-search-path-quotas.md)
+Status: accepted · 2026-12-04 · Research: [2026-12-tech-stack.md](../research/2026-12-tech-stack.md) · Amended by: [0011](0011-local-models-search-path-quotas.md), [0026](0026-yaml-read-and-write-libraries.md)
 
 ## Context
 
@@ -18,7 +18,7 @@ The spec kept an SQLite index (`app.db`) next to the files. Research found two p
   - `.lock` is created exclusively and holds the pid, hostname and start time.
   - A chokidar watcher ignores the app's own writes (by hash), temp files, `.lock`, `.git/`, `.backups/` and `.quarantine/`.
 - **File formats:**
-  - YAML is handled by the `yaml` package, whose Document API keeps comments and key order.
+  - YAML is handled by the `yaml` package, whose Document API keeps comments and key order. Reading on open uses js-yaml instead (decision 0026).
   - Schemas are written in Zod 4 and exported natively to JSON Schema.
   - Ids come from `ulid`, and SHA-256 hashes from `node:crypto`.
 - **History and backups.** Version history uses the system `git`, called with fixed argument lists. Turning it on writes a `.gitignore` in the data folder that excludes `.lock`, temp files, `.quarantine/` and `.backups/`. Zip backups use fflate.
