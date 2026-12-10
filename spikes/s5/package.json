@@ -1,0 +1,26 @@
+{
+  "name": "career-aid-spike-s5",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Spike S5 (M0.16): AI streaming with cancel, runtime model reports, page capture and extraction. Throwaway; not part of the app.",
+  "license": "MIT",
+  "type": "module",
+  "main": "electron-main.mjs",
+  "dependencies": {
+    "@mozilla/readability": "0.6.0",
+    "@trpc/client": "11.36.7",
+    "@trpc/server": "11.36.7",
+    "ai": "7.1.3",
+    "ai-sdk-ollama": "4.7.0",
+    "defuddle": "0.19.13",
+    "electron-trpc": "1.0.0",
+    "linkedom": "0.18.15",
+    "zod": "4.6.7"
+  },
+  "scripts": {
+    "runtimes": "node runtimes.mjs",
+    "json": "node json.mjs",
+    "build:renderer": "../../apps/desktop/node_modules/.bin/vite build --config renderer/vite.config.mjs",
+    "stream": "../../apps/desktop/node_modules/.bin/electron electron-main.mjs"
+  }
+}

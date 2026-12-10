@@ -405,7 +405,7 @@ Cloud or billed actions waiting for a yes (🔑). Add a line when a step reaches
 
 | Step | What would be called | Est. cost | Status |
 | --- | --- | --- | --- |
-| — | — | — | — |
+| M0.16 (S5) | Anthropic and Gemini streaming with cancel through the same tRPC subscription (`spikes/s5/electron-main.mjs` with an `anthropic(…)` / `google(…)` provider instance): 3 full streams and 3 cancels each, about 300 output tokens per provider, on the cheapest current models (Haiku, Gemini Flash free tier) | under USD 0.01 in total | open |
 
 ## Real-use findings
 
