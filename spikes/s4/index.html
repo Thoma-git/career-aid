@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'" />
+  <title>career-aid-spike-s4</title>
+  <style>
+    body { font: 14px system-ui, sans-serif; margin: 16px; color: #1c1c1f; }
+    button { font: inherit; padding: 6px 10px; margin: 0 6px 6px 0; }
+    label { margin-right: 16px; }
+    #state { color: #555; margin: 8px 0; }
+    pre { background: #f3f3f5; padding: 8px; height: 380px; overflow: auto; font-size: 12px; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1 style="font-size:18px">Spike S4 — OS integration</h1>
+  <div>
+    <button id="notify">Send notification</button>
+    <button id="update">Check for updates</button>
+    <button id="tray-host">Check tray host</button>
+    <button id="quit">Quit</button>
+  </div>
+  <div>
+    <label><input type="checkbox" id="close-to-tray" checked /> Close to tray</label>
+    <label><input type="checkbox" id="autostart" /> Start at login (minimised to tray)</label>
+  </div>
+  <div id="state"></div>
+  <pre id="log" aria-label="Event log"></pre>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const show = (s) => {
+      $('close-to-tray').checked = s.closeToTray;
+      $('autostart').checked = s.autostart;
+      $('state').textContent = `label ${s.label} · tray host ${s.trayHost?.available ? 'yes' : 'no'} · log ${s.logFile}`;
+    };
+    for (const id of ['notify', 'update', 'tray-host', 'quit']) $(id).onclick = () => s4.action(id).then(show);
+    for (const id of ['close-to-tray', 'autostart']) $(id).onchange = (e) => s4.action(id, e.target.checked).then(show);
+    s4.onState(show);
+    s4.onLog((line) => { $('log').textContent += JSON.stringify(line) + '\n'; $('log').scrollTop = 1e9; });
+  </script>
+</body>
+</html>

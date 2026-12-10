@@ -184,7 +184,67 @@ S4 (M0.15) uses the same Fedora KDE VM (QEMU, since GNOME Boxes' libvirt session
 
 ### S4 — OS integration (M0.15)
 
-Pending.
+2026-12-10 · PR #? · Verdict: **pass with caveats**. Packaging, sandbox, tray, autostart, notifications and the update check work on GNOME and KDE. One bug in the app: in the Fedora VM its window never appears (M0.15a).
+
+**Setup.**
+- **Machines:** the owner's laptop (Ubuntu 26.04, GNOME Shell 50.1 on Wayland, `kernel.apparmor_restrict_unprivileged_userns = 1`, Ubuntu's AppIndicator extension on) and the Fedora 45 KDE Plasma VM from S3 (Wayland, QEMU `virtio-vga` without 3D acceleration).
+- **The real app:** version 0.0.0 from `pnpm dist`, now with rpm.
+- **The spike app:** `spikes/s4/`, a small Electron 45.6.1 app packaged the same way, which logs every event.
+- **Who ran it:** the owner, in a normal terminal (an agent shell in the VS Code snap isn't restricted, decision 0025).
+
+**Packages and the sandbox.**
+
+| Check | Ubuntu 26.04 GNOME | Fedora 45 KDE |
+| --- | --- | --- |
+| Real app AppImage, no profile | Refuses with its dialog; the launcher had added `--no-sandbox` | Starts sandboxed (no restriction), but see finding 1 |
+| Spike AppImage, no profile | Runs **unsandboxed**: the launcher put `--no-sandbox` first in `argv` | Runs sandboxed |
+| AppImage with the README profile (`~/Applications/career-aid-*.AppImage`) | Real app and spike start sandboxed | — |
+| deb (`apt install`) | Installs, loads `/etc/apparmor.d/career-aid`, starts; `apt remove` unloads and deletes the profile | — |
+| rpm (`dnf install`) | — | Installs both (dnf warns: unsigned), dependencies resolved; spike starts, real app see finding 1; `dnf remove` clean |
+
+Installer sizes (0.0.0, Typst bundled): AppImage 142.2 MB, deb 121.3 MB, **rpm 108.1 MB** (installed 329 MiB). An `-rc.1` version becomes `0.1.0~rc.1` in the rpm, so it sorts before `0.1.0`.
+
+**Tray, autostart and notifications** (spike):
+
+| Check | GNOME (AppImage, deb) | KDE (AppImage, rpm) |
+| --- | --- | --- |
+| Tray host on the session bus | Yes with the AppIndicator extension; switching it off is seen within 5 s, and back on as well | Yes |
+| Tray icon and menu (show, notify, quit) | Pass; the icon comes back by itself when the extension is turned on again | Pass |
+| Close (✕) with a tray host | Window hidden, tray "Show window" restores it | Pass |
+| Close without a tray host | Window minimised; the dock brings it back | — (Plasma always has one) |
+| Start at login, minimised | The autostart entry, started with `gio launch` (a real logout would have closed the owner's session): tray only, sandboxed | Real logout and login: tray only, no window |
+| Autostart entry | `Exec="$APPIMAGE" --hidden`, not the temporary `/tmp/.mount_…` path | Same |
+| Notification | Shown (`show` event); clicking it brings the window forward | Same |
+| Notification app icon | deb: the app icon; AppImage: a generic icon | rpm: the app icon; AppImage: none |
+
+**Update check** (unauthenticated GitHub REST API, `releases/latest`, from the main process with `net.fetch`):
+- **Our repository:** 404 in 314 ms, because there is no normal release yet.
+- **`electron/electron`:** 200 in 262 ms; `v45.7.0` was correctly seen as newer than 0.1.0.
+- **Rate limit:** 60 calls an hour per IP (`x-ratelimit-remaining`).
+- **Refused connection:** fails in 1 ms (`ERR_CONNECTION_REFUSED`).
+- **Unroutable address:** ends at the 3 s `AbortSignal.timeout`.
+
+**Findings.**
+
+1. **The real app's window never appears in the Fedora VM**, whether started from the AppImage or the rpm. The app opens its window hidden and shows it at `ready-to-show`, which waits for the first frame. Here no first frame of a hidden window ever arrives, so the app stays invisible for good and keeps the single-instance lock. Evidence:
+   - Chromium's DevTools endpoint showed the page `app://career-aid/index.html` loaded, with a live renderer.
+   - When a second launch made the first instance show its window, the window drew completely: German UI, dark theme, sidebar.
+   - The spike, with a smaller and simpler page, gets its first frame and isn't affected.
+   - Not a language issue: the German UI works locally.
+
+   The fix is step **M0.15a**: show the window at `ready-to-show` or after 3 s at the latest.
+2. **The AppImage launcher turns the sandbox off silently** where user namespaces are blocked: the spike, which has no guard, ran unsandboxed. This confirms the real app's sandbox guard and the README profile (decision 0025).
+3. **Tray host detection works through D-Bus**: ask whether `org.kde.StatusNotifierWatcher` exists and has `IsStatusNotifierHostRegistered`. The host can disappear while the app runs (a GNOME extension switched off), so check again at every close.
+4. **The AppImage has no desktop entry**, so the notification server finds no icon for it on GNOME or KDE. The deb and rpm install one and show the app icon.
+5. **Autostart from an AppImage** must use `$APPIMAGE`: `process.execPath` points into a temporary mount that is gone after exit. Neither desktop set `DESKTOP_AUTOSTART_ID`, so the app recognises a login start by its own `--hidden` flag.
+6. **GNOME's Do Not Disturb** hides banners, but the notification still lands in the list, and Electron reports `show` either way. The app can't tell whether a person saw it, which supports spec §12's "missed ones on Home".
+
+**What it changes.**
+- **M0.15a** (new, before S5): the window-show fallback.
+- **M6.1:** tray-host check per finding 3; the autostart entry per finding 5.
+- **M6.5 and M7.1:** pass the notification icon explicitly (finding 4).
+- **M9.5:** the update notice reads `releases/latest` (normal releases only), keeps well under 60 calls an hour, and reports timeouts and refused connections as "couldn't check".
+- **Releases:** rpm is built and published from now on (decision 0025); the `release` skill checks four assets.
 
 ### S5 — AI streaming and capture (M0.16)
 
