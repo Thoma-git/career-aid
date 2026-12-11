@@ -14,7 +14,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, '../..');
 const RESULTS = join(HERE, 'results');
 const OLLAMA = process.env.OLLAMA_HOST ?? 'http://127.0.0.1:11434';
-const NUM_CTX = 16384; // one context per model (S5: every change reloads the model)
+const NUM_CTX = Number(process.env.S7_NUM_CTX ?? 16384); // one context per model (S5: every change reloads the model)
 const TODAY = '2026-12-10';
 
 const arg = (name, fallback) => {
@@ -314,12 +314,14 @@ async function runJob(model, run) {
 // ---------------------------------------------------------------- job-evaluate
 
 const DIMENSIONS = ['skills', 'interest', 'growth', 'workload', 'commute', 'company', 'seniority-fit'];
+// S7_FILTERS=object: one required key per filter instead of a list, so the grammar forces all six.
+const FILTERS = ['workload', 'commute', 'seniority', 'language', 'deadline', 'eligibility'];
+const FilterRow = z.object({ result: z.enum(['pass', 'fail', 'unknown']), detail: z.string() });
+const FILTERS_AS_OBJECT = process.env.S7_FILTERS === 'object';
 const EvalOut = z.object({
-  hardFilters: z.array(z.object({
-    criterion: z.enum(['workload', 'commute', 'seniority', 'language', 'deadline', 'eligibility', 'exclusions']),
-    result: z.enum(['pass', 'fail', 'unknown']),
-    detail: z.string(),
-  })),
+  hardFilters: FILTERS_AS_OBJECT
+    ? z.object(Object.fromEntries(FILTERS.map((f) => [f, FilterRow])))
+    : z.array(z.object({ criterion: z.enum([...FILTERS, 'exclusions']), result: FilterRow.shape.result, detail: z.string() })),
   soft: z.array(z.object({
     dimension: z.enum(DIMENSIONS),
     score: z.number().min(0).max(100),
@@ -338,7 +340,7 @@ const EvalOut = z.object({
 });
 
 const EVAL_SYSTEM = `You evaluate how well a job posting fits the user, for the user's own decision. Today is ${TODAY}.
-Hard filters (each pass, fail or unknown; unknown when the posting doesn't say):
+Hard filters: exactly one row for each of the six filters below, in this order, even after one fails. Each is pass, fail or unknown (unknown when the posting doesn't say):
 - workload: the posting's range overlaps the criteria range (minPercent–maxPercent). Above maxPercent it passes only if it starts at or below strongFitMaxPercent and the fit is strong.
 - commute: commuteMinutes (computed by the app, given below) is at most maxCommuteMinutes. For hybrid roles the limit applies to on-site days only.
 - seniority: the posting doesn't require more years or a higher level than the criteria's seniority allows.
@@ -433,6 +435,8 @@ commuteMinutes: ${p.commuteMinutes}
       numPredict: 6144,
     });
     const parsed = parse(content, EvalOut);
+    const hf = parsed.data?.hardFilters;
+    if (hf && !Array.isArray(hf)) parsed.data.hardFilters = Object.entries(hf).map(([criterion, v]) => ({ criterion, ...v }));
     rows.push({ id: p.id, run, valid: parsed.valid, issues: parsed.issues, metrics, score: scoreEval(p, parsed.data) });
   }
   // The fits built to be good must rank above the ones built to fail a hard filter.
@@ -536,12 +540,13 @@ for (const model of MODELS) {
     model,
     at: new Date().toISOString(),
     numCtx: NUM_CTX,
+    ...(FILTERS_AS_OBJECT ? { variant: 'filters-object' } : {}),
     loadSeconds: warm.metrics.loadSeconds,
     memoryGB: loaded ? Math.round(loaded.size / 1e8) / 10 : null,
     vramGB: loaded ? Math.round(loaded.size_vram / 1e8) / 10 : null,
     tasks: {},
   };
-  const file = join(RESULTS, `s7-${model.replace(/[:/]/g, '_')}-${report.at.slice(0, 19).replace(/:/g, '')}.json`);
+  const file = join(RESULTS, `s7-${model.replace(/[:/]/g, '_')}${FILTERS_AS_OBJECT ? '-filters-object' : ''}-${report.at.slice(0, 19).replace(/:/g, '')}.json`);
   console.error(`${model}: loaded in ${report.loadSeconds}s, ${report.memoryGB} GB`);
   for (const task of TASKS) {
     report.tasks[task] = [];

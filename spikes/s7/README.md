@@ -13,10 +13,13 @@ menus, cookie banner and share buttons).
 pnpm install
 node run.mjs --models gemma4:e4b,qwen3.5:9b --tasks profile,job,evaluate,letter --runs 3
 node run.mjs --models gemma4:26b --tasks letter --runs 1 --only p1-fernhill   # a subset
+S7_NUM_CTX=8192 node run.mjs --models gemma4:26b                             # a smaller context
+S7_FILTERS=object node run.mjs --models gemma4:e4b --tasks evaluate          # hard filters as required keys
+node summarize.mjs                                                           # one summary per model
 ```
 
-Every call goes to Ollama's native `/api/chat` with `think: false`, `num_ctx` 16384 (one context per
-model, see S5), a JSON-schema `format` for the structured skills, and the timings Ollama reports.
+Every call goes to Ollama's native `/api/chat` with `think: false`, `num_ctx` 16384 by default (one
+context per model, see S5), a JSON-schema `format` for the structured skills, and the timings Ollama reports.
 
 | Task | Input | Scored |
 | --- | --- | --- |

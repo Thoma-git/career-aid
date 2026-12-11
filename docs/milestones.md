@@ -400,7 +400,100 @@ Headroom, same set-up at **1,500 jobs** (5,014 files, 39 MB), three fresh proces
 
 ### S7 — Local model quality (M0.18)
 
-Pending.
+2026-12-10 to 2026-12-11 · PR #? · **Result: pass.** The recommended local model is **`gemma4:e4b`** (Apache-2.0). The M2.13 accuracy floor for PDF import with it is **95 %** (decided with the owner on 2026-12-11). `gemma4:26b` is better on every task but doesn't fit safely next to a desktop on this 30 GB laptop. Code: [`spikes/s7/`](../spikes/s7/).
+
+**Set-up.**
+- **Machine:** the owner's laptop (Ryzen 7 PRO 5850U, 30 GB RAM), Ollama **0.40.21**, CPU only. Ollama 0.21.1 from P.4 couldn't pull the current Gemma 4 and Qwen 3.5 builds (HTTP 412); the owner updated it from the official release, checksum verified.
+- **Models** (licences checked on the Hugging Face model cards and Ollama's licence layers):
+
+  | Model | Size | Licence |
+  | --- | --- | --- |
+  | `gemma4:e2b` (S2's smoke model) | 7.2 GB | Apache-2.0 |
+  | `gemma4:e4b` | 6.6 GB | Apache-2.0 |
+  | `qwen3.5:9b` | 6.6 GB | Apache-2.0 |
+  | `gemma4:26b` (mixture of experts, about 4B parameters active) | 18 GB | Apache-2.0 |
+
+  Not tested: `gpt-oss:20b` (no image input), `qwen3.5:35b-a3b` (22 GB, too tight here) and `gemma4:31b` (dense, too slow on a CPU).
+- **Calls:** Ollama's native `/api/chat` with `think: false`, a JSON-schema `format` for the structured skills, one `num_ctx` per model: 16,384, or 8,192 for 26b (see below).
+- **Prompts:** throwaway, written to spec §5, §8 and §11.
+- **Runs:** each task ran 3 times per model. Temperature was 0, except 0.7 for letters.
+- **Inputs, all fictional** (`spikes/s7/data.mjs`):
+  - Jane Doe's profile and criteria;
+  - the two D.8 CV PDFs (classic EN, sidebar DE), whose text unpdf 3.0.0 extracts;
+  - four invented postings: German and English, one good fit per language, one that fails workload, commute and seniority, and one pasted with menus, cookie banner and share buttons that fails commute and language.
+
+**What was scored.**
+- **`profile-extract`:** 63 fields per CV against the render models the PDFs were built from.
+- **`job-extract`:** 17–20 stated fields and key words per posting, with null where the posting says nothing.
+- **`job-evaluate`:**
+  - the 4 hard filters (workload, commute, language, seniority) against the truth;
+  - the fit score computed as in spec §8, and whether the two good fits rank above the two poor ones;
+  - evidence that points to a real profile id or a verbatim posting quote;
+  - requirements wrongly marked "covered".
+- **`letter-write`:**
+  - automatic checks: language, length, "ß", informal "du", clichés, numbers and organisations not in the sources;
+  - then every letter read by hand for invented or misattributed facts.
+
+**Quality** (every one of the 168 calls returned valid JSON on the first try):
+
+| | `gemma4:e2b` | **`gemma4:e4b`** | `qwen3.5:9b` | `gemma4:26b` |
+| --- | --- | --- | --- | --- |
+| `profile-extract`, fields right (worst run) | 96.8 % (95.2 %) | 99.2 % (98.4 %) | 99.2 % (98.4 %) | 99.2 % (98.4 %) |
+| `job-extract`, fields right | 92.1 % | 97.4 % | 100 % | 100 % |
+| `job-evaluate`, hard filters right | 42 / 48 | 31 / 48 as a list, **45 / 48 as required keys** | 45 / 48 | 48 / 48 |
+| `job-evaluate`, good fits ranked above poor ones | 3 / 3 runs | 3 / 3 | 3 / 3 | 3 / 3 |
+| `job-evaluate`, evidence that checks out | 72 % | 87–88 % | 99 % | 74 % |
+| `job-evaluate`, requirements wrongly "covered" | 0 | 0 | 0 | 0 |
+| `letter-write`, letters with invented or misattributed facts | 6 / 6 | 1 / 6 (mild) | 6 / 6 (about 10 errors) | 1 / 6 (mild) |
+| Vision check, 110 ppi, 30 fields per CV (classic EN / sidebar DE) | 3 / 2 (S2) | 21 / 24 | 25 / 23 | not run |
+
+**Speed and memory** (median seconds per call; memory is the resident size of Ollama's model process):
+
+| | `gemma4:e2b` | `gemma4:e4b` | `qwen3.5:9b` | `gemma4:26b` |
+| --- | --- | --- | --- | --- |
+| `profile-extract` | 59 | 62 | 152 | 46 |
+| `job-extract` | 20 | 28 | 85 | 52 |
+| `job-evaluate` | 83 | 139–146 | 387 | 145 |
+| `letter-write` | 23 | 46 | 73 | 60 |
+| Output tokens/s | 16 | 10–13 | 5.5 | 8–10 |
+| Load time | 5 s | 10 s | 11 s | 25 s |
+| Memory | 2.6 GB | 6.7 GB | 6.9 GB | 19.7 GB, growing to 23 GB |
+
+**Findings.**
+1. **Every model returns valid JSON**, thanks to Ollama's schema grammar (as in S5). What sets the models apart is content, not format.
+2. **`profile-extract` from PDF text is easy for every model but e2b.** The other three all reach 98.4–100 %. Their only miss is a borderline one: the English CV prints the address with "Luzern" but every place line as "Lucerne", and all three answered "Lucerne". Real CVs with columns and odd layouts will be harder, so the 95 % floor leaves room.
+3. **Page images are a weak second source.** e4b and Qwen read 70–83 % of fields from page images, against 98–100 % from the PDF text and 7–17 % for e2b in S2. Qwen spends about 1,165 prompt tokens per image, e4b about 555 and e2b about 290. Page images can support the PDF text (spec §6), not replace it.
+4. **The schema shape decides whether a model lists every hard filter.** As a list, e4b stops after the first failing filter, even when the prompt asks for all six. With one required key per filter, the grammar forces all six, and e4b goes from 31 to 45 of 48. The remaining 3 misses (all models but 26b) are the Lausanne posting's "60 %" workload read as a fail, because of its "CHF 4,000 per month (at 100%)" salary line.
+5. **Evidence needs its kind made explicit.** Most evidence that failed the check isn't invented. The models quote the user's own criteria or profile text, or write the string `"null"`, where the schema expects a quote from the posting.
+6. **Letters are where small models invent things.** The automatic checks passed almost every letter. Reading them found:
+   - **e2b:** turns the bachelor's thesis into a master's thesis and claims Node.js and Docker "in previous roles";
+   - **Qwen:** makes up a Swiss address and phone number, calls the thesis a master's thesis three times, writes "native-level English", and once puts a Chinese character in a German word;
+   - **e4b:** one mild slip (Git attributed to a project that doesn't list it);
+   - **26b:** one mild slip ("two days on site", where the posting says two days remote).
+
+   Dates are left out of these counts: the harness gave no date, so 26b invented one, and in the app the letter layout fills it in. Grounding (M5.6) has to cover misattribution ("thesis" vs "master's thesis"), not just unknown numbers and names.
+7. **Memory decides the recommendation, not quality.**
+   - At 16k context, loading `gemma4:26b` (18 GB) next to the desktop and Docker froze the laptop, and the owner had to restart it.
+   - With an 8k context and Ollama capped at 22 GB through a temporary systemd override, it ran `profile-extract`, `job-extract` and `job-evaluate`. Its memory grew from about 20 GB to 23 GB over 50 minutes, and the kernel then stopped it (cgroup OOM kill) during the letters; a fresh load finished them.
+   - Ollama's `/api/ps` reported 9.3 GB for it and 2.1 GB for e4b, so it can't be used to judge fit.
+8. **`qwen3.5:9b` is accurate but slow and makes things up.** It is a dense 9B model at about 5.5 tokens/s on this CPU, so an evaluation takes 6.5 minutes. Its letters had the most invented facts.
+
+**Decision (owner, 2026-12-11).**
+- **The recommended model is `gemma4:e4b`.** `gemma4:26b` is offered for machines with at least 48 GB RAM. Qwen 3.5 9B and `gemma4:e2b` are not recommended.
+- **The M2.13 import floor is 95 %:** e4b's worst `profile-extract` run, 98.4 %, rounded down to the next 5 %.
+
+**What it changes.**
+- **M2.9:**
+  - the one-click download offers `gemma4:e4b`, and `gemma4:26b` only from 48 GB RAM;
+  - the suggestion compares the model's size plus its context cache with the memory that is actually free, not total RAM and not `/api/ps`;
+  - Ollama 0.21 can't pull current models, so the install guide names a minimum Ollama version and the app shows the runtime's version.
+- **M2.13:** the floor with `gemma4:e4b` is 95 % on `evals/profile-extract`. Page images are sent only as a supplement to the pdf.js text.
+- **M4.8:**
+  - hard filters in the `job-evaluate` schema are an object with one required key per filter, not a list;
+  - evidence states its kind (profile item id, posting quote or criteria), and the runner checks each one: the id exists, the quote occurs in the posting;
+  - local evaluation takes 2–2.5 minutes per job with e4b on this laptop, so the UI shows progress and keeps it cancellable.
+- **M5.6 and M5.8:** the grounding check also has to catch facts attributed to the wrong item (degree, project, employer), and the letter layout, not the model, writes place and date.
+- **M2.10 (skill runner):** calls to a local model run one at a time (spec §14) and must survive the model process being stopped. 26b was stopped mid-run, and Ollama answered with a dropped connection, not an error message.
 
 ---
 
