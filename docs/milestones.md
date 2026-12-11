@@ -400,7 +400,7 @@ Headroom, same set-up at **1,500 jobs** (5,014 files, 39 MB), three fresh proces
 
 ### S7 — Local model quality (M0.18)
 
-2026-12-10 to 2026-12-11 · PR #? · **Result: pass.** The recommended local model is **`gemma4:e4b`** (Apache-2.0). The M2.13 accuracy floor for PDF import with it is **95 %** (decided with the owner on 2026-12-11). `gemma4:26b` is better on every task but doesn't fit safely next to a desktop on this 30 GB laptop. Code: [`spikes/s7/`](../spikes/s7/).
+2026-12-10 to 2026-12-11 · PR #46 · **Result: pass.** The recommended local model is **`gemma4:e4b`** (Apache-2.0). The M2.13 accuracy floor for PDF import with it is **95 %** (decided with the owner on 2026-12-11). `gemma4:26b` is better on every task but doesn't fit safely next to a desktop on this 30 GB laptop. Code: [`spikes/s7/`](../spikes/s7/).
 
 **Set-up.**
 - **Machine:** the owner's laptop (Ryzen 7 PRO 5850U, 30 GB RAM), Ollama **0.40.21**, CPU only. Ollama 0.21.1 from P.4 couldn't pull the current Gemma 4 and Qwen 3.5 builds (HTTP 412); the owner updated it from the official release, checksum verified.
