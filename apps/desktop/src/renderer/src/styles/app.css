@@ -37,3 +37,15 @@
     }
   }
 }
+
+/* Ghost hover in dark (M1.0b): button.tsx and badge.tsx halve the fill (`dark:hover:bg-muted/50`), which
+   leaves the hover near 1.05:1. `pnpm design-check` measures the full muted token against page, card and
+   popover, so it is drawn at full strength here and the generated files stay untouched. It sits in the
+   utilities layer, where the class it overrides lives, and wins there by specificity. Unlike Tailwind's
+   hover classes it skips `@media (hover: hover)`: the E2E window reports no hover pointer, and the
+   test must see the rule apply. */
+@layer utilities {
+  .dark [class~='dark:hover:bg-muted/50']:hover {
+    background-color: var(--muted);
+  }
+}

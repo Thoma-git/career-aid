@@ -8,7 +8,8 @@
 //
 // Checks: light and dark hold the same keys; aliases resolve inside their own theme;
 // colour components match hex; every listed text pair reaches 4.5:1 and every graphic
-// pair 3:1 (WCAG 2.2 AA); every surface pair (a component fill on the surface it sits on) 1.15:1; passed and failed graphics differ in lightness for normal,
+// pair 3:1 (WCAG 2.2 AA); every surface pair (a component fill on the surface it sits on) 1.15:1; the pressed overlay,
+// laid over each button fill, stands apart from the rest fill and keeps the label readable; passed and failed graphics differ in lightness for normal,
 // protan and deutan vision; workspace stripe colours differ clearly from each other.
 // Any failure exits with code 1 and leaves design-sheet.html and mockups/tokens.css untouched.
 // No dependencies: Node 22 or later.
@@ -118,6 +119,17 @@ function rgbOf(path) {
   return { rgb, alpha: value.alpha ?? 1, hex: value.hex };
 }
 
+// A transparent colour laid over an opaque one, as the browser draws it ("top over base" in a pair).
+const toHex = (rgb) => '#' + rgb.map((c) => Math.round(c * 255).toString(16).padStart(2, '0')).join('');
+// The result is rounded to 8 bits per channel, as the browser draws it. A transparent base is
+// returned as it is, so the pair check reports it.
+function layered(theme, spec) {
+  const [top, base] = spec.split(' over ').map((rel) => rgbOf(`${theme}.color.${rel}`));
+  if (!base || base.alpha < 1) return base ?? top;
+  const hex = toHex(top.rgb.map((c, i) => c * top.alpha + base.rgb[i] * (1 - top.alpha)));
+  return { rgb: hexToComponents(hex), alpha: 1, hex };
+}
+
 const luminance = ([r, g, b]) => 0.2126 * srgbToLinear(r) + 0.7152 * srgbToLinear(g) + 0.0722 * srgbToLinear(b);
 const contrast = (a, b) => {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
@@ -195,11 +207,28 @@ const PAIRS = [
   ['salary.median', 'ui.card', 'graphic', 'Salary median on card'],
   ['salary.floor', 'ui.card', 'graphic', 'Salary floor on card'],
   ['ui.secondary-foreground', 'ui.secondary', 'text', 'Secondary button label'],
-  // Every component fill against every surface it can sit on.
-  ...[['ui.secondary', 'Secondary button']].flatMap(([fill, name]) => [
+  // Every component fill against every surface it can sit on. muted is the ghost and outline hover
+  // (styles/app.css gives it full strength in dark too), accent the hovered row and menu highlight.
+  ...[
+    ['ui.secondary', 'Secondary button'],
+    ['ui.muted', 'Hovered ghost button'],
+    ['ui.accent', 'Hovered row or menu item'],
+  ].flatMap(([fill, name]) => [
     [fill, 'ui.background', 'surface', `${name} on page`],
     [fill, 'ui.card', 'surface', `${name} on card`],
     [fill, 'ui.popover', 'surface', `${name} in dialog or popover`],
+  ]),
+  // Pressed (M1.0b): the overlay over each button's fill against that fill and under its label.
+  // A ghost button is pressed while hovered (muted) or, from the keyboard, straight on its surface.
+  ...[
+    ['ui.primary', 'ui.primary-foreground', 'Primary button'],
+    ['ui.secondary', 'ui.secondary-foreground', 'Secondary button'],
+    ['ui.muted', 'ui.foreground', 'Hovered ghost button'],
+    ['ui.background', 'ui.foreground', 'Ghost button on page'],
+    ['ui.card', 'ui.foreground', 'Ghost button on card'],
+  ].flatMap(([fill, label, name]) => [
+    [`extra.pressed-overlay over ${fill}`, fill, 'surface', `${name}, pressed vs rest`],
+    [label, `extra.pressed-overlay over ${fill}`, 'text', `${name} label, pressed`],
   ]),
 ];
 
@@ -229,8 +258,8 @@ if (!errors.length) {
   for (const theme of THEMES) {
     const p = (rel) => `${theme}.color.${rel}`;
     for (const [fg, bg, kind, label] of [...PAIRS, ...badgePairs(theme)]) {
-      const f = rgbOf(p(fg));
-      const b = rgbOf(p(bg));
+      const f = layered(theme, fg);
+      const b = layered(theme, bg);
       if (f.alpha < 1 || b.alpha < 1) { errors.push(`${theme}: pair ${fg} / ${bg} uses a transparent colour`); continue; }
       const ratio = contrast(f.rgb, b.rgb);
       const min = MIN_RATIO[kind];
