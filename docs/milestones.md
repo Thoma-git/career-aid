@@ -503,4 +503,29 @@ One note per milestone gate: release candidate demoed, what was built, what was 
 
 ### M0 — v0.1.0
 
-Pending.
+Released 2026-12-12: [v0.1.0](https://github.com/Thoma-git/career-aid/releases/tag/v0.1.0), on the code of the demoed candidate [v0.1.0-rc.1](https://github.com/Thoma-git/career-aid/releases/tag/v0.1.0-rc.1) (only the version and the CHANGELOG differ).
+
+**What was built:** guards (privacy guard, gitleaks, licence check, OSV-Scanner), the pnpm monorepo, a secure Electron shell (sandbox, `app://` with a strict CSP, typed IPC with Zod input checks, fuses), CI on Linux, macOS and Windows with Playwright E2E, the design system in code, the app shell with every navigation area as an empty state, a command palette, English and German, light, dark and system themes, and a Linux release pipeline (AppImage, deb with AppArmor profile, rpm). Spikes S1–S7 are above. The gate review (`/security-review` and the `pr-review-toolkit` agents) was M0.gate-a, PR #47.
+
+**What was measured:**
+
+| | v0.1.0-rc.1 | v0.1.0 |
+| --- | --- | --- |
+| AppImage | 142.2 MB | 142.2 MB |
+| deb | 121.4 MB | 121.5 MB |
+| rpm | 108.1 MB | 108.1 MB |
+
+Both releases were checked after publishing: `SHA256SUMS` matches all three installers; the deb and the rpm carry the right version (`0.1.0~rc.1` for the candidate) and the bundled Typst 0.15.1 with its licence; the deb holds the AppArmor profile; the AppImage's desktop entry has no `--no-sandbox` and its fuses match the release configuration.
+
+**Demo** (owner, 2026-12-12, v0.1.0-rc.1 AppImage on the Ubuntu 26.04 laptop): all 10 steps passed. Download and checksum; the window opens with the sidebar and empty Home; every area shows its empty state; About shows the version; German and back; dark, light and system theme; both choices kept after a restart; Ctrl+K palette navigation; the kitchen sink in the dev build and "This page doesn't exist" for it in the release build.
+
+Two corrections to the checklist for future demos:
+
+- Outside the repository, `gh release download` needs `-R Thoma-git/career-aid`.
+- Run the AppImage from `~/Applications`. Started from `~/Downloads`, it showed the "can't start without its sandbox" dialog and quit: correct behaviour, because the README's AppArmor profile only covers `~/Applications/career-aid-*.AppImage` and Ubuntu blocks user namespaces otherwise.
+
+**Known gaps:**
+
+- In light mode the secondary button looks like the ghost button: the secondary fill (`#f4f4f5`) is almost the page background (`#f6f6f7`). Buttons have no visible pressed state, only a 1 px shift. Both go to M1.0a.
+- Deferred from the gate review to M1.0: renderer error reporting, stricter IPC schemas and output schemas, an i18n-lint proof test, a Typst download timeout, a warning when the theme or language can't be saved, and the Claude hook for commits in another repository.
+- Cloud AI streaming (S5) waits for the owner's yes under Pending owner approvals in the roadmap.

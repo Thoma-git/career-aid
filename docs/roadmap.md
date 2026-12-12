@@ -4,7 +4,7 @@ Started 2026-12-08 · Owner: Thoma-git · Decisions: [0012](decisions/0012-roadm
 
 This is the single place that tracks progress from an empty repository to a polished v1.0. The spec says **what** to build; this file says **in which order, in which steps, and how each step is checked**. Evidence (spike results, demo notes) goes to [`milestones.md`](milestones.md); decisions go to [`decisions/`](decisions/).
 
-> **▶ Current step:** M0.gate — Release v0.1.0
+> **▶ Current step:** M1.0 — Error reporting and IPC schema hardening
 
 ---
 
@@ -44,6 +44,7 @@ Each check applies once its tool exists: pnpm and Vitest arrive in M0.2, the pri
 - [ ] If the step changes a data schema so that existing files would fail validation: `schemaVersion` bumped and a migration with a test added (required from v0.6.0, once real data exists).
 - [ ] UI steps: the app was launched (`run` skill) and a screenshot taken in light and dark mode; keyboard focus checked.
 - [ ] Docs, JSON Schemas, `AGENTS.md` and decision notes updated where the step changed them.
+- [ ] A step that changes what a user notices adds a line under `[Unreleased]` in `CHANGELOG.md`, in the user's terms and true of the code in that PR; tooling goes under "For developers".
 - [ ] Step ticked here in the PR; owner approved the merge.
 
 ### Milestone gate (every milestone)
@@ -97,8 +98,8 @@ No other community skills (Matt Pocock's are the agreed exception). `typescript-
 | --- | --- | --- | --- | --- |
 | [P](#p--preparation) | Tooling, project skills, this roadmap | — | Dec 2026 | ✓ done |
 | [D](#d--design) | Design sheet, IA, wireframes, templates — approved before UI code | — | Dec 2026 | ✓ done |
-| [M0](#m0--foundations) | Guards, monorepo, secure Electron shell, CI, UI shell, i18n, Linux releases, spikes S1–S7 | v0.1.0 | Jan 2027 | ◐ in progress |
-| [M1](#m1--data-folder) | Data folder: safe writes, lock, backups, migrations, validation, Repair Center, locale presets, profiles | v0.2.0 | Feb 2027 | ☐ |
+| [M0](#m0--foundations) | Guards, monorepo, secure Electron shell, CI, UI shell, i18n, Linux releases, spikes S1–S7 | v0.1.0 | Jan 2027 | ✓ done |
+| [M1](#m1--data-folder) | Data folder: safe writes, lock, backups, migrations, validation, Repair Center, locale presets, profiles | v0.2.0 | Feb 2027 | ◐ in progress |
 | [M2](#m2--master-profile-and-ai-basics) | Master profile editor, providers, keychain, local AI, skill runner, CV import + review | v0.3.0 | Feb 2027 | ☐ |
 | [M3](#m3--cv-rendering) | Typst templates, themes, variant editor, readiness, CV library | v0.4.0 | Mar 2027 | ☐ |
 | [M4](#m4--manual-job-intake-and-evaluation) | Add jobs, extraction, dedup, hard filters, evaluation, salary, Inbox | v0.5.0 | Mar 2027 | ☐ |
@@ -189,7 +190,7 @@ Results go to `milestones.md`; a failed spike is raised with the owner before M1
 ### Gate
 
 - [x] **M0.gate-a** · M · Gate review fixes, split from M0.gate: `/security-review` and the `pr-review-toolkit` agents over the whole M0 code. Fixed: the Claude hook fails closed and sees through `bash -c`, `eval`, git aliases and `GIT_CONFIG_*`; the privacy guard reads UTF-16 and blocks unknown binaries; startup and page-load failures explain and quit; `app://`, IPC and renderer logs keep codes and classes; E2E proof of the running baseline (windows, navigation, permissions, CSP, sandbox refusal); E2E fuses checked in CI. Spec §17 M0 criteria checked. 🔒 — 2026-12-12, PR #47
-- [ ] **M0.gate** · M · Release part of the gate (the review is M0.gate-a) · tag v0.1.0-rc.1 · 👤 demo: install the v0.1.0-rc.1 AppImage, open the empty shell, switch language and theme, see the kitchen sink in a dev build · demo note · tag v0.1.0 · retro.
+- [x] **M0.gate** · M · Release part of the gate (the review is M0.gate-a) · tag v0.1.0-rc.1 · 👤 demo: install the v0.1.0-rc.1 AppImage, open the empty shell, switch language and theme, see the kitchen sink in a dev build · demo note · tag v0.1.0 · retro. — 2026-12-12, PR #51
 
 ---
 
@@ -198,6 +199,7 @@ Results go to `milestones.md`; a failed spike is raised with the owner before M1
 Spec §4, §5, §15 (profiles, locale presets), §17 M1. 🔒
 
 - [ ] **M1.0** · S · Error reporting and IPC schema hardening, deferred from the M0 gate review: renderer errors (window `error`, `unhandledrejection`, router errors) forwarded to the main log by code and class, with a translated error screen on the root route; the procedure builder refuses non-strict nested objects and records; output schemas for procedures; a test proving the i18n lint fails on a hard-coded string and a missing key; a timeout on the Typst download; a one-time warning when the theme or language choice can't be saved; the Claude hook runs the guard in the repository a commit targets (`git -C dir`, `cd dir && git commit`), not only in its own folder. 🔒
+- [ ] **M1.0a** · S · Button states, found in the M0 demo: in light mode the secondary button must stand out from the ghost button on both the page and a card (today the secondary fill `#f4f4f5` almost equals the page background `#f6f6f7`); every button variant gets a visible pressed state in light and dark, not only the 1 px shift. Change `docs/design/tokens.json` (never the CSS); a pressed state that needs `components/ui/button.tsx` changed beyond the CLI output gets a decision note first. `pnpm design-check` gains a "surface" pair kind: component fills (at least `secondary`) against `ui.background` and `ui.card` in both themes, with a minimum ratio chosen and recorded here; it fails before the token fix and passes after. Kitchen sink and design docs updated; screenshots in light and dark, keyboard focus checked.
 - [ ] **M1.1** · M · Shared types and manifest schema: ULID ids, ISO dates (month precision), `I18nText`, `Provenance`, `Visibility`, `career-aid.json`; JSON Schema generation into `docs/schema/`.
 - [ ] **M1.2** · L · All §5 schemas in `packages/core/schema` (profile, criteria, job, evaluation, application, CV variant, theme, letter, document, contact, saved searches, watchlist, run log, usage line); YAML round-trip property tests; schema docs generated.
 - [ ] **M1.3** · M · `Platform` interface, `InMemoryPlatform`, and `NodePlatform` file I/O: atomic write (temp + fsync + rename + parent fsync; Windows `EPERM`/`EBUSY` retry), read, list, path safety (no traversal outside the data folder).
@@ -428,3 +430,4 @@ Changes to how we work, from retros and reviews.
 | 2026-12-08 | P.1 grill | `webapp-testing` dropped: it only ships inside the `example-skills` bundle, which duplicates `frontend-design` and `skill-creator`; `playwright` and `run` cover screenshots. `mattpocock-skills` at project scope only; the owner's user-level skills stay. `typescript-language-server` installed. The Definition of Done means the built-in `/code-review`. |
 | 2026-12-08 | P.3 dry run | `career-aid-step` skill revised after a dry run on P.4 (no-change steps, owner-only setup steps, binary downloads). GitHub merges are squash-only with the PR title as the commit title; branches are deleted after merging. |
 | 2026-12-09 | D retro | Gate steps end by asking the owner to type `/mattpocock-skills:retro`. The design check also covers the salary range on its track (range and median recoloured so every salary pair reaches 3:1) and runs in CI from M0.6. `career-aid-step` gains a design-preview recipe (background server, headless Chrome screenshots) and hands the owner an open command for visual output. |
+| 2026-12-12 | M0 retro | Gate order written into `career-aid-step` (final tag first, step PR last). The `release` skill writes the demo checklist: README install facts first, download straight into `~/Applications` with `gh -R`, the route to dev-only pages, sizes in MB from the release. DoD: user-facing CHANGELOG line per step. CI lints PR titles with commitlint, since they become the squash commits. M1.0a adds a design-check pair kind for component fills against their surfaces. |

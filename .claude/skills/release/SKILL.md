@@ -72,8 +72,21 @@ cd "<scratchpad>/release" && sha256sum --check --strict SHA256SUMS
 
 - Exactly four assets: `career-aid-X.Y.Z[-rc.N]-x86_64.AppImage`, `career-aid_X.Y.Z[-rc.N]_amd64.deb`, `career-aid-X.Y.Z[-rc.N].x86_64.rpm`, `SHA256SUMS`; `isPrerelease` is true for `-rc.N` only.
 - deb: `dpkg-deb -I` shows the version; `dpkg-deb -c` lists `opt/career-aid/resources/apparmor-profile` and `opt/career-aid/resources/typst/{typst,LICENSE,NOTICE}`.
-- rpm: `rpm -qip` shows the version (an `-rc.N` appears as `X.Y.Z~rc.N`, which sorts before `X.Y.Z`); `rpm -qpl` lists `/opt/career-aid/resources/typst/typst`.
+- rpm: `rpm -qip` shows the version (in the deb and the rpm an `-rc.N` appears as `X.Y.Z~rc.N`, which sorts before `X.Y.Z`); `rpm -qpl` lists `/opt/career-aid/resources/typst/typst`.
 - AppImage: `./career-aid-…AppImage --appimage-extract` in the scratchpad; `squashfs-root/career-aid.desktop` has `Exec=AppRun %U` (no `--no-sandbox`); `node apps/desktop/scripts/check-fuses.ts <scratchpad>/release/squashfs-root/career-aid` passes; `squashfs-root/resources/typst/typst --version` prints the pinned version.
-- Note the three installer sizes in MB.
+- Installer sizes in MB (10^6 bytes, one decimal), from the release itself:
+  `gh release view vX.Y.Z[-rc.N] --json assets --jq '.assets[] | select(.name != "SHA256SUMS") | "\(.name) \(.size / 1e6 * 10 | round / 10) MB"'`
 
 Report the release URL, the checks and the sizes to the owner. For a gate, the sizes and the release URL go into that milestone's demo note in `docs/milestones.md`.
+
+## 7. Demo checklist (gate item 6)
+
+After a candidate is verified, give the owner a checklist of at most 10 numbered steps, each "do X → you should see Y". Before writing it, read README → Install → Linux: the owner's laptop blocks unprivileged user namespaces, and the README's AppImage AppArmor profile only covers `~/Applications/career-aid-*.AppImage`. Started from anywhere else, the AppImage correctly refuses with its sandbox dialog.
+
+Step 1 is always this download, which runs outside the repository and so names it:
+
+```bash
+mkdir -p ~/Applications && cd ~/Applications && gh release download vX.Y.Z-rc.N -R Thoma-git/career-aid -p '*.AppImage' -p SHA256SUMS && sha256sum --check --ignore-missing SHA256SUMS && chmod +x career-aid-X.Y.Z-rc.N-x86_64.AppImage
+```
+
+Dev-only pages (such as `/dev/kitchen-sink`) exist only under `pnpm dev`: open View → Toggle Developer Tools and run `location.hash = '#/dev/<page>'`; the release build answers the same hash with "This page doesn't exist". Look up shortcuts and screen names in `apps/desktop/src/renderer/src/lib/shortcuts.ts` and `locales/en.json` rather than guessing.
