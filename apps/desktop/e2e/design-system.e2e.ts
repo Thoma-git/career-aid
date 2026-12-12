@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { accessibilityViolations, expect, goTo, test } from './fixtures';
 
 type Page = import('@playwright/test').Page;
+type Locator = import('@playwright/test').Locator;
 
 const isDark = (page: Page) =>
   page.evaluate(() => document.documentElement.classList.contains('dark'));
@@ -87,22 +88,28 @@ test('a button shows a pressed overlay while held down', async ({ page }) => {
   await page.mouse.up();
 });
 
-test('a ghost button hovered in dark gets the full muted fill', async ({ page }) => {
-  // The release build's only ghost button lives in a toast, so this lays a button with button.tsx's
-  // halved-hover class into the page; the bundle carries that class because button.tsx uses it.
-  await chooseTheme(page, 'Dark');
-  await page.evaluate(() => {
-    const ghost = document.createElement('button');
-    ghost.id = 'ghost-probe';
-    ghost.className = 'hover:bg-muted dark:hover:bg-muted/50';
-    ghost.textContent = 'Ghost';
-    document.body.append(ghost);
-  });
-  const probe = page.locator('#ghost-probe');
-  await probe.hover();
-  const [fill, muted] = await probe.evaluate((el) => {
+// Lays an element with generated classes into the page: the release build lacks most variants, but its
+// bundle carries their classes because components/ui uses them.
+async function layProbe(page: Page, className: string, attributes: Record<string, string> = {}) {
+  await page.evaluate(
+    ([cls, attrs]) => {
+      const probe = document.createElement('button');
+      probe.id = 'probe';
+      probe.className = cls;
+      probe.textContent = 'Probe';
+      for (const [name, value] of Object.entries(attrs)) probe.setAttribute(name, value);
+      document.body.append(probe);
+    },
+    [className, attributes] as const,
+  );
+  return page.locator('#probe');
+}
+
+// The probe's fill and the colour a swatch with the given CSS background computes to.
+const fillAndSwatch = (probe: Locator, colour: string) =>
+  probe.evaluate((el, css) => {
     const swatch = document.createElement('div');
-    swatch.style.backgroundColor = 'var(--muted)';
+    swatch.style.backgroundColor = css;
     document.body.append(swatch);
     const colours = [
       getComputedStyle(el).backgroundColor,
@@ -110,6 +117,37 @@ test('a ghost button hovered in dark gets the full muted fill', async ({ page })
     ];
     swatch.remove();
     return colours;
-  });
+  }, colour);
+
+test('a ghost button hovered in dark gets the full muted fill', async ({ page }) => {
+  await chooseTheme(page, 'Dark');
+  const probe = await layProbe(page, 'hover:bg-muted dark:hover:bg-muted/50');
+  await probe.hover();
+  const [fill, muted] = await fillAndSwatch(probe, 'var(--muted)');
   expect(fill).toBe(muted);
+});
+
+test('in dark the destructive tint comes from destructive-tint, at rest and hovered', async ({
+  page,
+}) => {
+  await chooseTheme(page, 'Dark');
+  const probe = await layProbe(
+    page,
+    'bg-destructive/10 text-destructive hover:bg-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30',
+  );
+  const tint = (pct: number) =>
+    `color-mix(in srgb, var(--destructive-tint) ${String(pct)}%, transparent)`;
+
+  const [rest, restSwatch] = await fillAndSwatch(probe, tint(20));
+  expect(rest).toBe(restSwatch);
+  await probe.hover();
+  const [hovered, hoverSwatch] = await fillAndSwatch(probe, tint(30));
+  expect(hovered).toBe(hoverSwatch);
+});
+
+test('the dialog footer has no grey band', async ({ page }) => {
+  // dialog.tsx's footer classes: the footer takes the popover's colour beneath it.
+  const probe = await layProbe(page, 'border-t bg-muted/50 p-4', { 'data-slot': 'dialog-footer' });
+  const [fill] = await fillAndSwatch(probe, 'transparent');
+  expect(fill).toBe('rgba(0, 0, 0, 0)');
 });

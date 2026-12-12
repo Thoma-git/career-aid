@@ -14,6 +14,8 @@ All notable changes to career-aid are documented here. The format follows [Keep 
 - Secondary buttons have a stronger fill (darker in light mode, lighter in dark mode), so they stand out from plain (ghost) buttons on the page, on cards and in dialogs.
 - Every button darkens (light mode) or lightens (dark mode) while you hold it down, so a press is visible.
 - Hovering a plain (ghost) button or a menu item shows a clear fill on the page, on cards and in dialogs, in light and dark mode. Grey badges are a shade darker in light mode.
+- Destructive buttons (such as Delete in a confirmation) keep a readable label at rest, hovered and pressed: a deeper red in light mode, a light red on a dark red tint in dark mode. Red error text and icons follow the same colours.
+- Dialog footers no longer have a grey band, so a hovered button there shows clearly.
 
 ### For developers
 
@@ -23,6 +25,7 @@ All notable changes to career-aid are documented here. The format follows [Keep 
 - A test proves the i18n check fails on a hard-coded string and a missing key; the Typst download times out after 120 s.
 - `pnpm design-check` checks "surface" pairs, a component fill against page, card and popover, at 1.15:1 or more; the pressed overlay is the `extra.pressed-overlay` token.
 - The surface pairs cover `muted` and `accent`, and the check lays the pressed overlay over each button fill (`top over base` in a pair) and tests it against the rest fill and the label.
+- A pair can stack several layers and take a Tailwind-style opacity (`a/20 over b over c`). The check covers the destructive and outline tints (`TINTS`, pinned to `button.tsx` by `button-tints.test.ts`); `styles/app.css` draws the dark destructive tint from the new `extra.destructive-tint` token and drops the dialog footer band.
 
 ## [0.1.0] - 2026-12-12
 

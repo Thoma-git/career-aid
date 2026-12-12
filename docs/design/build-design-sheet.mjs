@@ -9,7 +9,7 @@
 // Checks: light and dark hold the same keys; aliases resolve inside their own theme;
 // colour components match hex; every listed text pair reaches 4.5:1 and every graphic
 // pair 3:1 (WCAG 2.2 AA); every surface pair (a component fill on the surface it sits on) 1.15:1; the pressed overlay,
-// laid over each button fill, stands apart from the rest fill and keeps the label readable; passed and failed graphics differ in lightness for normal,
+// laid over each button fill (tinted ones too: destructive, dark outline), stands apart from the rest fill and keeps the label readable; passed and failed graphics differ in lightness for normal,
 // protan and deutan vision; workspace stripe colours differ clearly from each other.
 // Any failure exits with code 1 and leaves design-sheet.html and mockups/tokens.css untouched.
 // No dependencies: Node 22 or later.
@@ -121,13 +121,24 @@ function rgbOf(path) {
 
 // A transparent colour laid over an opaque one, as the browser draws it ("top over base" in a pair).
 const toHex = (rgb) => '#' + rgb.map((c) => Math.round(c * 255).toString(16).padStart(2, '0')).join('');
-// The result is rounded to 8 bits per channel, as the browser draws it. A transparent base is
-// returned as it is, so the pair check reports it.
+// A spec is one colour or a stack, top first: "extra.pressed-overlay over ui.destructive/10 over ui.card".
+// A "/NN" suffix scales the colour's alpha to NN %, as a Tailwind opacity modifier does. Each layer is
+// rounded to 8 bits per channel, as the browser draws it. A stack whose bottom is transparent is returned
+// as that bottom colour, so the pair check reports it.
+function colourOf(theme, rel) {
+  const [name, pct] = rel.split('/');
+  const c = rgbOf(`${theme}.color.${name}`);
+  return pct === undefined ? c : { ...c, alpha: c.alpha * (Number(pct) / 100) };
+}
 function layered(theme, spec) {
-  const [top, base] = spec.split(' over ').map((rel) => rgbOf(`${theme}.color.${rel}`));
-  if (!base || base.alpha < 1) return base ?? top;
-  const hex = toHex(top.rgb.map((c, i) => c * top.alpha + base.rgb[i] * (1 - top.alpha)));
-  return { rgb: hexToComponents(hex), alpha: 1, hex };
+  const layers = spec.split(' over ').map((rel) => colourOf(theme, rel));
+  let base = layers.pop();
+  if (!layers.length || base.alpha < 1) return base;
+  for (const top of layers.reverse()) {
+    const hex = toHex(top.rgb.map((c, i) => c * top.alpha + base.rgb[i] * (1 - top.alpha)));
+    base = { rgb: hexToComponents(hex), alpha: 1, hex };
+  }
+  return base;
 }
 
 const luminance = ([r, g, b]) => 0.2126 * srgbToLinear(r) + 0.7152 * srgbToLinear(g) + 0.0722 * srgbToLinear(b);
@@ -164,6 +175,14 @@ function simulate(rgb, matrix) {
 // ---------------------------------------------------------------- checks
 
 // [foreground, background, kind, what it is] — paths are relative to "<theme>.color."
+// The surfaces a button sits on. The dialog footer has the popover's colour: styles/app.css drops the
+// generated `bg-muted/50` band (M1.0c), on which no hover fill could reach the surface minimum in dark.
+const SURFACES = [
+  ['ui.background', 'on page'],
+  ['ui.card', 'on card'],
+  ['ui.popover', 'in dialog or popover'],
+];
+
 const PAIRS = [
   ['ui.foreground', 'ui.background', 'text', 'Body text on page'],
   ['ui.foreground', 'ui.card', 'text', 'Body text on card'],
@@ -185,7 +204,8 @@ const PAIRS = [
   ['ui.primary', 'ui.card', 'text', 'Link on card'],
   ['ui.primary', 'ui.popover', 'text', 'Link on popover'],
   ['ui.primary-foreground', 'ui.primary', 'text', 'Primary button label'],
-  ['ui.destructive-foreground', 'ui.destructive', 'text', 'Destructive button label'],
+  // shadcn's solid-destructive pair; our button draws a tint (buttonPairs), so nothing uses it today.
+  ['ui.destructive-foreground', 'ui.destructive', 'text', 'Label on a solid destructive fill'],
   ['feedback.deadline', 'ui.card', 'text', 'Deadline text on card'],
   ['rounds.unknown.icon', 'rounds.unknown.fill', 'text', 'RoundsChain "?"'],
   ...['neutral', 'info', 'positive', 'warning', 'danger'].flatMap((t) => [
@@ -213,11 +233,7 @@ const PAIRS = [
     ['ui.secondary', 'Secondary button'],
     ['ui.muted', 'Hovered ghost button'],
     ['ui.accent', 'Hovered row or menu item'],
-  ].flatMap(([fill, name]) => [
-    [fill, 'ui.background', 'surface', `${name} on page`],
-    [fill, 'ui.card', 'surface', `${name} on card`],
-    [fill, 'ui.popover', 'surface', `${name} in dialog or popover`],
-  ]),
+  ].flatMap(([fill, name]) => SURFACES.map(([surface, where]) => [fill, surface, 'surface', `${name} ${where}`])),
   // Pressed (M1.0b): the overlay over each button's fill against that fill and under its label.
   // A ghost button is pressed while hovered (muted) or, from the keyboard, straight on its surface.
   ...[
@@ -231,6 +247,53 @@ const PAIRS = [
     [label, `extra.pressed-overlay over ${fill}`, 'text', `${name} label, pressed`],
   ]),
 ];
+
+// Fills that components/ui/button.tsx draws as a tint over the surface, so they differ by theme. The
+// opacities copy its classes; button-tints.test.ts fails if the generated file changes them. In dark the
+// destructive tint is extra.destructive-tint (tone.danger.solid) and the label ui.destructive (styles/app.css, M1.0c):
+// a light label on a tint of itself can't keep 4.5:1 once the pressed overlay lightens it. In light the
+// generated `bg-destructive/10` stays, so the check measures ui.destructive there.
+const TINTS = {
+  light: { destructive: ['ui.destructive', 10, 20], outline: null },
+  dark: { destructive: ['extra.destructive-tint', 20, 30], outline: [30, 50] },
+};
+
+// A tinted button on one surface: its rest and hovered fills, and the pressed overlay over each (from the
+// keyboard on the rest fill, with the mouse on the hovered one), against the surface; pressed against the
+// fill under it; the label on all four.
+function tintPairs(tint, [rest, hover], label, surface, name, where) {
+  const fills = [
+    [`${tint}/${rest} over ${surface}`, name, 'vs rest'],
+    [`${tint}/${hover} over ${surface}`, `Hovered ${name.toLowerCase()}`, 'vs hovered'],
+  ];
+  return fills.flatMap(([fill, fillName, how]) => {
+    const pressed = `extra.pressed-overlay over ${fill}`;
+    return [
+      [fill, surface, 'surface', `${fillName} ${where}`],
+      [pressed, surface, 'surface', `${name} ${where}, pressed ${how.replace('vs', 'on')}`],
+      [pressed, fill, 'surface', `${name} ${where}, pressed ${how}`],
+      [label, fill, 'text', `${fillName} label ${where}`],
+      [label, pressed, 'text', `${name} label ${where}, pressed ${how}`],
+    ];
+  });
+}
+
+// Light outline: bg-background with a ui.border edge, muted on hover (its pressed and label pairs are the
+// hovered ghost's in PAIRS). Dark: input tints under a ui.foreground label, ui.input edge (graphic pairs in
+// PAIRS). A hovered light outline's edge blends into its fill; the fill stands out from the surface on its
+// own, so only the edge at rest is checked (M1.0c).
+function buttonPairs(theme) {
+  const { destructive, outline } = TINTS[theme];
+  return SURFACES.flatMap(([surface, where]) => [
+    ...tintPairs(destructive[0], destructive.slice(1), 'ui.destructive', surface, 'Destructive button', where),
+    ...(outline
+      ? tintPairs('ui.input', outline, 'ui.foreground', surface, 'Outline button', where)
+      : [
+          ['ui.muted', surface, 'surface', `Hovered outline button ${where}`],
+          ['ui.border', surface, 'surface', `Outline button edge ${where}`],
+        ]),
+  ]);
+}
 
 function badgePairs(theme) {
   const pairs = [];
@@ -257,7 +320,7 @@ const stripeRows = [];
 if (!errors.length) {
   for (const theme of THEMES) {
     const p = (rel) => `${theme}.color.${rel}`;
-    for (const [fg, bg, kind, label] of [...PAIRS, ...badgePairs(theme)]) {
+    for (const [fg, bg, kind, label] of [...PAIRS, ...buttonPairs(theme), ...badgePairs(theme)]) {
       const f = layered(theme, fg);
       const b = layered(theme, bg);
       if (f.alpha < 1 || b.alpha < 1) { errors.push(`${theme}: pair ${fg} / ${bg} uses a transparent colour`); continue; }
