@@ -60,7 +60,7 @@ When the step produces files to look at (HTML, PDF, images), end the summary wit
 
 **Spikes (S1–S7).** Use the lighter DoD under "Spikes" in the roadmap: code under `spikes/<id>/`, results and numbers in `docs/milestones.md`, third-party content kept outside the repository.
 
-**Gate steps (`<milestone>.gate`).** Follow "Milestone gate" in the roadmap, item by item. Tags are pushed only through the `release` skill, which asks the owner first. The demo checklist has at most 10 numbered steps. The last item is the retro: ask the owner to type `/mattpocock-skills:retro`, which only the owner can start, then apply the changes they pick and log them in the roadmap's Process log.
+**Gate steps (`<milestone>.gate`).** Follow "Milestone gate" in the roadmap, item by item, in this order: candidate version PR → candidate tag → owner demo → final version PR → final tag → the step PR (demo note, new steps for demo findings, tick) → retro. The step PR comes last because the final tag may differ from the demoed candidate only in the version and the CHANGELOG. Tags are pushed and the demo checklist is written through the `release` skill, which asks the owner before every tag. The last item is the retro: ask the owner to type `/mattpocock-skills:retro`, which only the owner can start, then apply the changes they pick and log them in the roadmap's Process log.
 
 Commit freely on the step branch with Conventional Commit messages.
 
