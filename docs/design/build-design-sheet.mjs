@@ -121,14 +121,13 @@ function rgbOf(path) {
 
 // A transparent colour laid over an opaque one, as the browser draws it ("top over base" in a pair).
 const toHex = (rgb) => '#' + rgb.map((c) => Math.round(c * 255).toString(16).padStart(2, '0')).join('');
+// The result is rounded to 8 bits per channel, as the browser draws it. A transparent base is
+// returned as it is, so the pair check reports it.
 function layered(theme, spec) {
-  const [top, base] = spec.split(' over ');
-  if (!base) return rgbOf(`${theme}.color.${top}`);
-  const t = rgbOf(`${theme}.color.${top}`);
-  const b = layered(theme, base);
-  if (b.alpha < 1) return { ...b, alpha: 0 };
-  const rgb = t.rgb.map((c, i) => c * t.alpha + b.rgb[i] * (1 - t.alpha));
-  return { rgb: hexToComponents(toHex(rgb)), alpha: 1, hex: toHex(rgb) };
+  const [top, base] = spec.split(' over ').map((rel) => rgbOf(`${theme}.color.${rel}`));
+  if (!base || base.alpha < 1) return base ?? top;
+  const hex = toHex(top.rgb.map((c, i) => c * top.alpha + base.rgb[i] * (1 - top.alpha)));
+  return { rgb: hexToComponents(hex), alpha: 1, hex };
 }
 
 const luminance = ([r, g, b]) => 0.2126 * srgbToLinear(r) + 0.7152 * srgbToLinear(g) + 0.0722 * srgbToLinear(b);

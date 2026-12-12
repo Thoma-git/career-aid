@@ -4,8 +4,17 @@ import { join } from 'node:path';
 
 import { accessibilityViolations, expect, goTo, test } from './fixtures';
 
-const isDark = (page: import('@playwright/test').Page) =>
+type Page = import('@playwright/test').Page;
+
+const isDark = (page: Page) =>
   page.evaluate(() => document.documentElement.classList.contains('dark'));
+
+/** Opens Settings › Appearance and picks a theme there. */
+async function chooseTheme(page: Page, choice: 'Light' | 'Dark') {
+  await goTo(page, '/settings/appearance');
+  await page.getByRole('group', { name: 'Theme' }).getByRole('button', { name: choice }).click();
+  await expect.poll(() => isDark(page)).toBe(choice === 'Dark');
+}
 
 test('the theme follows the OS until a choice is made, and the choice is kept', async ({
   page,
@@ -25,13 +34,11 @@ test('the theme follows the OS until a choice is made, and the choice is kept', 
   await expect(theme.getByRole('button', { name: 'Dark' })).toHaveAttribute('aria-pressed', 'true');
 });
 
-for (const choice of ['Light', 'Dark']) {
+for (const choice of ['Light', 'Dark'] as const) {
   test(`Settings has no WCAG 2.2 AA violations in ${choice.toLowerCase()} (axe)`, async ({
     page,
   }) => {
-    await goTo(page, '/settings/appearance');
-    await page.getByRole('group', { name: 'Theme' }).getByRole('button', { name: choice }).click();
-    await expect.poll(() => isDark(page)).toBe(choice === 'Dark');
+    await chooseTheme(page, choice);
     expect(await accessibilityViolations(page)).toEqual([]);
   });
 }
@@ -83,9 +90,7 @@ test('a button shows a pressed overlay while held down', async ({ page }) => {
 test('a ghost button hovered in dark gets the full muted fill', async ({ page }) => {
   // The release build's only ghost button lives in a toast, so this lays a button with button.tsx's
   // halved-hover class into the page; the bundle carries that class because button.tsx uses it.
-  await goTo(page, '/settings/appearance');
-  await page.getByRole('group', { name: 'Theme' }).getByRole('button', { name: 'Dark' }).click();
-  await expect.poll(() => isDark(page)).toBe(true);
+  await chooseTheme(page, 'Dark');
   await page.evaluate(() => {
     const ghost = document.createElement('button');
     ghost.id = 'ghost-probe';
