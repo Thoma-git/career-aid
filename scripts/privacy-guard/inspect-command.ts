@@ -99,18 +99,16 @@ export function inspectCommand(command: string): Verdict {
     .replace(/\\(?=\w)/g, '');
 
   // The commits found here and in nested scripts: the working copy is checked if any uses -a.
-  const modes = new Set<Verdict['mode']>();
+  const modes = new Set<NonNullable<Verdict['mode']>>();
   const dirs = new Set<string>();
-  let nestedCommits = false;
   for (const inner of nested) {
     const result = inspectCommand(inner);
     if (result.block) return result;
+    if (!result.mode) continue;
     modes.add(result.mode);
-    if (result.mode) {
-      nestedCommits = true;
-      for (const dir of result.dirs ?? ['.']) dirs.add(dir);
-    }
+    for (const dir of result.dirs ?? ['.']) dirs.add(dir);
   }
+  const nestedCommits = dirs.size > 0;
   // The folder each segment runs in, as the shell would have it after earlier `cd`s. Anything
   // the hook can't follow (a subshell's scope, popd, `cd` with more than one plain word) makes it
   // unknown, which blocks a commit after it.
@@ -142,11 +140,7 @@ export function inspectCommand(command: string): Verdict {
   }
   // A nested script's folders count from the start, so a `cd` before it hides where it commits.
   if (nestedCommits && cwd !== '.') return { block: UNKNOWN_DIR };
-  const mode = modes.has('--worktree')
-    ? '--worktree'
-    : modes.has('--staged')
-      ? '--staged'
-      : undefined;
-  if (!mode) return {};
+  if (modes.size === 0) return {};
+  const mode = modes.has('--worktree') ? '--worktree' : '--staged';
   return [...dirs].every((dir) => dir === '.') ? { mode } : { mode, dirs: [...dirs] };
 }

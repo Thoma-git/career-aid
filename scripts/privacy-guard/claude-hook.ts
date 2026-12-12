@@ -28,9 +28,12 @@ function main(): number {
   // The guard runs in each repository a commit targets. A folder that doesn't exist or isn't a
   // repository fails the guard, so the call is blocked; the commit would fail there anyway.
   const start = input.cwd ?? process.cwd();
-  for (const dir of verdict.dirs ?? ['.']) {
+  const dirs = new Set(
+    (verdict.dirs ?? ['.']).map((dir) => resolve(start, dir.replace(/^~(?=\/|$)/, homedir()))),
+  );
+  for (const cwd of dirs) {
     const result = spawnSync(process.execPath, [join(import.meta.dirname, 'cli.ts'), mode], {
-      cwd: resolve(start, dir.replace(/^~(?=\/|$)/, homedir())),
+      cwd,
       stdio: ['ignore', 'ignore', 'inherit'],
     });
     if (result.status !== 0) return 2;

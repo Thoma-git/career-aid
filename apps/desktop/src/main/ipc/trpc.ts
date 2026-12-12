@@ -1,7 +1,7 @@
 // The only way to build an IPC procedure (decision 0019). Each takes a Zod input and output schema;
 // leaving either out is a compile error. Inputs are checked when the router is built: every object
-// at any depth must be a strict object, and records, any and unknown are refused, so the renderer
-// can send nothing a schema doesn't name. Outputs are parsed on the way out (a subscription's
+// at any depth must be a strict object, and only plain value types are allowed besides (no record,
+// any, unknown …), so the renderer can send nothing a schema doesn't name. Outputs are parsed on the way out (a subscription's
 // items one by one), so a resolver can't leak fields its schema doesn't list.
 import { initTRPC, TRPCError } from '@trpc/server';
 import { z } from 'zod';
@@ -17,16 +17,23 @@ export function inputSchemaProblem(schema: z.ZodType): string | undefined {
 type DefKey =
   'element' | 'items' | 'rest' | 'options' | 'left' | 'right' | 'in' | 'out' | 'innerType';
 
-const REFUSED = new Set([
-  'record',
-  'map',
-  'set',
-  'any',
-  'unknown',
-  'custom',
-  'lazy',
-  'promise',
-  'function',
+/**
+ * Values with nothing inside to check. Every other type is refused unless `walk` handles it, so a
+ * schema type this list doesn't know (record, any, unknown, lazy, a new Zod type) can't slip through.
+ */
+const PLAIN = new Set([
+  'string',
+  'number',
+  'boolean',
+  'literal',
+  'enum',
+  'template_literal',
+  'null',
+  'undefined',
+  'void',
+  'never',
+  // Our own code's output (`.transform` after a checked schema); the input side is walked.
+  'transform',
 ]);
 
 function walk(schema: z.ZodType, path: string, seen: Set<z.ZodType>): string | undefined {
@@ -34,33 +41,34 @@ function walk(schema: z.ZodType, path: string, seen: Set<z.ZodType>): string | u
   seen.add(schema);
   const def = schema.def as z.core.$ZodTypeDef & Partial<Record<DefKey, unknown>>;
   const child = (inner: unknown, at: string) => walk(inner as z.ZodType, at, seen);
+  const firstProblem = (items: unknown[], at: (index: number) => string) =>
+    items.map((item, index) => child(item, at(index))).find(Boolean);
 
-  if (REFUSED.has(def.type)) return `${path}: ${def.type} schemas are not allowed in IPC inputs`;
+  if (PLAIN.has(def.type)) return undefined;
   switch (def.type) {
     case 'object': {
       const { shape, catchall } = (schema as z.ZodObject).def;
       if (!(catchall instanceof z.ZodNever)) {
         return `${path}: IPC object inputs must be z.strictObject, so unknown keys are refused`;
       }
-      for (const [key, value] of Object.entries(shape)) {
-        const problem = child(value, path === '(input)' ? key : `${path}.${key}`);
-        if (problem) return problem;
-      }
-      return undefined;
+      return firstProblem(Object.values(shape), (i) => {
+        const key = Object.keys(shape)[i] ?? '';
+        return path === '(input)' ? key : `${path}.${key}`;
+      });
     }
     case 'array':
       return child(def.element, `${path}[]`);
-    case 'tuple':
-      return firstProblem([...(def.items as unknown[]), def.rest], (item, i) =>
-        child(item, `${path}[${String(i)}]`),
-      );
+    case 'tuple': {
+      const items = [...(def.items as unknown[]), ...(def.rest ? [def.rest] : [])];
+      return firstProblem(items, (i) => `${path}[${String(i)}]`);
+    }
     case 'union':
-      return firstProblem(def.options as unknown[], (option) => child(option, path));
+      return firstProblem(def.options as unknown[], () => path);
     case 'intersection':
-      return firstProblem([def.left, def.right], (side) => child(side, path));
+      return firstProblem([def.left, def.right], () => path);
     // Both sides: z.preprocess puts a pass-anything transform in `in` and the real schema in `out`.
     case 'pipe':
-      return firstProblem([def.in, def.out], (side) => child(side, path));
+      return firstProblem([def.in, def.out], () => path);
     case 'optional':
     case 'nullable':
     case 'default':
@@ -70,20 +78,8 @@ function walk(schema: z.ZodType, path: string, seen: Set<z.ZodType>): string | u
     case 'catch':
       return child(def.innerType, path);
     default:
-      return undefined;
+      return `${path}: ${def.type} schemas are not allowed in IPC inputs`;
   }
-}
-
-function firstProblem(
-  items: unknown[],
-  check: (item: unknown, index: number) => string | undefined,
-): string | undefined {
-  for (const [index, item] of items.entries()) {
-    if (item === undefined || item === null) continue;
-    const problem = check(item, index);
-    if (problem) return problem;
-  }
-  return undefined;
 }
 
 function checkedInput<T extends z.ZodType>(input: T): T {

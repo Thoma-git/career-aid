@@ -5,6 +5,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 import { z } from 'zod';
 
+import { ERROR_WORD } from './error-word';
 import { createTrpc } from './trpc';
 
 export interface RouterDeps {
@@ -16,10 +17,9 @@ export interface RouterDeps {
 }
 
 /** Where a renderer error was caught (renderer/src/lib/error-reporting.ts). */
-export const RENDERER_ERROR_SOURCES = ['window', 'rejection', 'route'] as const;
+const RENDERER_ERROR_SOURCES = ['window', 'rejection', 'route'] as const;
 
-/** A class name or code such as "TypeError" or "ERR_ABORTED": never free text. */
-const errorWord = z.string().regex(/^[A-Za-z][\w.-]{0,63}$/);
+const errorWord = z.string().regex(ERROR_WORD);
 
 const rendererErrorInput = z.strictObject({
   source: z.enum(RENDERER_ERROR_SOURCES),

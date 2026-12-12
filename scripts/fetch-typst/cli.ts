@@ -38,21 +38,7 @@ async function main(): Promise<void> {
     return;
   }
 
-  let archive: Uint8Array;
-  try {
-    const response = await fetch(asset.url, { signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) });
-    if (!response.ok)
-      throw new Error(`download failed: HTTP ${String(response.status)} for ${asset.url}`);
-    archive = new Uint8Array(await response.arrayBuffer());
-  } catch (error) {
-    if (error instanceof DOMException && error.name === 'TimeoutError') {
-      throw new Error(
-        `download timed out after ${String(DOWNLOAD_TIMEOUT_MS / 1000)} s for ${asset.url}`,
-        { cause: error },
-      );
-    }
-    throw error;
-  }
+  const archive = await download(asset.url);
   assertChecksum(archive, asset.sha256);
 
   rmSync(TARGET, { recursive: true, force: true });
@@ -71,6 +57,19 @@ async function main(): Promise<void> {
   );
   writeFileSync(STAMP, stamp);
   console.log(`Typst in place: ${stamp.trim()}`);
+}
+
+async function download(url: string): Promise<Uint8Array> {
+  try {
+    const response = await fetch(url, { signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) });
+    if (!response.ok)
+      throw new Error(`download failed: HTTP ${String(response.status)} for ${url}`);
+    return new Uint8Array(await response.arrayBuffer());
+  } catch (error) {
+    if (!(error instanceof DOMException && error.name === 'TimeoutError')) throw error;
+    const seconds = String(DOWNLOAD_TIMEOUT_MS / 1000);
+    throw new Error(`download timed out after ${seconds} s for ${url}`, { cause: error });
+  }
 }
 
 main().catch((error: unknown) => {

@@ -52,6 +52,7 @@ describe('inputSchemaProblem', () => {
       z.strictObject({ m: z.preprocess((v) => v, z.record(z.string(), z.string())) }),
       'm',
     ],
+    ['a date (not plain JSON)', z.strictObject({ when: z.date() }), 'when'],
     ['a catchall', z.strictObject({ a: z.string() }).catchall(z.string()), '(input)'],
   ])('refuses %s, naming where', (_name, schema, where) => {
     expect(inputSchemaProblem(schema)).toContain(where);

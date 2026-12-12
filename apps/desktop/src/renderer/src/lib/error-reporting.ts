@@ -1,21 +1,16 @@
 // Renderer errors go to the main log (spec §3, AGENTS.md logs): where they were caught, the error's
 // class and its code, never the message or stack, which can carry profile content.
-import type { RENDERER_ERROR_SOURCES } from '../../../main/ipc/router';
+import type { inferRouterInputs } from '@trpc/server';
+
+import { ERROR_WORD } from '../../../main/ipc/error-word';
+import type { AppRouter } from '../../../main/ipc/router';
 import { trpc } from '../trpc';
 
-type Source = (typeof RENDERER_ERROR_SOURCES)[number];
-
-export interface ErrorReport {
-  source: Source;
-  name: string;
-  code?: string;
-}
-
-/** The same pattern the main process checks: a word such as "TypeError" or "NOT_FOUND". */
-const WORD = /^[A-Za-z][\w.-]{0,63}$/;
+type ErrorReport = inferRouterInputs<AppRouter>['system']['reportError'];
+type Source = ErrorReport['source'];
 
 const word = (value: unknown): string | undefined =>
-  typeof value === 'string' && WORD.test(value) ? value : undefined;
+  typeof value === 'string' && ERROR_WORD.test(value) ? value : undefined;
 
 /** What is sent for an error: a tRPC error's code, a DOMException's or errno-style code. */
 export function errorReport(source: Source, error: unknown): ErrorReport {

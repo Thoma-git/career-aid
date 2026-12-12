@@ -75,7 +75,7 @@ function RouteError({ error, reset, bare = false }: ErrorComponentProps & { bare
       action={
         <div className="flex gap-2">
           <Button onClick={retry}>{t('routeError.retry')}</Button>
-          <Button variant="outline" render={<Link to="/" onClick={retry} />}>
+          <Button variant="outline" render={<Link to="/" onClick={reset} />}>
             {t('routeError.home')}
           </Button>
         </div>

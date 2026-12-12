@@ -1,6 +1,6 @@
 // Light, dark or system (M0.8a, decision 0022). The choice lives in localStorage until Settings →
 // Appearance stores it with the workspace (M1); public/theme-init.js applies it before first paint.
-import { warnChoiceNotSaved } from './save-warning';
+import { saveChoice } from './save-choice';
 
 export const THEME_KEY = 'career-aid.theme';
 
@@ -56,12 +56,7 @@ export function initTheme(): void {
 /** Keeps and applies a new choice. */
 export function setThemeChoice(choice: ThemeChoice): void {
   if (choice === current) return;
-  try {
-    localStorage.setItem(THEME_KEY, choice);
-  } catch {
-    // Storage unavailable: the choice lasts for this session only.
-    warnChoiceNotSaved();
-  }
+  saveChoice(THEME_KEY, choice);
   stopFollowing();
   stopFollowing = applyThemeChoice(choice);
   current = choice;

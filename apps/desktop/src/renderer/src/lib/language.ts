@@ -6,7 +6,7 @@ import { initReactI18next } from 'react-i18next';
 import de from '@/locales/de.json';
 import en from '@/locales/en.json';
 
-import { warnChoiceNotSaved } from './save-warning';
+import { saveChoice } from './save-choice';
 
 const LANGUAGE_KEY = 'career-aid.language';
 
@@ -49,12 +49,7 @@ export function initLanguage(): void {
 
 /** Keeps and applies a new choice; every useTranslation() re-renders. */
 export function setLanguage(language: Language): void {
-  try {
-    localStorage.setItem(LANGUAGE_KEY, language);
-  } catch {
-    // Storage unavailable: the choice lasts for this session only.
-    warnChoiceNotSaved();
-  }
+  saveChoice(LANGUAGE_KEY, language);
   void i18next.changeLanguage(language);
 }
 
