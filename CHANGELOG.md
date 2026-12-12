@@ -4,15 +4,23 @@ All notable changes to career-aid are documented here. The format follows [Keep 
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-12
+
+The first release: an empty, secure app shell to build the job-search features on. It doesn't open or store any data yet.
+
 ### Added
 
-- Repository basics: agent rules, README, contributing guide, security policy, code of conduct, third-party notices and milestone log.
-- pnpm monorepo with `packages/core`, `packages/ai` and `packages/render`: TypeScript 6 project references, ESLint 10, Prettier, knip, Vitest 5 with coverage and fast-check.
-- Privacy guard: blocks data-folder manifests, documents and images outside allowed folders, non-reserved emails and phone numbers, and keys; runs as a git pre-commit hook and a Claude Code hook. Commit messages are checked with commitlint.
-- Electron shell (`apps/desktop`): sandboxed renderer on an `app://` protocol with a strict Content Security Policy, all permissions and new windows denied, single instance, and locked-down fuses in packaged builds.
-- Typed IPC between the window and the main process (electron-trpc): only the app's own page may call it, and every input is checked.
-- CI on GitHub Actions: checks on Linux, macOS and Windows; privacy guard, gitleaks, licence check, OSV-Scanner and design check; Dependabot updates.
-- End-to-end tests with Playwright and axe on the packaged app (`pnpm e2e`), also in CI.
-- Design system in code: Tailwind theme generated from the design tokens, shadcn/ui components on Base UI, bundled Inter font, Lucide icons, and a light, dark or system theme that follows the OS by default.
-- Linux release pipeline: pushing a version tag builds an AppImage and a deb (with an AppArmor profile) and publishes them with `SHA256SUMS` as a GitHub Release. The bundled Typst CLI is downloaded from its official release and checked against a pinned checksum. The app refuses to run without the Chromium sandbox.
+- Linux installers: AppImage, deb (Ubuntu, Debian) and rpm (Fedora), with `SHA256SUMS` to check a download. The deb installs an AppArmor profile so the app can use its sandbox on Ubuntu 24.04 and later; the README shows the profile to add for the AppImage.
+- The app window with a sidebar for every area (Home, Inbox, Tracker, Profile, CVs, Letters, Documents, Statistics, Repair Center, Settings), each with an empty state that says what will appear there.
+- A command palette (Ctrl+K) to go to any screen, switch the theme or switch the language.
+- English and German, switched in Settings → Language.
+- Light, dark or system theme in Settings → Appearance; System follows your computer's setting.
+- Settings → About shows the app version.
+- Security from the start: the app always runs in the Chromium sandbox and quits with an explanation where the system blocks it, never running unprotected. It loads only its own pages, refuses permission requests, new windows and navigation away.
 - When the app can't finish starting, it explains in English or German and quits, instead of running on without a window.
+
+### For developers
+
+- pnpm monorepo (`apps/desktop`, `packages/core`, `packages/ai`, `packages/render`) with TypeScript 6, ESLint 10, Prettier, knip, Vitest, fast-check, and Playwright with axe end-to-end tests on the packaged app.
+- Privacy guard against real data and keys in commits, as git hooks and a Claude Code hook; CI on Linux, macOS and Windows with licence, secret and vulnerability checks.
+- Tag-driven release workflow that bundles the Typst CLI from its official release with a pinned checksum.
