@@ -1,7 +1,5 @@
 // Theme and language choices live in localStorage until app settings exist (M1). When storage
 // refuses a write, the choice still applies for this run; say so once, not on every switch.
-import i18next from 'i18next';
-
 import { toastManager } from './toasts';
 
 let warned = false;
@@ -11,8 +9,7 @@ export function warnChoiceNotSaved(): void {
   warned = true;
   toastManager.add({
     type: 'warning',
-    title: i18next.t('saveWarning.title'),
-    description: i18next.t('saveWarning.description'),
+    data: { message: 'choiceNotSaved' },
     // Stays until dismissed: it explains why the next start looks different.
     timeout: 0,
   });

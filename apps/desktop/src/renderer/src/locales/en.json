@@ -84,7 +84,7 @@
     }
   },
   "routeError": {
-    "description": "The error was noted in the app's log, without your data. Try again, or go to Home.",
+    "description": "An error stopped this page. Try again, or go to Home.",
     "heading": "Something went wrong",
     "home": "Go to Home",
     "retry": "Try again",

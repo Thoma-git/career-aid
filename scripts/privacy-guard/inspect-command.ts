@@ -36,12 +36,14 @@ const GIT_BYPASS = new RegExp(
 const GIT_ALIAS = new RegExp(overrides(String.raw`alias\.`));
 /** `git`, then global options (-C dir, -c k=v, --flag[=v]), then `commit` and its arguments. */
 const GIT_COMMIT = /\bgit\b((?:\s+(?:-[Cc]\s+\S+|--[\w-]+(?:=\S+)?))*)\s+commit\b(.*)/s;
-/** A segment that changes folder: `cd dir`, `pushd dir`, bare `cd`, optionally in `( … )`. */
-const CHANGE_DIR = /^\s*\(?\s*(?:cd|pushd)(?=\s|\)|$)(.*?)\)?\s*$/s;
+/** A segment that changes folder (`cd`, `pushd`, `popd`), possibly opening a subshell `( cd …`. */
+const CHANGES_DIR = /^\s*(\()?\s*(?:cd|pushd|popd)(?=\s|\)|$)/;
+/** The one form the hook follows: `cd dir`, `pushd dir` or bare `cd`, outside a subshell. */
+const PLAIN_CHANGE_DIR = /^\s*(?:cd|pushd)(?:\s+(\S+))?\s*$/;
 /** A folder the hook can find without a shell: no variables, substitutions or `cd -`. */
 const PLAIN_DIR = /^(?!-)[\w./~@+:,-]+$/;
 const UNKNOWN_DIR =
-  'The privacy guard cannot tell which repository this commit goes to: the folder comes from a variable, a quoted path with spaces or `cd -`. Name the folder plainly (`git -C dir commit` or `cd dir && git commit`).';
+  'The privacy guard cannot tell which repository this commit goes to: the folder comes from a variable, a quoted path with spaces, `cd -`, `popd`, a subshell or a script run after a `cd`. Name the folder plainly (`git -C dir commit` or `cd dir && git commit`).';
 
 /** A folder not known without running the shell. */
 const UNKNOWN = '?';
@@ -97,27 +99,32 @@ export function inspectCommand(command: string): Verdict {
     .replace(/\\(?=\w)/g, '');
 
   // The commits found here and in nested scripts: the working copy is checked if any uses -a.
-  // A nested script's folders count from the start: a wrapper rarely follows a `cd`.
   const modes = new Set<Verdict['mode']>();
   const dirs = new Set<string>();
+  let nestedCommits = false;
   for (const inner of nested) {
     const result = inspectCommand(inner);
     if (result.block) return result;
     modes.add(result.mode);
-    if (result.mode) for (const dir of result.dirs ?? ['.']) dirs.add(dir);
+    if (result.mode) {
+      nestedCommits = true;
+      for (const dir of result.dirs ?? ['.']) dirs.add(dir);
+    }
   }
-  // The folder each segment runs in, as the shell would have it after earlier `cd`s.
+  // The folder each segment runs in, as the shell would have it after earlier `cd`s. Anything
+  // the hook can't follow (a subshell's scope, popd, `cd` with more than one plain word) makes it
+  // unknown, which blocks a commit after it.
   let cwd = '.';
   for (const segment of bare.split(/&&|\|\||[;|\n]/)) {
     if (LEFTHOOK_OFF.test(segment) || GIT_CONFIG_ENV.test(segment)) return { block: BYPASS };
-    const cd = CHANGE_DIR.exec(segment);
-    if (cd) {
-      // An unknown folder blocks only a commit that follows it.
-      cwd = joinDir(cwd, cd[1]?.trim() || '~');
-      continue;
+    const isGit = /\bgit\b/.test(segment);
+    if (isGit && (GIT_BYPASS.test(segment) || GIT_ALIAS.test(segment))) return { block: BYPASS };
+    if (CHANGES_DIR.test(segment)) {
+      const plain = PLAIN_CHANGE_DIR.exec(segment);
+      cwd = plain ? joinDir(cwd, plain[1] ?? '~') : UNKNOWN;
+      if (plain) continue;
     }
-    if (!/\bgit\b/.test(segment)) continue;
-    if (GIT_BYPASS.test(segment) || GIT_ALIAS.test(segment)) return { block: BYPASS };
+    if (!isGit) continue;
     const match = GIT_COMMIT.exec(segment);
     if (!match) continue;
     const args = (match[2] ?? '').trim().split(/\s+/);
@@ -133,6 +140,8 @@ export function inspectCommand(command: string): Verdict {
     if (dir === UNKNOWN) return { block: UNKNOWN_DIR };
     dirs.add(dir);
   }
+  // A nested script's folders count from the start, so a `cd` before it hides where it commits.
+  if (nestedCommits && cwd !== '.') return { block: UNKNOWN_DIR };
   const mode = modes.has('--worktree')
     ? '--worktree'
     : modes.has('--staged')

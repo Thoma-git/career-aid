@@ -56,6 +56,17 @@ describe('inspectCommand', () => {
     }
   });
 
+  it('blocks skipping the git hooks in a segment that also changes folder', () => {
+    for (const cmd of [
+      'cd sub & git commit --no-verify -m x',
+      'cd $(git commit -n -m x)',
+      'cd ../other && git commit -n -m x',
+      '(cd ../other && git commit --no-verify -m x)',
+    ]) {
+      expect(inspectCommand(cmd).block, cmd).toMatch(/hooks/);
+    }
+  });
+
   it('blocks skipping the git hooks behind a shell wrapper or git config', () => {
     for (const cmd of [
       'bash -c "git commit --no-verify -m x"',
@@ -159,6 +170,11 @@ describe('inspectCommand', () => {
       'cd "/path with spaces" && git commit -m x',
       'git -C "$REPO" commit -m x',
       'cd $(mktemp -d) && cd sub && git commit -m x',
+      'cd sub & git commit -m x',
+      '(cd ../other && git status) && git commit -m x',
+      '(cd ../other && git commit -m x)',
+      'pushd ../other && popd && git commit -m x',
+      'cd ../other && bash -c "git commit -m x"',
     ])('blocks %s: the folder is not known without running the shell', (cmd) => {
       expect(inspectCommand(cmd).block).toMatch(/which repository/);
     });

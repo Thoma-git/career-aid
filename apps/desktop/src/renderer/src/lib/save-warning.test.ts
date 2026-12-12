@@ -11,6 +11,8 @@ describe('warnChoiceNotSaved', () => {
     warnChoiceNotSaved();
     warnChoiceNotSaved();
     expect(add).toHaveBeenCalledOnce();
-    expect(add).toHaveBeenCalledWith(expect.objectContaining({ type: 'warning', timeout: 0 }));
+    expect(add).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'warning', timeout: 0, data: { message: 'choiceNotSaved' } }),
+    );
   });
 });

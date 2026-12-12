@@ -14,9 +14,20 @@ export function inputSchemaProblem(schema: z.ZodType): string | undefined {
   return walk(schema, '(input)', new Set());
 }
 
-type DefKey = 'element' | 'items' | 'rest' | 'options' | 'left' | 'right' | 'in' | 'innerType';
+type DefKey =
+  'element' | 'items' | 'rest' | 'options' | 'left' | 'right' | 'in' | 'out' | 'innerType';
 
-const REFUSED = new Set(['record', 'map', 'set', 'any', 'unknown', 'custom', 'lazy']);
+const REFUSED = new Set([
+  'record',
+  'map',
+  'set',
+  'any',
+  'unknown',
+  'custom',
+  'lazy',
+  'promise',
+  'function',
+]);
 
 function walk(schema: z.ZodType, path: string, seen: Set<z.ZodType>): string | undefined {
   if (seen.has(schema)) return undefined;
@@ -47,8 +58,9 @@ function walk(schema: z.ZodType, path: string, seen: Set<z.ZodType>): string | u
       return firstProblem(def.options as unknown[], (option) => child(option, path));
     case 'intersection':
       return firstProblem([def.left, def.right], (side) => child(side, path));
+    // Both sides: z.preprocess puts a pass-anything transform in `in` and the real schema in `out`.
     case 'pipe':
-      return child(def.in, path);
+      return firstProblem([def.in, def.out], (side) => child(side, path));
     case 'optional':
     case 'nullable':
     case 'default':

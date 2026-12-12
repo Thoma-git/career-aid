@@ -84,7 +84,7 @@
     }
   },
   "routeError": {
-    "description": "Der Fehler wurde im Protokoll der App vermerkt, ohne Ihre Daten. Versuchen Sie es noch einmal oder gehen Sie zu Start.",
+    "description": "Ein Fehler hat diese Seite angehalten. Versuchen Sie es noch einmal oder gehen Sie zu Start.",
     "heading": "Etwas ist schiefgelaufen",
     "home": "Zu Start",
     "retry": "Noch einmal versuchen",

@@ -19,6 +19,10 @@ describe('inputSchemaProblem', () => {
           z.strictObject({ t: z.literal('b'), n: z.int() }),
         ]),
         withDefault: z.strictObject({ c: z.string() }).default({ c: 'x' }),
+        trimmed: z
+          .string()
+          .max(10)
+          .transform((v) => v.trim()),
       }),
     ],
   ])('accepts %s', (_name, schema) => {
@@ -43,6 +47,11 @@ describe('inputSchemaProblem', () => {
     ['a top-level record', z.record(z.string(), z.number()), '(input)'],
     ['z.any', z.strictObject({ value: z.any() }), 'value'],
     ['z.unknown', z.strictObject({ value: z.unknown() }), 'value'],
+    [
+      'a record behind z.preprocess',
+      z.strictObject({ m: z.preprocess((v) => v, z.record(z.string(), z.string())) }),
+      'm',
+    ],
     ['a catchall', z.strictObject({ a: z.string() }).catchall(z.string()), '(input)'],
   ])('refuses %s, naming where', (_name, schema, where) => {
     expect(inputSchemaProblem(schema)).toContain(where);
