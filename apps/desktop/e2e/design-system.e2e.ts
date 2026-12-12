@@ -79,3 +79,32 @@ test('a button shows a pressed overlay while held down', async ({ page }) => {
   expect(await overlay()).toMatch(/^linear-gradient/);
   await page.mouse.up();
 });
+
+test('a ghost button hovered in dark gets the full muted fill', async ({ page }) => {
+  // The release build's only ghost button lives in a toast, so this lays a button with button.tsx's
+  // halved-hover class into the page; the bundle carries that class because button.tsx uses it.
+  await goTo(page, '/settings/appearance');
+  await page.getByRole('group', { name: 'Theme' }).getByRole('button', { name: 'Dark' }).click();
+  await expect.poll(() => isDark(page)).toBe(true);
+  await page.evaluate(() => {
+    const ghost = document.createElement('button');
+    ghost.id = 'ghost-probe';
+    ghost.className = 'hover:bg-muted dark:hover:bg-muted/50';
+    ghost.textContent = 'Ghost';
+    document.body.append(ghost);
+  });
+  const probe = page.locator('#ghost-probe');
+  await probe.hover();
+  const [fill, muted] = await probe.evaluate((el) => {
+    const swatch = document.createElement('div');
+    swatch.style.backgroundColor = 'var(--muted)';
+    document.body.append(swatch);
+    const colours = [
+      getComputedStyle(el).backgroundColor,
+      getComputedStyle(swatch).backgroundColor,
+    ];
+    swatch.remove();
+    return colours;
+  });
+  expect(fill).toBe(muted);
+});
