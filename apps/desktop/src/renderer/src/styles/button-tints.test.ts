@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import button from '../components/ui/button.tsx?raw';
+import badge from '../components/ui/badge.tsx?raw';
 import dialog from '../components/ui/dialog.tsx?raw';
 
 // `pnpm design-check` (TINTS in docs/design/build-design-sheet.mjs) measures the destructive and
@@ -17,6 +18,12 @@ it('button.tsx keeps the tint opacities the design check measures', () => {
     'dark:hover:bg-input/50',
   ]) {
     expect(button.split(/\s|"/), cls).toContain(cls);
+  }
+});
+
+it('badge.tsx keeps the destructive classes app.css overrides', () => {
+  for (const cls of ['dark:bg-destructive/20', '[a]:hover:bg-destructive/20']) {
+    expect(badge.split(/\s|"/), cls).toContain(cls);
   }
 });
 

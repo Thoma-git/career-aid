@@ -63,6 +63,10 @@
   .dark [class~='dark:hover:bg-destructive/30']:hover {
     background-color: color-mix(in srgb, var(--destructive-tint) 30%, transparent);
   }
+  /* A destructive badge rendered as a link keeps its /20 tint on hover (`[a]:hover:bg-destructive/20`). */
+  .dark a[class~='[a]:hover:bg-destructive/20']:hover {
+    background-color: color-mix(in srgb, var(--destructive-tint) 20%, transparent);
+  }
 }
 
 /* Dialog footer (M1.0c): dialog.tsx gives it a `bg-muted/50` band, on which a hovered ghost or outline

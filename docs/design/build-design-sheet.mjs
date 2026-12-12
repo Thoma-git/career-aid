@@ -197,7 +197,8 @@ const PAIRS = [
   ['ui.primary', 'ui.card', 'text', 'Link on card'],
   ['ui.primary', 'ui.popover', 'text', 'Link on popover'],
   ['ui.primary-foreground', 'ui.primary', 'text', 'Primary button label'],
-  ['ui.destructive-foreground', 'ui.destructive', 'text', 'Destructive button label'],
+  // shadcn's solid-destructive pair; our button draws a tint (buttonPairs), so nothing uses it today.
+  ['ui.destructive-foreground', 'ui.destructive', 'text', 'Label on a solid destructive fill'],
   ['feedback.deadline', 'ui.card', 'text', 'Deadline text on card'],
   ['rounds.unknown.icon', 'rounds.unknown.fill', 'text', 'RoundsChain "?"'],
   ...['neutral', 'info', 'positive', 'warning', 'danger'].flatMap((t) => [
@@ -255,9 +256,10 @@ const SURFACES = [
 // Fills that components/ui/button.tsx draws as a tint over the surface, so they differ by theme. The
 // opacities copy its classes; button-tints.test.ts fails if the generated file changes them. In dark the
 // destructive tint is extra.destructive-tint (tone.danger.solid) and the label ui.destructive (styles/app.css, M1.0c):
-// a light label on a tint of itself can't keep 4.5:1 once the pressed overlay lightens it.
+// a light label on a tint of itself can't keep 4.5:1 once the pressed overlay lightens it. In light the
+// generated `bg-destructive/10` stays, so the check measures ui.destructive there.
 const TINTS = {
-  light: { destructive: ['extra.destructive-tint', 10, 20], outline: null },
+  light: { destructive: ['ui.destructive', 10, 20], outline: null },
   dark: { destructive: ['extra.destructive-tint', 20, 30], outline: [30, 50] },
 };
 
@@ -274,18 +276,32 @@ function buttonPairs(theme) {
       [`extra.pressed-overlay over ${dRest}`, 'Destructive button, pressed from the keyboard,'],
       [`extra.pressed-overlay over ${dHover}`, 'Destructive button, pressed,'],
     ];
-    // Light outline: bg-background with a ui.border edge, muted on hover. Dark: input tints, ui.input edge
-    // (its graphic pairs are in PAIRS). A hovered light outline's edge blends into its fill; the fill
-    // stands out from the surface on its own, so only the edge at rest is checked (M1.0c).
-    const outlineFills = outline
-      ? [[`ui.input/${outline[0]} over ${surface}`, 'Outline button'], [`ui.input/${outline[1]} over ${surface}`, 'Hovered outline button']]
-      : [['ui.muted', 'Hovered outline button']];
+    // Light outline: bg-background with a ui.border edge, muted on hover (its pressed and label pairs are
+    // the hovered ghost's in PAIRS). Dark: input tints under a ui.foreground label, ui.input edge (graphic
+    // pairs in PAIRS). A hovered light outline's edge blends into its fill; the fill stands out from the
+    // surface on its own, so only the edge at rest is checked (M1.0c).
+    const oRest = outline && `ui.input/${outline[0]} over ${surface}`;
+    const oHover = outline && `ui.input/${outline[1]} over ${surface}`;
+    const outlinePairs = outline
+      ? [
+          [oRest, surface, 'surface', `Outline button ${where}`],
+          [oHover, surface, 'surface', `Hovered outline button ${where}`],
+          ...[[oRest, 'from the keyboard, vs rest'], [oHover, 'vs hovered']].flatMap(([fill, how]) => [
+            [`extra.pressed-overlay over ${fill}`, fill, 'surface', `Outline button ${where}, pressed ${how}`],
+            ['ui.foreground', `extra.pressed-overlay over ${fill}`, 'text', `Outline button label ${where}, pressed ${how}`],
+          ]),
+          ...[oRest, oHover].map((fill) => ['ui.foreground', fill, 'text', `Outline button label ${where}`]),
+        ]
+      : [
+          ['ui.muted', surface, 'surface', `Hovered outline button ${where}`],
+          ['ui.border', surface, 'surface', `Outline button edge ${where}`],
+        ];
     return [
       ...destructive.map(([fill, name]) => [fill, surface, 'surface', `${name} ${where}`]),
       ...destructive.map(([fill, name]) => ['ui.destructive', fill, 'text', `${name} label ${where}`]),
+      [`extra.pressed-overlay over ${dRest}`, dRest, 'surface', `Destructive button ${where}, pressed vs rest`],
       [`extra.pressed-overlay over ${dHover}`, dHover, 'surface', `Destructive button ${where}, pressed vs hovered`],
-      ...outlineFills.map(([fill, name]) => [fill, surface, 'surface', `${name} ${where}`]),
-      ...(outline ? [] : [['ui.border', surface, 'surface', `Outline button edge ${where}`]]),
+      ...outlinePairs,
     ];
   });
 }
