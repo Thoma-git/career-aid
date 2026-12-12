@@ -14,7 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { AppShell } from '@/components/app/app-shell';
 import { EmptyState } from '@/components/app/empty-state';
 import { PageHeader } from '@/components/app/page-header';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { reportError } from '@/lib/error-reporting';
 
 // Dev builds only (decision 0023): /dev/kitchen-sink is answered here, not by a route file, so the
@@ -75,9 +75,9 @@ function RouteError({ error, reset, bare = false }: ErrorComponentProps & { bare
       action={
         <div className="flex gap-2">
           <Button onClick={retry}>{t('routeError.retry')}</Button>
-          <Button variant="outline" render={<Link to="/" onClick={reset} />}>
+          <Link to="/" onClick={reset} className={buttonVariants({ variant: 'outline' })}>
             {t('routeError.home')}
-          </Button>
+          </Link>
         </div>
       }
     />
