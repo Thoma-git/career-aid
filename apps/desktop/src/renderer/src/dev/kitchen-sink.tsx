@@ -69,6 +69,15 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
+function ButtonVariants({ suffix = '' }: { suffix?: string }) {
+  return VARIANTS.map((variant) => (
+    <Button key={variant} variant={variant}>
+      {variant}
+      {suffix}
+    </Button>
+  ));
+}
+
 const SWATCH_SUFFIXES = { chip: ['fg', 'bg', 'border'], node: ['fill', 'border', 'icon'] };
 
 /** A set's colours: `<state>-fg/bg/border` as chips, `<state>-fill/border/icon` as nodes, the rest as swatches. */
@@ -148,11 +157,7 @@ export default function KitchenSink() {
 
       <Section title="Buttons">
         <div className="flex flex-wrap gap-2">
-          {VARIANTS.map((variant) => (
-            <Button key={variant} variant={variant}>
-              {variant}
-            </Button>
-          ))}
+          <ButtonVariants />
           <Button disabled>disabled</Button>
           <Tooltip>
             <TooltipTrigger render={<Button variant="outline" size="icon" aria-label="Search" />}>
@@ -160,6 +165,10 @@ export default function KitchenSink() {
             </TooltipTrigger>
             <TooltipContent>Search</TooltipContent>
           </Tooltip>
+        </div>
+        {/* The same variants on a card: secondary must stand apart from ghost on both surfaces (M1.0a). */}
+        <div className="flex flex-wrap gap-2 rounded-lg border bg-card p-4">
+          <ButtonVariants suffix=" on card" />
         </div>
       </Section>
 

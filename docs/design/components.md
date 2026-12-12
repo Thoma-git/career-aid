@@ -84,7 +84,7 @@ The components we take from shadcn (Base UI variant), what they are for in caree
 | `toggle`, `toggle-group` | DE / EN language toggle on the Variant editor and Letter editor, Board/Table, light/dark/system | Single-select groups behave like radios for assistive tech. |
 | `calendar`, `date-picker` | Deadlines, round dates, submission date | Week starts Monday in `de-CH`; dates typed in locale format are accepted too. |
 | `input-otp` | Not used | |
-| `button`, `button-group` | Actions; `button-group` for Accept / Reject pairs and Save / Dismiss in the Inbox | Variants: `default` (the one primary action per screen, principle 3), `secondary`, `outline`, `ghost`, `destructive` (only inside `alert-dialog` confirmations), `link`. |
+| `button`, `button-group` | Actions; `button-group` for Accept / Reject pairs and Save / Dismiss in the Inbox | Variants: `default` (the one primary action per screen, principle 3), `secondary`, `outline`, `ghost`, `destructive` (only inside `alert-dialog` confirmations), `link`. The `secondary` fill stands apart from page, card and popover by the surface minimum, so it never reads as `ghost` (`pnpm design-check`, surface pairs). Pressed, every variant lays `extra.pressed-overlay` over its fill and shifts 1 px; the rule lives in `styles/app.css` (`.group/button:active`, menu triggers excepted), so the generated `button.tsx` stays untouched. |
 | `label` | Through `field` | |
 
 ### Data display

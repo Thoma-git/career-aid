@@ -64,7 +64,8 @@
       "connector",
       "placeholder",
       "link",
-      "scrim"
+      "scrim",
+      "pressed-overlay"
     ],
     "fit": [
       "fit-strong-fg",

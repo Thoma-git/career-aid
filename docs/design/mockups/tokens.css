@@ -84,7 +84,7 @@
   --ui-popover-foreground: #18181b;
   --ui-primary: #4f5bd5;
   --ui-primary-foreground: #ffffff;
-  --ui-secondary: #f4f4f5;
+  --ui-secondary: #e4e4e7;
   --ui-secondary-foreground: #18181b;
   --ui-muted: #f4f4f5;
   --ui-muted-foreground: #67676f;
@@ -114,6 +114,7 @@
   --extra-placeholder: #8a8a93;
   --extra-link: #4f5bd5;
   --extra-scrim: rgb(24 24 27 / 0.4);
+  --extra-pressed-overlay: rgb(24 24 27 / 0.12);
   --tone-neutral-fg: #52525b;
   --tone-neutral-bg: #f4f4f5;
   --tone-neutral-solid: #8a8a93;
@@ -287,7 +288,7 @@
   --ui-popover-foreground: #ededef;
   --ui-primary: #8b93f0;
   --ui-primary-foreground: #121214;
-  --ui-secondary: #26262a;
+  --ui-secondary: #2e2e33;
   --ui-secondary-foreground: #ededef;
   --ui-muted: #26262a;
   --ui-muted-foreground: #a1a1aa;
@@ -317,6 +318,7 @@
   --extra-placeholder: #75757e;
   --extra-link: #8b93f0;
   --extra-scrim: rgb(0 0 0 / 0.65);
+  --extra-pressed-overlay: rgb(237 237 239 / 0.12);
   --tone-neutral-fg: #bdbdc5;
   --tone-neutral-bg: #26262a;
   --tone-neutral-solid: #75757e;

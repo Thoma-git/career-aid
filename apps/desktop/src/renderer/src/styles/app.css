@@ -16,6 +16,13 @@
   body {
     @apply bg-background font-sans text-body text-foreground antialiased;
   }
+  /* Pressed state for every button variant (M1.0a): an overlay over the fill, so components/ui/button.tsx
+     stays as the shadcn CLI generates it. Its colour comes from tokens.json (extra.pressed-overlay).
+     It matches buttonVariants' `group/button` class, not data-slot, which triggers (dialog close,
+     tooltip) replace; like button.tsx's 1 px shift, it skips menu triggers (aria-haspopup). */
+  .group\/button:active:not(:disabled, [aria-disabled='true'], [aria-haspopup]) {
+    background-image: linear-gradient(var(--pressed-overlay), var(--pressed-overlay));
+  }
   :focus-visible {
     outline-width: var(--focus-width);
     outline-offset: var(--focus-offset);
