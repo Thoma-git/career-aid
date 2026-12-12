@@ -87,7 +87,7 @@
   --ui-secondary: #e4e4e7;
   --ui-secondary-foreground: #18181b;
   --ui-muted: #e6e6e9;
-  --ui-muted-foreground: #67676f;
+  --ui-muted-foreground: #65656c;
   --ui-accent: #e6e6e9;
   --ui-accent-foreground: #18181b;
   --ui-destructive: #a11d14;
@@ -203,7 +203,7 @@
   --rounds-planned-icon: #8a8a93;
   --rounds-unknown-fill: #ffffff;
   --rounds-unknown-border: #8a8a93;
-  --rounds-unknown-icon: #67676f;
+  --rounds-unknown-icon: #65656c;
   --rounds-cancelled-fill: #f4f4f5;
   --rounds-cancelled-border: #8a8a93;
   --rounds-cancelled-icon: #8a8a93;
