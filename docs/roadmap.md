@@ -4,7 +4,7 @@ Started 2026-12-08 · Owner: Thoma-git · Decisions: [0012](decisions/0012-roadm
 
 This is the single place that tracks progress from an empty repository to a polished v1.0. The spec says **what** to build; this file says **in which order, in which steps, and how each step is checked**. Evidence (spike results, demo notes) goes to [`milestones.md`](milestones.md); decisions go to [`decisions/`](decisions/).
 
-> **▶ Current step:** M1.0 — Error reporting and IPC schema hardening
+> **▶ Current step:** M1.0a — Button states
 
 ---
 
@@ -198,7 +198,7 @@ Results go to `milestones.md`; a failed spike is raised with the owner before M1
 
 Spec §4, §5, §15 (profiles, locale presets), §17 M1. 🔒
 
-- [ ] **M1.0** · S · Error reporting and IPC schema hardening, deferred from the M0 gate review: renderer errors (window `error`, `unhandledrejection`, router errors) forwarded to the main log by code and class, with a translated error screen on the root route; the procedure builder refuses non-strict nested objects and records; output schemas for procedures; a test proving the i18n lint fails on a hard-coded string and a missing key; a timeout on the Typst download; a one-time warning when the theme or language choice can't be saved; the Claude hook runs the guard in the repository a commit targets (`git -C dir`, `cd dir && git commit`), not only in its own folder. 🔒
+- [x] **M1.0** · S · Error reporting and IPC schema hardening, deferred from the M0 gate review: renderer errors (window `error`, `unhandledrejection`, router errors) forwarded to the main log by code and class, with a translated error screen on the root route; the procedure builder refuses non-strict nested objects and records; output schemas for procedures; a test proving the i18n lint fails on a hard-coded string and a missing key; a timeout on the Typst download; a one-time warning when the theme or language choice can't be saved; the Claude hook runs the guard in the repository a commit targets (`git -C dir`, `cd dir && git commit`), not only in its own folder. 🔒 — 2026-12-12, PR #52
 - [ ] **M1.0a** · S · Button states, found in the M0 demo: in light mode the secondary button must stand out from the ghost button on both the page and a card (today the secondary fill `#f4f4f5` almost equals the page background `#f6f6f7`); every button variant gets a visible pressed state in light and dark, not only the 1 px shift. Change `docs/design/tokens.json` (never the CSS); a pressed state that needs `components/ui/button.tsx` changed beyond the CLI output gets a decision note first. `pnpm design-check` gains a "surface" pair kind: component fills (at least `secondary`) against `ui.background` and `ui.card` in both themes, with a minimum ratio chosen and recorded here; it fails before the token fix and passes after. Kitchen sink and design docs updated; screenshots in light and dark, keyboard focus checked.
 - [ ] **M1.1** · M · Shared types and manifest schema: ULID ids, ISO dates (month precision), `I18nText`, `Provenance`, `Visibility`, `career-aid.json`; JSON Schema generation into `docs/schema/`.
 - [ ] **M1.2** · L · All §5 schemas in `packages/core/schema` (profile, criteria, job, evaluation, application, CV variant, theme, letter, document, contact, saved searches, watchlist, run log, usage line); YAML round-trip property tests; schema docs generated.

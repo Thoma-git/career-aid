@@ -4,6 +4,18 @@ All notable changes to career-aid are documented here. The format follows [Keep 
 
 ## [Unreleased]
 
+### Added
+
+- When a page fails, the app shows an error screen with Try again and Go to Home instead of a blank page; the sidebar keeps working.
+- If your theme or language choice can't be saved, a notice says so once; the choice still applies until you close the app.
+
+### For developers
+
+- Renderer errors are logged in the main process by class and code only (`system.reportError`, capped per run).
+- IPC procedures need an output schema; inputs may contain only strict objects and plain values at any depth (no records, `any` or `unknown`).
+- The Claude Code hook runs the privacy guard in the repository a commit targets (`git -C dir`, `cd dir && git commit`) and blocks when it can't tell which one.
+- A test proves the i18n check fails on a hard-coded string and a missing key; the Typst download times out after 120 s.
+
 ## [0.1.0] - 2026-12-12
 
 The first release: an empty, secure app shell to build the job-search features on. It doesn't open or store any data yet.

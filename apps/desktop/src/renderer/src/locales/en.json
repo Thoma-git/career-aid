@@ -83,6 +83,17 @@
       "title": "No issues"
     }
   },
+  "routeError": {
+    "description": "An error stopped this page. Try again, or go to Home.",
+    "heading": "Something went wrong",
+    "home": "Go to Home",
+    "retry": "Try again",
+    "title": "This page stopped working"
+  },
+  "saveWarning": {
+    "description": "It applies until you close the app; the next start uses the previous setting.",
+    "title": "Your choice couldn't be saved"
+  },
   "settings": {
     "about": "About",
     "appearance": "Appearance",
@@ -105,6 +116,9 @@
     "light": "Light",
     "system": "System",
     "title": "Theme"
+  },
+  "toast": {
+    "close": "Dismiss"
   },
   "tracker": {
     "empty": {

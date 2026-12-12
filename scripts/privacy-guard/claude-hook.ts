@@ -4,7 +4,8 @@
 // call run, so every failure here exits 2 (fail closed).
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { homedir } from 'node:os';
+import { join, resolve } from 'node:path';
 
 import { inspectCommand } from './inspect-command.ts';
 
@@ -21,13 +22,23 @@ function main(): number {
     console.error(verdict.block);
     return 2;
   }
-  if (!verdict.mode) return 0;
+  const { mode } = verdict;
+  if (!mode) return 0;
 
-  const result = spawnSync(process.execPath, [join(import.meta.dirname, 'cli.ts'), verdict.mode], {
-    cwd: input.cwd ?? process.cwd(),
-    stdio: ['ignore', 'ignore', 'inherit'],
-  });
-  return result.status === 0 ? 0 : 2;
+  // The guard runs in each repository a commit targets. A folder that doesn't exist or isn't a
+  // repository fails the guard, so the call is blocked; the commit would fail there anyway.
+  const start = input.cwd ?? process.cwd();
+  const dirs = new Set(
+    (verdict.dirs ?? ['.']).map((dir) => resolve(start, dir.replace(/^~(?=\/|$)/, homedir()))),
+  );
+  for (const cwd of dirs) {
+    const result = spawnSync(process.execPath, [join(import.meta.dirname, 'cli.ts'), mode], {
+      cwd,
+      stdio: ['ignore', 'ignore', 'inherit'],
+    });
+    if (result.status !== 0) return 2;
+  }
+  return 0;
 }
 
 try {

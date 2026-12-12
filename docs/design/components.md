@@ -13,7 +13,7 @@ shadcn/ui runs on **Base UI** primitives (decision 0008; shadcn's default since 
 - Compose with the **`render` prop**, never `asChild`. `<DialogTrigger render={<Button variant="ghost" />}>Edit</DialogTrigger>`, `<TooltipTrigger render={<span />} />`.
 - **Links are `<a>` (or the router's `Link`) styled with `buttonVariants()`**, never `<Button render={<a />}>`: Base UI's Button always sets `role="button"`, which hides the link role from assistive tech.
 - Add components with the shadcn CLI on the Base UI registry (`/docs/components/base/<name>`). Generated files in `components/ui/` stay as the CLI wrote them; a change we need goes into a wrapper in `components/app/`. Re-running the CLI must never lose our work.
-- shadcn's **Toast** is used for brief confirmations only (decision of 2026-12-08, D.5): "Saved", "Job dismissed · Undo". Never for an error that needs action; those go to an inline `Alert` or a `StatusBanner`. A toast that offers Undo stays at least 8 s and pauses on hover and focus.
+- **Toast** is used for brief confirmations only (decision of 2026-12-08, D.5): "Saved", "Job dismissed · Undo", plus notices that need no action ("Your choice couldn't be saved"). Never for an error that needs action; those go to an inline `Alert` or a `StatusBanner`. A toast that offers Undo stays at least 8 s and pauses on hover and focus. It is Base UI's Toast in `components/app/app-toasts.tsx`, shown through `toastManager` (`lib/toasts.ts`), not shadcn's `sonner`: Sonner adds a `<style>` tag at runtime, which the app's CSP refuses (M1.0).
 
 ### Where code lives
 
