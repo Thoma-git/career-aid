@@ -3,6 +3,8 @@ import { extname, isAbsolute, join, normalize, relative, sep } from 'node:path';
 
 import type { CustomScheme } from 'electron';
 
+import { errorTag } from './error-tag';
+
 export const APP_SCHEME = 'app';
 export const APP_ORIGIN = `${APP_SCHEME}://career-aid`;
 export const APP_ENTRY_URL = `${APP_ORIGIN}/index.html`;
@@ -117,6 +119,9 @@ export function resolveAppFile(root: string, url: string): string | null {
   return outside ? null : file;
 }
 
+/** Read errors that mean the URL names no file: missing, a folder, or a path through a file. */
+const NOT_FOUND = new Set(['ENOENT', 'EISDIR', 'ENOTDIR']);
+
 /**
  * Answers one app:// request; every response carries the release CSP. A missing file is a 404;
  * any other read error is a 500 and is logged, because it means a damaged install.
@@ -135,9 +140,10 @@ export async function appResponse(
     const type = CONTENT_TYPES[extname(file)] ?? 'application/octet-stream';
     return new Response(body, { status: 200, headers: { ...headers, 'Content-Type': type } });
   } catch (error) {
-    const code = (error as NodeJS.ErrnoException).code ?? 'unknown';
-    if (code === 'ENOENT') return new Response(null, { status: 404, headers });
-    log(`app:// read failed: ${code} ${relative(root, file)}`);
+    if (NOT_FOUND.has((error as NodeJS.ErrnoException).code ?? '')) {
+      return new Response(null, { status: 404, headers });
+    }
+    log(`app:// read failed: ${errorTag(error)} ${relative(root, file)}`);
     return new Response(null, { status: 500, headers });
   }
 }

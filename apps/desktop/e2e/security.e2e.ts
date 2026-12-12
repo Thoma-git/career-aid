@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { EXECUTABLE, expect, test } from './fixtures';
+import { EXECUTABLE, expect, launchEnv, test } from './fixtures';
 
 test('new windows are denied', async ({ app, page }) => {
   // http:, so a slip in the handler can't hand the link to the system browser.
@@ -13,19 +13,30 @@ test('new windows are denied', async ({ app, page }) => {
   expect(app.windows()).toHaveLength(1);
 });
 
-test('navigation away from the app is denied', async ({ page }) => {
+test('navigation away from the app is denied', async ({ app, page }) => {
+  // The main process records each navigation check (Electron 45 sends will-frame-navigate, not
+  // will-navigate, for a script's location change), whether harden.ts refused it, and any commit.
+  await app.evaluate(({ BrowserWindow }) => {
+    const seen: string[] = [];
+    (globalThis as { navigations?: string[] }).navigations = seen;
+    const contents = BrowserWindow.getAllWindows()[0]?.webContents;
+    const record =
+      (name: string) =>
+      (event: { url: string; defaultPrevented: boolean }): void => {
+        seen.push(`${name} ${event.url} ${event.defaultPrevented ? 'refused' : 'allowed'}`);
+      };
+    contents?.on('will-navigate', record('will-navigate'));
+    contents?.on('will-frame-navigate', record('will-frame-navigate'));
+    contents?.on('did-navigate', (_event, url) => seen.push(`navigated ${url}`));
+  });
+  const navigations = () =>
+    app.evaluate(() => (globalThis as { navigations?: string[] }).navigations ?? []);
+
   await page.evaluate(() => {
     location.href = 'http://example.com/';
   });
-  // The refused navigation never commits, so Playwright's URL and locator assertions would wait
-  // for it: the page reports its own state instead, after the refusal has had time to land.
-  await page.waitForTimeout(500);
-  const after = await page.evaluate(() => ({
-    url: location.href,
-    sidebar: document.querySelector('nav[aria-label="Main"]') !== null,
-  }));
-  expect(after.url).toMatch(/^app:\/\/career-aid\//);
-  expect(after.sidebar).toBe(true);
+  await expect.poll(navigations).toEqual(['will-frame-navigate http://example.com/ refused']);
+  expect(await page.evaluate(() => location.href)).toMatch(/^app:\/\/career-aid\//);
 });
 
 test('permission requests are denied', async ({ page }) => {
@@ -83,7 +94,7 @@ test('the app refuses to start without the Chromium sandbox', () => {
       [[], { ELECTRON_DISABLE_SANDBOX: '1' }],
     ] as const) {
       const result = spawnSync(EXECUTABLE, [...args, '--ozone-platform=headless', '--lang=en-US'], {
-        env: { ...process.env, ...extraEnv, HOME: home, LANG: 'en_US.UTF-8', LANGUAGE: 'en_US' },
+        env: { ...launchEnv(home, 'en-US'), ...extraEnv },
         encoding: 'utf8',
         timeout: 30_000,
       });

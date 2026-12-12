@@ -2,6 +2,8 @@
 // this message and quits. Otherwise it would run on with no window, holding the single-instance
 // lock, and every later launch would quit silently. Like sandbox-guard.ts, the main process has
 // no i18next yet, so the message carries its own English and German text.
+import { errorTag } from './error-tag';
+import { systemLanguage } from './system-language';
 
 interface StartupFailure {
   title: string;
@@ -28,7 +30,8 @@ export function startupFailure(
   error: unknown,
   preferredLanguages: readonly string[],
 ): StartupFailure {
-  const text = preferredLanguages[0]?.toLowerCase().split('-')[0] === 'de' ? TEXT.de : TEXT.en;
-  const detail = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
-  return { ...text, logLine: `startup failed: ${detail}` };
+  return {
+    ...TEXT[systemLanguage(preferredLanguages)],
+    logLine: `startup failed: ${errorTag(error)}`,
+  };
 }

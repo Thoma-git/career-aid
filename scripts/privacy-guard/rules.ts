@@ -72,6 +72,10 @@ const SECRETS: [string, RegExp][] = [
   ['private key', /-----BEGIN [A-Z ]*PRIVATE KEY-----/g],
 ];
 
+const UTF8 = new TextDecoder();
+const UTF16LE = new TextDecoder('utf-16le');
+const UTF16BE = new TextDecoder('utf-16be');
+
 /** Binary formats whose content the text rules can't read: governed by the path rules alone. */
 const KNOWN_BINARY = new Set([...BINARY_EXTENSIONS, 'ttf', 'otf', 'woff', 'woff2']);
 
@@ -82,11 +86,11 @@ const KNOWN_BINARY = new Set([...BINARY_EXTENSIONS, 'ttf', 'otf', 'woff', 'woff2
  */
 export function checkBytes(path: string, bytes: Uint8Array): Finding[] {
   const [a, b] = bytes;
-  if (a === 0xff && b === 0xfe) return checkFile(path, new TextDecoder('utf-16le').decode(bytes));
-  if (a === 0xfe && b === 0xff) return checkFile(path, new TextDecoder('utf-16be').decode(bytes));
-  if (!bytes.includes(0)) return checkFile(path, new TextDecoder().decode(bytes));
+  if (a === 0xff && b === 0xfe) return checkFile(path, UTF16LE.decode(bytes));
+  if (a === 0xfe && b === 0xff) return checkFile(path, UTF16BE.decode(bytes));
+  if (!bytes.includes(0)) return checkFile(path, UTF8.decode(bytes));
   const ext = posix.extname(path).slice(1).toLowerCase();
-  if (KNOWN_BINARY.has(ext)) return checkFile(path, '');
+  if (KNOWN_BINARY.has(ext)) return checkPath(path);
   return [
     ...checkPath(path),
     {

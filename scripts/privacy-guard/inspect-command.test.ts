@@ -74,6 +74,17 @@ describe('inspectCommand', () => {
       'GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/dev/null git commit -m x',
       "GIT_CONFIG_PARAMETERS=\"'core.hooksPath'='/dev/null'\" git commit -m x",
       'export GIT_CONFIG_COUNT=1',
+      'git config set alias.ci "commit -n"',
+      'git config set core.hooksPath /dev/null',
+      'git config --add core.hooksPath /dev/null',
+      'git --config-env=core.hooksPath=HP commit -m x',
+      'GIT_CONFIG_GLOBAL=/tmp/x git commit -m x',
+      'GIT_CONFIG_SYSTEM=/tmp/x git commit -m x',
+      'GIT_CONFIG=/tmp/x git commit -m x',
+      'bash -c -- "git commit -n -m x"',
+      "bash <<'EOF'\ngit commit -n -m x\nEOF",
+      'sh -s <<EOF\ngit commit --no-verify -m x\nEOF',
+      'echo "git commit -n -m x" | bash',
     ]) {
       expect(inspectCommand(cmd).block, cmd).toMatch(/hooks/);
     }

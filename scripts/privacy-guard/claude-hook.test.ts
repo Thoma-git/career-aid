@@ -5,12 +5,9 @@ import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { fakeKey, gitEnv as env } from './test-support.ts';
+
 const HOOK = join(import.meta.dirname, 'claude-hook.ts');
-// Without GIT_* variables, so a git hook's index can't leak into the temporary repository.
-const env = Object.fromEntries(
-  Object.entries(process.env).filter(([name]) => !name.toUpperCase().startsWith('GIT_')),
-);
-const fakeKey = ['sk', 'ant', 'api03'].join('-') + '-' + 'A1b2C3d4E5'.repeat(4);
 
 let repo: string;
 const hook = (stdin: string) =>

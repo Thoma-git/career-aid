@@ -13,11 +13,13 @@ describe('startupFailure', () => {
     expect(startupFailure(new TypeError('boom'), []).title).toBe('career-aid couldn’t start');
   });
 
-  it('logs the error class and message', () => {
-    expect(startupFailure(new TypeError('boom'), []).logLine).toBe(
-      'startup failed: TypeError: boom',
+  it('logs the error class and code, never the message', () => {
+    expect(startupFailure(new TypeError('/home/jane/notes'), []).logLine).toBe(
+      'startup failed: TypeError',
     );
-    expect(startupFailure('odd', []).logLine).toBe('startup failed: odd');
+    const missing = Object.assign(new Error('/home/jane/notes'), { code: 'ENOENT' });
+    expect(startupFailure(missing, []).logLine).toBe('startup failed: Error ENOENT');
+    expect(startupFailure('odd', []).logLine).toBe('startup failed: unknown error');
   });
 
   it('uses Swiss German spelling', () => {

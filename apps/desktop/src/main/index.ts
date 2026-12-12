@@ -16,6 +16,7 @@ import {
   devServerUrlFor,
   isSameOrigin,
 } from './app-protocol';
+import { errorTag } from './error-tag';
 import { hardenSession, hardenWebContents } from './harden';
 import { startIpcHandler } from './ipc/handler';
 import { sandboxRefusal } from './sandbox-guard';
@@ -36,14 +37,21 @@ function log(line: string): void {
   console.error(`career-aid: ${line}`);
 }
 
+/** Shows the message (no box when headless: there is no display) and quits with exit code 1. */
+function explainAndQuit({ title, message }: { title: string; message: string }): void {
+  if (app.commandLine.getSwitchValue('ozone-platform') !== 'headless') {
+    dialog.showErrorBox(title, message);
+  }
+  app.exit(1);
+}
+
 /** Explains and quits, so no process lingers without a window holding the single-instance lock. */
 function failStartup(error: unknown): void {
   const failure = startupFailure(error, app.getPreferredSystemLanguages());
   log(failure.logLine);
-  if (app.commandLine.getSwitchValue('ozone-platform') !== 'headless') {
-    dialog.showErrorBox(failure.title, failure.message);
-  }
-  app.exit(1);
+  // The full error only in development: packaged logs keep to classes and codes.
+  if (!app.isPackaged) console.error(error);
+  explainAndQuit(failure);
 }
 
 function createWindow(): void {
@@ -68,8 +76,12 @@ function createWindow(): void {
   mainWindow.webContents.on('render-process-gone', (_event, details) => {
     log(`renderer gone: ${details.reason}, exit code ${String(details.exitCode)}`);
   });
-  // The app's own page didn't load: an empty window would explain nothing.
-  mainWindow.loadURL(devServerUrl ?? APP_ENTRY_URL).catch(failStartup);
+  // The app's own page didn't load: an empty window would explain nothing. ERR_ABORTED only
+  // means a newer navigation took over, such as the dev server reloading the page.
+  mainWindow.loadURL(devServerUrl ?? APP_ENTRY_URL).catch((error: unknown) => {
+    if ((error as { code?: unknown }).code === 'ERR_ABORTED') return;
+    failStartup(error);
+  });
 }
 
 // Must run before `ready`.
@@ -85,10 +97,7 @@ if (refusal) {
   // only, and with no display at all (headless) it can't open one.
   console.error(`${refusal.title}\n${refusal.message}`);
   void app.whenReady().then(() => {
-    if (app.commandLine.getSwitchValue('ozone-platform') !== 'headless') {
-      dialog.showErrorBox(refusal.title, refusal.message);
-    }
-    app.exit(1);
+    explainAndQuit(refusal);
   });
 } else if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -108,8 +117,7 @@ if (refusal) {
       isAppUrl,
       openExternal: (url) => {
         shell.openExternal(url).catch((error: unknown) => {
-          // Not the message: it can carry the URL, and later URLs point at postings.
-          log(`opening a link failed (${error instanceof Error ? error.name : 'unknown error'})`);
+          log(`opening a link failed: ${errorTag(error)}`);
         });
       },
     });
