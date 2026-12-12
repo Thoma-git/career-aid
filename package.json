@@ -25,7 +25,7 @@
     "privacy-guard": "node scripts/privacy-guard/cli.ts --all",
     "licence-check": "node scripts/licence-check/cli.ts",
     "design-check": "node docs/design/build-design-sheet.mjs && git diff --exit-code -- docs/design/design-sheet.html docs/design/mockups/tokens.css apps/desktop/src/renderer/src/styles/tokens.css apps/desktop/src/renderer/src/styles/theme-names.json",
-    "schema": "vitest run --update packages/core/src/schema/json-schema.test.ts"
+    "schema": "vitest run packages/core/src/schema/json-schema.test.ts --update"
   },
   "devDependencies": {
     "@career-aid/core": "workspace:*",

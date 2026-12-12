@@ -13,7 +13,7 @@ export function jsonSchemas(): Record<string, unknown> {
     Object.entries(fileSchemas).map(([file, schema]) => [
       file,
       {
-        $id: `https://github.com/Thoma-git/career-aid/blob/main/docs/schema/${file}`,
+        $id: `https://raw.githubusercontent.com/Thoma-git/career-aid/main/docs/schema/${file}`,
         ...z.toJSONSchema(schema, { target: 'draft-2020-12', io: 'input' }),
       },
     ]),

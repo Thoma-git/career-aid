@@ -16,7 +16,7 @@ export const ISODate = z
   .meta({ id: 'ISODate', description: 'A day (YYYY-MM-DD) or a month (YYYY-MM).' });
 export type ISODate = z.infer<typeof ISODate>;
 
-/** A date and time with an offset ("Z" or "+01:00"). */
+/** A date and time to the second (or finer) with an offset ("Z" or "+01:00"). */
 export const ISODateTime = z.iso
   .datetime({ offset: true })
   .meta({ id: 'ISODateTime', description: 'ISO 8601 date and time with Z or a numeric offset.' });
@@ -35,28 +35,42 @@ export const I18nText = z
       z.ZodOptional<z.ZodString>
     >,
   )
-  .refine((text) => Object.keys(text).length > 0, 'Set the text in at least one language')
+  .refine(
+    (text) => Object.values(text).some((value) => value !== undefined),
+    'Set the text in at least one language',
+  )
   .meta({ id: 'I18nText', minProperties: 1, description: 'Text in at least one language.' });
 export type I18nText = z.infer<typeof I18nText>;
 
-/** A lowercase label such as "python" or "machine learning", without surrounding whitespace. */
+/** A lowercase label such as "python" or "machine learning": inner spaces only, no other whitespace. */
 export const Tag = z
   .string()
   .regex(
-    /^[^\s\p{Uppercase}\p{Lt}](?:[^\p{Uppercase}\p{Lt}]*[^\s\p{Uppercase}\p{Lt}])?$/u,
-    'Expected a lowercase tag without surrounding spaces',
+    /^[^\s\p{Uppercase}\p{Lt}](?:(?:[^\s\p{Uppercase}\p{Lt}]| )*[^\s\p{Uppercase}\p{Lt}])?$/u,
+    'Expected a lowercase tag; only single-line text with inner spaces',
   )
-  .meta({ id: 'Tag', description: 'Lowercase label, no leading or trailing whitespace.' });
+  .meta({ id: 'Tag', description: 'Lowercase label; spaces only inside, no other whitespace.' });
 export type Tag = z.infer<typeof Tag>;
 
-/** Where an item came from and whether the user confirmed it. Unverified items never feed generation. */
+/**
+ * Where an item came from and whether the user confirmed it. Unverified items never feed generation,
+ * so an unverified item carries no verification time.
+ */
 export const Provenance = z
   .strictObject({
     source: z.enum(['manual', 'cv-import', 'ai-translation', 'ai-suggestion']),
     verified: z.boolean(),
     verifiedAt: ISODateTime.optional(),
   })
-  .meta({ id: 'Provenance' });
+  .refine((p) => p.verified || p.verifiedAt === undefined, {
+    message: 'An unverified item has no verification time',
+    path: ['verifiedAt'],
+  })
+  .meta({
+    id: 'Provenance',
+    if: { properties: { verified: { const: false } } },
+    then: { not: { required: ['verifiedAt'] } },
+  });
 export type Provenance = z.infer<typeof Provenance>;
 
 /** Where an item may appear. */

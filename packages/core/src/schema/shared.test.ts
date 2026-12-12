@@ -100,8 +100,9 @@ describe('ISODateTime', () => {
     expect(accepts(ISODateTime, '2026-12-01T09:00:00.123+01:00')).toBe(true);
   });
 
-  it('rejects a time without an offset and a plain date', () => {
+  it('rejects a time without an offset or without seconds, and a plain date', () => {
     expect(accepts(ISODateTime, '2026-12-01T09:00:00')).toBe(false);
+    expect(accepts(ISODateTime, '2026-12-01T09:00+01:00')).toBe(false);
     expect(accepts(ISODateTime, '2026-12-01')).toBe(false);
   });
 });
@@ -127,6 +128,8 @@ describe('Lang and I18nText', () => {
   it('rejects empty text, an unknown language and no language at all', () => {
     expect(accepts(I18nText, {})).toBe(false);
     expect(accepts(I18nText, { de: '' })).toBe(false);
+    expect(accepts(I18nText, { de: undefined })).toBe(false);
+    expect(accepts(I18nText, { de: undefined, en: 'Hello' })).toBe(true);
     expect(accepts(I18nText, { de: 'Hallo', fr: 'Bonjour' })).toBe(false);
   });
 });
@@ -139,7 +142,16 @@ describe('Tag', () => {
   });
 
   it('rejects uppercase letters, surrounding whitespace and the empty tag', () => {
-    for (const bad of ['Python', 'ÄRZTIN', ' python', 'python ', '', ' ']) {
+    for (const bad of [
+      'Python',
+      'ÄRZTIN',
+      ' python',
+      'python ',
+      '',
+      ' ',
+      'machine\tlearning',
+      'a\nb',
+    ]) {
       expect(accepts(Tag, bad), bad).toBe(false);
     }
   });
@@ -163,6 +175,16 @@ describe('Provenance', () => {
         accepts(Provenance, { source, verified: true, verifiedAt: '2026-12-04T10:00:00+01:00' }),
       ).toBe(true);
     }
+  });
+
+  it('rejects a verification time on an unverified item', () => {
+    expect(
+      accepts(Provenance, {
+        source: 'ai-suggestion',
+        verified: false,
+        verifiedAt: '2026-12-04T10:00:00+01:00',
+      }),
+    ).toBe(false);
   });
 
   it('rejects an unknown source, a missing flag and extra fields', () => {
