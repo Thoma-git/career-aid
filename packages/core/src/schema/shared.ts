@@ -36,7 +36,7 @@ export const I18nText = z
     >,
   )
   .refine(
-    (text) => Object.values(text).some((value) => value !== undefined),
+    (text) => LANGS.some((lang) => text[lang] !== undefined),
     'Set the text in at least one language',
   )
   .meta({ id: 'I18nText', minProperties: 1, description: 'Text in at least one language.' });
@@ -46,7 +46,7 @@ export type I18nText = z.infer<typeof I18nText>;
 export const Tag = z
   .string()
   .regex(
-    /^[^\s\p{Uppercase}\p{Lt}](?:(?:[^\s\p{Uppercase}\p{Lt}]| )*[^\s\p{Uppercase}\p{Lt}])?$/u,
+    /^(?! )(?!.* $)(?:[^\s\p{Uppercase}\p{Lt}]| )+$/u,
     'Expected a lowercase tag; only single-line text with inner spaces',
   )
   .meta({ id: 'Tag', description: 'Lowercase label; spaces only inside, no other whitespace.' });
@@ -56,21 +56,17 @@ export type Tag = z.infer<typeof Tag>;
  * Where an item came from and whether the user confirmed it. Unverified items never feed generation,
  * so an unverified item carries no verification time.
  */
+const provenanceSource = z.enum(['manual', 'cv-import', 'ai-translation', 'ai-suggestion']);
 export const Provenance = z
-  .strictObject({
-    source: z.enum(['manual', 'cv-import', 'ai-translation', 'ai-suggestion']),
-    verified: z.boolean(),
-    verifiedAt: ISODateTime.optional(),
-  })
-  .refine((p) => p.verified || p.verifiedAt === undefined, {
-    message: 'An unverified item has no verification time',
-    path: ['verifiedAt'],
-  })
-  .meta({
-    id: 'Provenance',
-    if: { properties: { verified: { const: false } } },
-    then: { not: { required: ['verifiedAt'] } },
-  });
+  .discriminatedUnion('verified', [
+    z.strictObject({ source: provenanceSource, verified: z.literal(false) }),
+    z.strictObject({
+      source: provenanceSource,
+      verified: z.literal(true),
+      verifiedAt: ISODateTime.optional(),
+    }),
+  ])
+  .meta({ id: 'Provenance' });
 export type Provenance = z.infer<typeof Provenance>;
 
 /** Where an item may appear. */

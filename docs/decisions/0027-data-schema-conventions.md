@@ -13,12 +13,12 @@ Spec §5 defines the shared types and says to write every data-file schema in Zo
 - **Dates.** `ISODate` is a real calendar day (`2026-12-04`) or a month (`2026-12`). `ISODateTime` has seconds (fractions allowed) and needs `Z` or a numeric offset; the app always writes seconds.
 - **`I18nText`** holds non-empty text for at least one language from `LANGS`. An empty string is not a translation: clearing it removes the key.
 - **`Tag`** is lowercase; spaces are allowed inside it, no other whitespace.
-- **`Provenance`** carries `verifiedAt` only when `verified` is true. A verified item may lack the time (an import that can't know it).
+- **`Provenance`** carries `verifiedAt` only when `verified` is true: a union on `verified`, which JSON Schema shows as `oneOf`. A verified item may lack the time (an import that can't know it).
 - **`locale`** in the manifest is one of the five presets in spec §15. M1.12 gives them their defaults.
 - **JSON Schema files.** `docs/schema/` holds one self-contained JSON Schema (draft 2020-12, `$id` on raw.githubusercontent.com) per data-file kind, made with Zod's `z.toJSONSchema`; shared types appear as `$defs` in each file. A Vitest file snapshot compares the committed files with the generated ones, so CI fails when they drift; `pnpm schema` rewrites them.
 
 ## Consequences
 
 - A hand-added field quarantines its file. The Repair Center (M1.15) names the field, so the fix is a small edit.
-- Zod refinements, such as "at least one language", don't appear in JSON Schema on their own; the schema adds the matching keyword through `.meta()` (`minProperties: 1`) where one exists.
+- Zod refinements, such as "at least one language", don't appear in JSON Schema on their own. Prefer a shape that Zod exports (a union, a literal, a pattern); otherwise add the matching keyword through `.meta()` (`minProperties: 1` for `I18nText`).
 - Other tools can validate a data folder file by file with a draft 2020-12 validator that reads patterns as ECMA-262 regexes in Unicode mode (Ajv, for one): `Tag` uses `\p{…}` property escapes.

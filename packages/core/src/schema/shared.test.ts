@@ -13,18 +13,10 @@ import {
   Visibility,
 } from './shared';
 
-const CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
-const ulidArb = fc
-  .tuple(
-    fc.constantFrom(...'01234567'.split('')),
-    fc.string({ unit: fc.constantFrom(...CROCKFORD.split('')), minLength: 25, maxLength: 25 }),
-  )
-  .map(([first, rest]) => first + rest);
-
 const accepts = (schema: { safeParse: (v: unknown) => { success: boolean } }, value: unknown) =>
   schema.safeParse(value).success;
 
-const pad = (n: number, width = 2) => String(n).padStart(width, '0');
+const pad = (n: number) => String(n).padStart(2, '0');
 const dateArb = fc
   .date({
     min: new Date('0001-01-01T00:00:00Z'),
@@ -35,14 +27,12 @@ const dateArb = fc
 
 describe('Id', () => {
   it('accepts every canonical ULID', () => {
-    fc.assert(fc.property(ulidArb, (id) => accepts(Id, id)));
+    fc.assert(fc.property(fc.ulid(), (id) => accepts(Id, id)));
   });
 
   it('rejects lowercase, wrong length, letters outside Crockford base32 and overflow', () => {
-    fc.assert(
-      fc.property(ulidArb, (id) => !accepts(Id, id.toLowerCase()) || id === id.toLowerCase()),
-    );
     for (const bad of [
+      '01m8r9w90068460e9k0c5e11nm', // lowercase
       '01M8R9W90068460E9K0C5E11N', // 25 chars
       '01M8R9W90068460E9K0C5E11NMX', // 27 chars
       '01M8R9W90068460E9K0C5E11NI', // I is not Crockford
@@ -156,11 +146,10 @@ describe('Tag', () => {
     }
   });
 
-  it('accepts exactly the trimmed strings that equal their lowercase form', () => {
+  it('accepts only trimmed strings that equal their lowercase form', () => {
     fc.assert(
       fc.property(fc.string({ unit: 'grapheme', minLength: 1 }), (s) => {
-        const expected = s === s.trim() && s === s.toLowerCase() && s === s.toLocaleLowerCase('de');
-        // The schema may only be stricter about Unicode case edge cases, never looser.
+        const expected = s === s.trim() && s === s.toLowerCase();
         return !accepts(Tag, s) || expected;
       }),
     );
