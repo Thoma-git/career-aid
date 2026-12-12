@@ -117,11 +117,15 @@ export function resolveAppFile(root: string, url: string): string | null {
   return outside ? null : file;
 }
 
-/** Answers one app:// request; every response carries the release CSP. */
+/**
+ * Answers one app:// request; every response carries the release CSP. A missing file is a 404;
+ * any other read error is a 500 and is logged, because it means a damaged install.
+ */
 export async function appResponse(
   root: string,
   url: string,
   readFile: (path: string) => Promise<Uint8Array>,
+  log: (line: string) => void,
 ): Promise<Response> {
   const headers = { 'Content-Security-Policy': RELEASE_CSP, 'X-Content-Type-Options': 'nosniff' };
   const file = resolveAppFile(root, url);
@@ -130,7 +134,10 @@ export async function appResponse(
     const body = await readFile(file);
     const type = CONTENT_TYPES[extname(file)] ?? 'application/octet-stream';
     return new Response(body, { status: 200, headers: { ...headers, 'Content-Type': type } });
-  } catch {
-    return new Response(null, { status: 404, headers });
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code ?? 'unknown';
+    if (code === 'ENOENT') return new Response(null, { status: 404, headers });
+    log(`app:// read failed: ${code} ${relative(root, file)}`);
+    return new Response(null, { status: 500, headers });
   }
 }

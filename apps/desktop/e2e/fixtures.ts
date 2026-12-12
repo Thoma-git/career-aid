@@ -14,7 +14,7 @@ import {
   type Page,
 } from '@playwright/test';
 
-const EXECUTABLE = join(import.meta.dirname, '../release/e2e/linux-unpacked/career-aid');
+export const EXECUTABLE = join(import.meta.dirname, '../release/e2e/linux-unpacked/career-aid');
 
 // Headless by default, so no window pops up; CI shows it on Xvfb with E2E_HEADED=1.
 const headed = process.env['E2E_HEADED'] === '1';

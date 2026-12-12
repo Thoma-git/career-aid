@@ -20,6 +20,7 @@ import { hardenSession, hardenWebContents } from './harden';
 import { startIpcHandler } from './ipc/handler';
 import { sandboxRefusal } from './sandbox-guard';
 import { showWhenReady } from './show-window';
+import { startupFailure } from './startup-failure';
 import { webPreferences } from './web-preferences';
 
 const devServerUrl = devServerUrlFor({ isPackaged: app.isPackaged, env: process.env });
@@ -33,6 +34,16 @@ let mainWindow: BrowserWindow | null = null;
 
 function log(line: string): void {
   console.error(`career-aid: ${line}`);
+}
+
+/** Explains and quits, so no process lingers without a window holding the single-instance lock. */
+function failStartup(error: unknown): void {
+  const failure = startupFailure(error, app.getPreferredSystemLanguages());
+  log(failure.logLine);
+  if (app.commandLine.getSwitchValue('ozone-platform') !== 'headless') {
+    dialog.showErrorBox(failure.title, failure.message);
+  }
+  app.exit(1);
 }
 
 function createWindow(): void {
@@ -50,11 +61,15 @@ function createWindow(): void {
   mainWindow.on('closed', () => {
     mainWindow = null;
   });
-  mainWindow.loadURL(devServerUrl ?? APP_ENTRY_URL).catch((error: unknown) => {
-    // Never leave a hidden window holding the single-instance lock.
-    console.error('career-aid: the window failed to load', error);
-    mainWindow?.show();
+  // Codes and reasons only: the URL is the app's own page.
+  mainWindow.webContents.on('did-fail-load', (_event, code, description, _url, isMainFrame) => {
+    log(`page load failed: ${String(code)} ${description}${isMainFrame ? '' : ' (sub-frame)'}`);
   });
+  mainWindow.webContents.on('render-process-gone', (_event, details) => {
+    log(`renderer gone: ${details.reason}, exit code ${String(details.exitCode)}`);
+  });
+  // The app's own page didn't load: an empty window would explain nothing.
+  mainWindow.loadURL(devServerUrl ?? APP_ENTRY_URL).catch(failStartup);
 }
 
 // Must run before `ready`.
@@ -91,7 +106,12 @@ if (refusal) {
   app.on('web-contents-created', (_event, contents) => {
     hardenWebContents(contents, {
       isAppUrl,
-      openExternal: (url) => void shell.openExternal(url),
+      openExternal: (url) => {
+        shell.openExternal(url).catch((error: unknown) => {
+          // Not the message: it can carry the URL, and later URLs point at postings.
+          log(`opening a link failed (${error instanceof Error ? error.name : 'unknown error'})`);
+        });
+      },
     });
   });
 
@@ -99,16 +119,21 @@ if (refusal) {
     app.quit();
   });
 
-  void app.whenReady().then(() => {
-    // Also hardened directly, so the baseline doesn't depend on when the default session is created.
-    hardenSession(session.defaultSession);
-    protocol.handle(APP_SCHEME, (request) => appResponse(rendererDir, request.url, readFile));
-    startIpcHandler({
-      isAppUrl,
-      isDev: !app.isPackaged,
-      appInfo: { version: app.getVersion(), platform: process.platform },
-      log,
-    });
-    createWindow();
-  });
+  void app
+    .whenReady()
+    .then(() => {
+      // Also hardened directly, so the baseline doesn't depend on when the default session is created.
+      hardenSession(session.defaultSession);
+      protocol.handle(APP_SCHEME, (request) =>
+        appResponse(rendererDir, request.url, readFile, log),
+      );
+      startIpcHandler({
+        isAppUrl,
+        isDev: !app.isPackaged,
+        appInfo: { version: app.getVersion(), platform: process.platform },
+        log,
+      });
+      createWindow();
+    })
+    .catch(failStartup);
 }
