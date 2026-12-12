@@ -8,7 +8,7 @@
 //
 // Checks: light and dark hold the same keys; aliases resolve inside their own theme;
 // colour components match hex; every listed text pair reaches 4.5:1 and every graphic
-// pair 3:1 (WCAG 2.2 AA); passed and failed graphics differ in lightness for normal,
+// pair 3:1 (WCAG 2.2 AA); every surface pair (a component fill on the surface it sits on) 1.15:1; passed and failed graphics differ in lightness for normal,
 // protan and deutan vision; workspace stripe colours differ clearly from each other.
 // Any failure exits with code 1 and leaves design-sheet.html and mockups/tokens.css untouched.
 // No dependencies: Node 22 or later.
@@ -29,6 +29,10 @@ const args = new Set(process.argv.slice(2));
 const THEMES = ['light', 'dark'];
 const TEXT = 4.5;
 const GRAPHIC = 3;
+// Component fills against the surface they sit on (roadmap M1.0a). WCAG sets no number for this, as the
+// label identifies the button; 1.15:1 keeps a filled button visible without turning it heavy grey.
+const SURFACE = 1.15;
+const MIN_RATIO = { text: TEXT, graphic: GRAPHIC, surface: SURFACE };
 const MIN_LIGHTNESS_GAP = 10; // CIELAB L*, passed vs failed graphics
 const MIN_STRIPE_DELTA_E = 20; // CIELAB ΔE76 between any two workspace stripes
 
@@ -190,6 +194,9 @@ const PAIRS = [
   ['salary.median', 'salary.range', 'graphic', 'Salary median on range'],
   ['salary.median', 'ui.card', 'graphic', 'Salary median on card'],
   ['salary.floor', 'ui.card', 'graphic', 'Salary floor on card'],
+  ['ui.secondary-foreground', 'ui.secondary', 'text', 'Secondary button label'],
+  ['ui.secondary', 'ui.background', 'surface', 'Secondary button on page'],
+  ['ui.secondary', 'ui.card', 'surface', 'Secondary button on card'],
 ];
 
 function badgePairs(theme) {
@@ -222,7 +229,7 @@ if (!errors.length) {
       const b = rgbOf(p(bg));
       if (f.alpha < 1 || b.alpha < 1) { errors.push(`${theme}: pair ${fg} / ${bg} uses a transparent colour`); continue; }
       const ratio = contrast(f.rgb, b.rgb);
-      const min = kind === 'text' ? TEXT : GRAPHIC;
+      const min = MIN_RATIO[kind];
       const ok = ratio >= min;
       contrastRows.push({ theme, fg, bg, fgHex: f.hex, bgHex: b.hex, kind, label, ratio, min, ok });
       if (!ok) errors.push(`${theme}: ${label} (${fg} ${f.hex} on ${bg} ${b.hex}) is ${ratio.toFixed(2)}:1, needs ${min}:1`);
@@ -490,6 +497,7 @@ td { padding: 6px 8px; border-bottom: 1px solid var(--extra-divider); vertical-a
 .btn.primary { background: var(--ui-primary); color: var(--ui-primary-foreground); }
 .btn.ghost { background: transparent; color: var(--ui-foreground); border-color: var(--ui-border); }
 .btn.ghost:hover { background: var(--ui-accent); }
+.btn:active { background-image: linear-gradient(var(--extra-pressed-overlay), var(--extra-pressed-overlay)); }
 .btn:focus-visible, .field:focus-visible, .nav-demo a:focus-visible { outline: ${px('focus.width')} solid var(--ui-ring); outline-offset: ${px('focus.offset')}; }
 .field { font: inherit; background: var(--ui-card); color: var(--ui-foreground); border: 1px solid var(--ui-input); border-radius: ${px('radius.lg')}; padding: 6px 10px; width: 100%; max-width: 260px; }
 .field::placeholder { color: var(--ui-muted-foreground); }
@@ -556,7 +564,7 @@ footer { margin-top: 64px; padding-top: 16px; border-top: 1px solid var(--ui-bor
     <h1>Design sheet</h1>
     <p class="lede">The tokens behind every career-aid screen, in light and dark: direction B, calm workspace. Colour appears only where something needs attention, and every status also carries a word or a shape.</p>
     <ul class="facts">
-      <li>${contrastRows.length} contrast pairs, all WCAG AA</li>
+      <li>${contrastRows.length} contrast pairs, all pass</li>
       <li>${cvdRows.length} colour-vision checks</li>
       <li>8 workspace stripes</li>
       <li>Source: <code>tokens.json</code> (DTCG 2025.10)</li>
@@ -651,7 +659,7 @@ footer { margin-top: 64px; padding-top: 16px; border-top: 1px solid var(--ui-bor
 
 <section class="block" id="contrast">
   <h2>Contrast proof</h2>
-  <p>Computed by <code>build-design-sheet.mjs</code> with the WCAG 2 formula on the token values. Text needs 4.5:1, graphics and component borders 3:1. The build fails if any pair falls short, so this table can't show a failure.</p>
+  <p>Computed by <code>build-design-sheet.mjs</code> with the WCAG 2 formula on the token values. Text needs 4.5:1 and graphics and component borders 3:1 (WCAG 2.2 AA). A surface pair, a component fill on the surface it sits on, needs ${SURFACE}:1: WCAG sets no number for it, since the label identifies the button. The build fails if any pair falls short, so this table can't show a failure.</p>
   ${contrastTable}
   <h4>Colour vision</h4>
   <p class="intro">Passed and failed must differ in lightness, not only in hue, for normal, protan and deutan vision (Machado 2009 simulation). The gap is in CIELAB L*; the build needs at least ${MIN_LIGHTNESS_GAP}. Shapes and words carry the meaning as well.</p>

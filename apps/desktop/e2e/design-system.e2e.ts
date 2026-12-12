@@ -64,3 +64,17 @@ test('the release build has no kitchen-sink page', async ({ page }) => {
     expect(readFileSync(join(assets, file), 'utf8'), file).not.toMatch(/kitchen/i);
   }
 });
+
+test('a button shows a pressed overlay while held down', async ({ page }) => {
+  await goTo(page, '/dev/kitchen-sink');
+  const button = page.getByRole('link', { name: 'Go to Home' });
+  const overlay = () => button.evaluate((el) => getComputedStyle(el).backgroundImage);
+  expect(await overlay()).toBe('none');
+
+  const box = await button.boundingBox();
+  if (!box) throw new Error('the button has no box');
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  expect(await overlay()).toMatch(/^linear-gradient/);
+  await page.mouse.up();
+});

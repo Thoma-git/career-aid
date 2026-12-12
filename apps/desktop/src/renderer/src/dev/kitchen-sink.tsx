@@ -161,6 +161,14 @@ export default function KitchenSink() {
             <TooltipContent>Search</TooltipContent>
           </Tooltip>
         </div>
+        {/* The same variants on a card: secondary must stand apart from ghost on both surfaces (M1.0a). */}
+        <div className="flex flex-wrap gap-2 rounded-lg border bg-card p-4">
+          {VARIANTS.map((variant) => (
+            <Button key={variant} variant={variant}>
+              {variant} on card
+            </Button>
+          ))}
+        </div>
       </Section>
 
       <Section title="Badges">
