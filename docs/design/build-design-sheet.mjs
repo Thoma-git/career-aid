@@ -133,8 +133,7 @@ function colourOf(theme, rel) {
 function layered(theme, spec) {
   const layers = spec.split(' over ').map((rel) => colourOf(theme, rel));
   let base = layers.pop();
-  if (!layers.length) return base;
-  if (base.alpha < 1) return base;
+  if (!layers.length || base.alpha < 1) return base;
   for (const top of layers.reverse()) {
     const hex = toHex(top.rgb.map((c, i) => c * top.alpha + base.rgb[i] * (1 - top.alpha)));
     base = { rgb: hexToComponents(hex), alpha: 1, hex };
@@ -176,6 +175,14 @@ function simulate(rgb, matrix) {
 // ---------------------------------------------------------------- checks
 
 // [foreground, background, kind, what it is] — paths are relative to "<theme>.color."
+// The surfaces a button sits on. The dialog footer has the popover's colour: styles/app.css drops the
+// generated `bg-muted/50` band (M1.0c), on which no hover fill could reach the surface minimum in dark.
+const SURFACES = [
+  ['ui.background', 'on page'],
+  ['ui.card', 'on card'],
+  ['ui.popover', 'in dialog or popover'],
+];
+
 const PAIRS = [
   ['ui.foreground', 'ui.background', 'text', 'Body text on page'],
   ['ui.foreground', 'ui.card', 'text', 'Body text on card'],
@@ -226,11 +233,7 @@ const PAIRS = [
     ['ui.secondary', 'Secondary button'],
     ['ui.muted', 'Hovered ghost button'],
     ['ui.accent', 'Hovered row or menu item'],
-  ].flatMap(([fill, name]) => [
-    [fill, 'ui.background', 'surface', `${name} on page`],
-    [fill, 'ui.card', 'surface', `${name} on card`],
-    [fill, 'ui.popover', 'surface', `${name} in dialog or popover`],
-  ]),
+  ].flatMap(([fill, name]) => SURFACES.map(([surface, where]) => [fill, surface, 'surface', `${name} ${where}`])),
   // Pressed (M1.0b): the overlay over each button's fill against that fill and under its label.
   // A ghost button is pressed while hovered (muted) or, from the keyboard, straight on its surface.
   ...[
@@ -245,14 +248,6 @@ const PAIRS = [
   ]),
 ];
 
-// The surfaces a button sits on. The dialog footer has the popover's colour: styles/app.css drops the
-// generated `bg-muted/50` band (M1.0c), on which no hover fill could reach the surface minimum in dark.
-const SURFACES = [
-  ['ui.background', 'on page'],
-  ['ui.card', 'on card'],
-  ['ui.popover', 'in dialog or popover'],
-];
-
 // Fills that components/ui/button.tsx draws as a tint over the surface, so they differ by theme. The
 // opacities copy its classes; button-tints.test.ts fails if the generated file changes them. In dark the
 // destructive tint is extra.destructive-tint (tone.danger.solid) and the label ui.destructive (styles/app.css, M1.0c):
@@ -263,47 +258,41 @@ const TINTS = {
   dark: { destructive: ['extra.destructive-tint', 20, 30], outline: [30, 50] },
 };
 
-function buttonPairs(theme) {
-  const [tint, rest, hover] = TINTS[theme].destructive;
-  const outline = TINTS[theme].outline;
-  return SURFACES.flatMap(([surface, where]) => {
-    const dRest = `${tint}/${rest} over ${surface}`;
-    const dHover = `${tint}/${hover} over ${surface}`;
-    // Pressed from the keyboard sits on the rest fill, pressed with the mouse on the hovered one.
-    const destructive = [
-      [dRest, 'Destructive button'],
-      [dHover, 'Hovered destructive button'],
-      [`extra.pressed-overlay over ${dRest}`, 'Destructive button, pressed from the keyboard,'],
-      [`extra.pressed-overlay over ${dHover}`, 'Destructive button, pressed,'],
+// A tinted button on one surface: its rest and hovered fills, and the pressed overlay over each (from the
+// keyboard on the rest fill, with the mouse on the hovered one), against the surface; pressed against the
+// fill under it; the label on all four.
+function tintPairs(tint, [rest, hover], label, surface, name, where) {
+  const fills = [
+    [`${tint}/${rest} over ${surface}`, name, 'vs rest'],
+    [`${tint}/${hover} over ${surface}`, `Hovered ${name.toLowerCase()}`, 'vs hovered'],
+  ];
+  return fills.flatMap(([fill, fillName, how]) => {
+    const pressed = `extra.pressed-overlay over ${fill}`;
+    return [
+      [fill, surface, 'surface', `${fillName} ${where}`],
+      [pressed, surface, 'surface', `${name} ${where}, pressed ${how.replace('vs', 'on')}`],
+      [pressed, fill, 'surface', `${name} ${where}, pressed ${how}`],
+      [label, fill, 'text', `${fillName} label ${where}`],
+      [label, pressed, 'text', `${name} label ${where}, pressed ${how}`],
     ];
-    // Light outline: bg-background with a ui.border edge, muted on hover (its pressed and label pairs are
-    // the hovered ghost's in PAIRS). Dark: input tints under a ui.foreground label, ui.input edge (graphic
-    // pairs in PAIRS). A hovered light outline's edge blends into its fill; the fill stands out from the
-    // surface on its own, so only the edge at rest is checked (M1.0c).
-    const oRest = outline && `ui.input/${outline[0]} over ${surface}`;
-    const oHover = outline && `ui.input/${outline[1]} over ${surface}`;
-    const outlinePairs = outline
-      ? [
-          [oRest, surface, 'surface', `Outline button ${where}`],
-          [oHover, surface, 'surface', `Hovered outline button ${where}`],
-          ...[[oRest, 'from the keyboard, vs rest'], [oHover, 'vs hovered']].flatMap(([fill, how]) => [
-            [`extra.pressed-overlay over ${fill}`, fill, 'surface', `Outline button ${where}, pressed ${how}`],
-            ['ui.foreground', `extra.pressed-overlay over ${fill}`, 'text', `Outline button label ${where}, pressed ${how}`],
-          ]),
-          ...[oRest, oHover].map((fill) => ['ui.foreground', fill, 'text', `Outline button label ${where}`]),
-        ]
+  });
+}
+
+// Light outline: bg-background with a ui.border edge, muted on hover (its pressed and label pairs are the
+// hovered ghost's in PAIRS). Dark: input tints under a ui.foreground label, ui.input edge (graphic pairs in
+// PAIRS). A hovered light outline's edge blends into its fill; the fill stands out from the surface on its
+// own, so only the edge at rest is checked (M1.0c).
+function buttonPairs(theme) {
+  const { destructive, outline } = TINTS[theme];
+  return SURFACES.flatMap(([surface, where]) => [
+    ...tintPairs(destructive[0], destructive.slice(1), 'ui.destructive', surface, 'Destructive button', where),
+    ...(outline
+      ? tintPairs('ui.input', outline, 'ui.foreground', surface, 'Outline button', where)
       : [
           ['ui.muted', surface, 'surface', `Hovered outline button ${where}`],
           ['ui.border', surface, 'surface', `Outline button edge ${where}`],
-        ];
-    return [
-      ...destructive.map(([fill, name]) => [fill, surface, 'surface', `${name} ${where}`]),
-      ...destructive.map(([fill, name]) => ['ui.destructive', fill, 'text', `${name} label ${where}`]),
-      [`extra.pressed-overlay over ${dRest}`, dRest, 'surface', `Destructive button ${where}, pressed vs rest`],
-      [`extra.pressed-overlay over ${dHover}`, dHover, 'surface', `Destructive button ${where}, pressed vs hovered`],
-      ...outlinePairs,
-    ];
-  });
+        ]),
+  ]);
 }
 
 function badgePairs(theme) {
