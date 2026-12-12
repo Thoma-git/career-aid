@@ -195,9 +195,12 @@ const PAIRS = [
   ['salary.median', 'ui.card', 'graphic', 'Salary median on card'],
   ['salary.floor', 'ui.card', 'graphic', 'Salary floor on card'],
   ['ui.secondary-foreground', 'ui.secondary', 'text', 'Secondary button label'],
-  ['ui.secondary', 'ui.background', 'surface', 'Secondary button on page'],
-  ['ui.secondary', 'ui.card', 'surface', 'Secondary button on card'],
-  ['ui.secondary', 'ui.popover', 'surface', 'Secondary button in dialog or popover'],
+  // Every component fill against every surface it can sit on.
+  ...[['ui.secondary', 'Secondary button']].flatMap(([fill, name]) => [
+    [fill, 'ui.background', 'surface', `${name} on page`],
+    [fill, 'ui.card', 'surface', `${name} on card`],
+    [fill, 'ui.popover', 'surface', `${name} in dialog or popover`],
+  ]),
 ];
 
 function badgePairs(theme) {
@@ -660,7 +663,7 @@ footer { margin-top: 64px; padding-top: 16px; border-top: 1px solid var(--ui-bor
 
 <section class="block" id="contrast">
   <h2>Contrast proof</h2>
-  <p>Computed by <code>build-design-sheet.mjs</code> with the WCAG 2 formula on the token values. Text needs 4.5:1 and graphics and component borders 3:1 (WCAG 2.2 AA). A surface pair, a component fill on the surface it sits on, needs ${SURFACE}:1: WCAG sets no number for it, since the label identifies the button. The build fails if any pair falls short, so this table can't show a failure.</p>
+  <p>Computed by <code>build-design-sheet.mjs</code> with the WCAG 2 formula on the token values. Text needs ${TEXT}:1 and graphics and component borders ${GRAPHIC}:1 (WCAG 2.2 AA). A surface pair, a component fill on the surface it sits on, needs ${SURFACE}:1: WCAG sets no number for it, since the label identifies the button. The build fails if any pair falls short, so this table can't show a failure.</p>
   ${contrastTable}
   <h4>Colour vision</h4>
   <p class="intro">Passed and failed must differ in lightness, not only in hue, for normal, protan and deutan vision (Machado 2009 simulation). The gap is in CIELAB L*; the build needs at least ${MIN_LIGHTNESS_GAP}. Shapes and words carry the meaning as well.</p>

@@ -74,9 +74,7 @@ test('a button shows a pressed overlay while held down', async ({ page }) => {
   const overlay = () => button.evaluate((el) => getComputedStyle(el).backgroundImage);
   expect(await overlay()).toBe('none');
 
-  const box = await button.boundingBox();
-  if (!box) throw new Error('the button has no box');
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await button.hover();
   await page.mouse.down();
   expect(await overlay()).toMatch(/^linear-gradient/);
   await page.mouse.up();
