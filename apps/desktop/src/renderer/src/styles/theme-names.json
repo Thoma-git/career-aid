@@ -65,7 +65,8 @@
       "placeholder",
       "link",
       "scrim",
-      "pressed-overlay"
+      "pressed-overlay",
+      "destructive-tint"
     ],
     "fit": [
       "fit-strong-fg",

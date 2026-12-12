@@ -49,3 +49,27 @@
     background-color: var(--muted);
   }
 }
+
+/* Destructive tint in dark (M1.0c): button.tsx and badge.tsx tint the fill with the label's own colour
+   (`dark:bg-destructive/20`, hover `/30`). In dark the label is a light red, and a tint of it, once the
+   pressed overlay lightens it, leaves the label below 4.5:1. The tint is drawn from destructive-tint
+   (tone.danger.solid) at the same opacities, which `pnpm design-check` measures; button-tints.test.ts
+   fails if the generated classes change. */
+@layer utilities {
+  .dark [class~='dark:bg-destructive/20'] {
+    background-color: color-mix(in srgb, var(--destructive-tint) 20%, transparent);
+  }
+  /* Like the ghost-hover rule above, it skips `@media (hover: hover)` so the E2E test sees it. */
+  .dark [class~='dark:hover:bg-destructive/30']:hover {
+    background-color: color-mix(in srgb, var(--destructive-tint) 30%, transparent);
+  }
+}
+
+/* Dialog footer (M1.0c): dialog.tsx gives it a `bg-muted/50` band, on which a hovered ghost or outline
+   button stays below the surface minimum in both themes. The footer keeps its top border and takes the
+   popover's colour, where `pnpm design-check` measures every button fill. */
+@layer utilities {
+  [data-slot='dialog-footer'][class~='bg-muted/50'] {
+    background-color: transparent;
+  }
+}

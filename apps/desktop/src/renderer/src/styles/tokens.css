@@ -39,6 +39,7 @@
   --color-link: var(--link);
   --color-scrim: var(--scrim);
   --color-pressed-overlay: var(--pressed-overlay);
+  --color-destructive-tint: var(--destructive-tint);
   --color-fit-strong-fg: var(--fit-strong-fg);
   --color-fit-strong-bg: var(--fit-strong-bg);
   --color-fit-strong-border: var(--fit-strong-border);
@@ -262,7 +263,7 @@
   --muted-foreground: #65656c;
   --accent: #e6e6e9;
   --accent-foreground: #18181b;
-  --destructive: #a11d14;
+  --destructive: #8a1810;
   --destructive-foreground: #ffffff;
   --border: #e4e4e7;
   --input: #8a8a93;
@@ -287,6 +288,7 @@
   --link: #4f5bd5;
   --scrim: rgb(24 24 27 / 0.4);
   --pressed-overlay: rgb(24 24 27 / 0.12);
+  --destructive-tint: #8a1810;
   --fit-strong-fg: #1e6b34;
   --fit-strong-bg: #e6f4ea;
   --fit-strong-border: #e6f4ea;
@@ -446,8 +448,8 @@
   --muted-foreground: #a1a1aa;
   --accent: #2e2e32;
   --accent-foreground: #ededef;
-  --destructive: #cc3d35;
-  --destructive-foreground: #ffffff;
+  --destructive: #fbc4bf;
+  --destructive-foreground: #121214;
   --border: #2c2c31;
   --input: #75757e;
   --ring: #8b93f0;
@@ -471,6 +473,7 @@
   --link: #8b93f0;
   --scrim: rgb(0 0 0 / 0.65);
   --pressed-overlay: rgb(237 237 239 / 0.16);
+  --destructive-tint: #cc3d35;
   --fit-strong-fg: #86dba2;
   --fit-strong-bg: #173322;
   --fit-strong-border: #173322;
@@ -513,7 +516,7 @@
   --status-accepted-fg: #86dba2;
   --status-accepted-bg: #173322;
   --status-accepted-border: #173322;
-  --status-rejected-fg: #f7a39c;
+  --status-rejected-fg: #fbc4bf;
   --status-rejected-bg: #3f1a18;
   --status-rejected-border: #3f1a18;
   --status-withdrawn-fg: #bdbdc5;
@@ -547,7 +550,7 @@
   --filter-pass-fg: #86dba2;
   --filter-pass-bg: #173322;
   --filter-pass-border: #173322;
-  --filter-fail-fg: #f7a39c;
+  --filter-fail-fg: #fbc4bf;
   --filter-fail-bg: #3f1a18;
   --filter-fail-border: #3f1a18;
   --filter-unknown-fg: #bdbdc5;
@@ -580,7 +583,7 @@
   --diff-added-fg: #86dba2;
   --diff-added-bg: #173322;
   --diff-added-border: #173322;
-  --diff-removed-fg: #f7a39c;
+  --diff-removed-fg: #fbc4bf;
   --diff-removed-bg: #3f1a18;
   --diff-removed-border: #3f1a18;
   --feedback-dismiss-fg: #bdbdc5;
@@ -592,7 +595,7 @@
   --feedback-warning-fg: #f6c76e;
   --feedback-warning-bg: #3a2b0e;
   --feedback-warning-border: #3a2b0e;
-  --feedback-error-fg: #f7a39c;
+  --feedback-error-fg: #fbc4bf;
   --feedback-error-bg: #3f1a18;
   --feedback-error-border: #3f1a18;
   --feedback-local-fg: #86dba2;

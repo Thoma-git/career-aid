@@ -113,3 +113,52 @@ test('a ghost button hovered in dark gets the full muted fill', async ({ page })
   });
   expect(fill).toBe(muted);
 });
+
+test('in dark the destructive tint comes from destructive-tint, at rest and hovered', async ({
+  page,
+}) => {
+  // The release build has no destructive button, so this lays one with button.tsx's classes into the page.
+  await chooseTheme(page, 'Dark');
+  await page.evaluate(() => {
+    const probe = document.createElement('button');
+    probe.id = 'destructive-probe';
+    probe.className =
+      'bg-destructive/10 text-destructive hover:bg-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30';
+    probe.textContent = 'Delete';
+    document.body.append(probe);
+  });
+  const probe = page.locator('#destructive-probe');
+  const fillAndSwatch = (percent: number) =>
+    probe.evaluate((el, pct) => {
+      const swatch = document.createElement('div');
+      swatch.style.backgroundColor = `color-mix(in srgb, var(--destructive-tint) ${String(pct)}%, transparent)`;
+      document.body.append(swatch);
+      const colours = [
+        getComputedStyle(el).backgroundColor,
+        getComputedStyle(swatch).backgroundColor,
+      ];
+      swatch.remove();
+      return colours;
+    }, percent);
+
+  const [rest, restSwatch] = await fillAndSwatch(20);
+  expect(rest).toBe(restSwatch);
+  await probe.hover();
+  const [hovered, hoverSwatch] = await fillAndSwatch(30);
+  expect(hovered).toBe(hoverSwatch);
+});
+
+test('the dialog footer has no grey band', async ({ page }) => {
+  // dialog.tsx's footer classes, laid into the page: the footer takes the popover's colour beneath it.
+  await page.evaluate(() => {
+    const footer = document.createElement('div');
+    footer.id = 'footer-probe';
+    footer.setAttribute('data-slot', 'dialog-footer');
+    footer.className = 'border-t bg-muted/50 p-4';
+    document.body.append(footer);
+  });
+  const fill = await page
+    .locator('#footer-probe')
+    .evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(fill).toBe('rgba(0, 0, 0, 0)');
+});
