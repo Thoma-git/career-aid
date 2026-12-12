@@ -335,6 +335,9 @@ importers:
 
   .:
     devDependencies:
+      '@career-aid/core':
+        specifier: workspace:*
+        version: link:packages/core
       '@commitlint/cli':
         specifier: 'catalog:'
         version: 21.3.0(conventional-commits-parser@7.1.4)(typescript@6.0.3)
@@ -493,6 +496,10 @@ importers:
         version: 5.1.2(@types/node@24.19.4)(@vitest/coverage-v8@5.1.2)(vite@8.4.1(@types/node@24.19.4)(jiti@2.7.0)(yaml@2.9.1))
 
   packages/core:
+    dependencies:
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
     devDependencies:
       fast-check:
         specifier: 'catalog:'

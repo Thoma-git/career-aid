@@ -9,5 +9,10 @@
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true
   },
-  "include": ["*.config.ts", "*.config.js", "scripts"]
+  "include": ["*.config.ts", "*.config.js", "scripts"],
+  "references": [
+    {
+      "path": "./packages/core"
+    }
+  ]
 }
