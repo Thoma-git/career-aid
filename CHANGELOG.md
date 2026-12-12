@@ -11,7 +11,7 @@ All notable changes to career-aid are documented here. The format follows [Keep 
 
 ### Changed
 
-- In light mode, secondary buttons now have a darker fill, so they stand out from plain (ghost) buttons on the page and on cards.
+- Secondary buttons have a stronger fill (darker in light mode, lighter in dark mode), so they stand out from plain (ghost) buttons on the page, on cards and in dialogs.
 - Every button darkens (light mode) or lightens (dark mode) while you hold it down, so a press is visible.
 
 ### For developers
@@ -20,7 +20,7 @@ All notable changes to career-aid are documented here. The format follows [Keep 
 - IPC procedures need an output schema; inputs may contain only strict objects and plain values at any depth (no records, `any` or `unknown`).
 - The Claude Code hook runs the privacy guard in the repository a commit targets (`git -C dir`, `cd dir && git commit`) and blocks when it can't tell which one.
 - A test proves the i18n check fails on a hard-coded string and a missing key; the Typst download times out after 120 s.
-- `pnpm design-check` checks "surface" pairs, a component fill against page and card, at 1.15:1 or more; the pressed overlay is the `extra.pressed-overlay` token.
+- `pnpm design-check` checks "surface" pairs, a component fill against page, card and popover, at 1.15:1 or more; the pressed overlay is the `extra.pressed-overlay` token.
 
 ## [0.1.0] - 2026-12-12
 

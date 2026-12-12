@@ -197,6 +197,7 @@ const PAIRS = [
   ['ui.secondary-foreground', 'ui.secondary', 'text', 'Secondary button label'],
   ['ui.secondary', 'ui.background', 'surface', 'Secondary button on page'],
   ['ui.secondary', 'ui.card', 'surface', 'Secondary button on card'],
+  ['ui.secondary', 'ui.popover', 'surface', 'Secondary button in dialog or popover'],
 ];
 
 function badgePairs(theme) {
@@ -497,7 +498,7 @@ td { padding: 6px 8px; border-bottom: 1px solid var(--extra-divider); vertical-a
 .btn.primary { background: var(--ui-primary); color: var(--ui-primary-foreground); }
 .btn.ghost { background: transparent; color: var(--ui-foreground); border-color: var(--ui-border); }
 .btn.ghost:hover { background: var(--ui-accent); }
-.btn:active { background-image: linear-gradient(var(--extra-pressed-overlay), var(--extra-pressed-overlay)); }
+.btn:active:not(:disabled, [aria-disabled='true']) { background-image: linear-gradient(var(--extra-pressed-overlay), var(--extra-pressed-overlay)); }
 .btn:focus-visible, .field:focus-visible, .nav-demo a:focus-visible { outline: ${px('focus.width')} solid var(--ui-ring); outline-offset: ${px('focus.offset')}; }
 .field { font: inherit; background: var(--ui-card); color: var(--ui-foreground); border: 1px solid var(--ui-input); border-radius: ${px('radius.lg')}; padding: 6px 10px; width: 100%; max-width: 260px; }
 .field::placeholder { color: var(--ui-muted-foreground); }

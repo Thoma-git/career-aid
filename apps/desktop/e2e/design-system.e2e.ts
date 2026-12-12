@@ -66,8 +66,11 @@ test('the release build has no kitchen-sink page', async ({ page }) => {
 });
 
 test('a button shows a pressed overlay while held down', async ({ page }) => {
-  await goTo(page, '/dev/kitchen-sink');
+  // The not-found page's "Go to Home" is a Button rendered as a link; the release build has no
+  // kitchen sink, so this is the button E2E can reach. The overlay rule is the same for every variant.
+  await goTo(page, '/no-such-page');
   const button = page.getByRole('link', { name: 'Go to Home' });
+  await expect(button).toBeVisible();
   const overlay = () => button.evaluate((el) => getComputedStyle(el).backgroundImage);
   expect(await overlay()).toBe('none');
 
