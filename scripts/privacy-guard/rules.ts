@@ -72,6 +72,31 @@ const SECRETS: [string, RegExp][] = [
   ['private key', /-----BEGIN [A-Z ]*PRIVATE KEY-----/g],
 ];
 
+/** Binary formats whose content the text rules can't read: governed by the path rules alone. */
+const KNOWN_BINARY = new Set([...BINARY_EXTENSIONS, 'ttf', 'otf', 'woff', 'woff2']);
+
+/**
+ * Checks a file as git stores it. UTF-16 text (with a byte-order mark) is decoded first. Any other
+ * file with NUL bytes is binary: a known type goes to the path rules alone, and an unknown one
+ * (a zip, a database) is blocked, because its content can't be checked.
+ */
+export function checkBytes(path: string, bytes: Uint8Array): Finding[] {
+  const [a, b] = bytes;
+  if (a === 0xff && b === 0xfe) return checkFile(path, new TextDecoder('utf-16le').decode(bytes));
+  if (a === 0xfe && b === 0xff) return checkFile(path, new TextDecoder('utf-16be').decode(bytes));
+  if (!bytes.includes(0)) return checkFile(path, new TextDecoder().decode(bytes));
+  const ext = posix.extname(path).slice(1).toLowerCase();
+  if (KNOWN_BINARY.has(ext)) return checkFile(path, '');
+  return [
+    ...checkPath(path),
+    {
+      path,
+      rule: 'binary',
+      message: 'binary file of a type the guard cannot read (decision 0017)',
+    },
+  ];
+}
+
 export function checkFile(path: string, text: string): Finding[] {
   return [...checkPath(path), ...(SKIP_CONTENT.has(path) ? [] : checkText(path, text))];
 }

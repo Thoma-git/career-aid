@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { checkFile } from './rules.ts';
+import { checkBytes, checkFile } from './rules.ts';
 
 // Personal-looking values and keys are assembled at run time, so this file
 // never contains one literally and passes the guard it tests.
@@ -190,5 +190,33 @@ describe('secrets', () => {
 describe('files skipped by the content checks', () => {
   it('skips the lockfile', () => {
     expect(rules('pnpm-lock.yaml', at('someone', 'gmail.com'))).toEqual([]);
+  });
+});
+
+describe('checkBytes', () => {
+  const key = ['sk', 'ant', 'api03'].join('-') + '-' + 'A1b2C3d4E5'.repeat(4);
+  const rules = (path: string, bytes: Uint8Array) => checkBytes(path, bytes).map((f) => f.rule);
+
+  it('checks UTF-8 text', () => {
+    expect(rules('notes.txt', Buffer.from(`key ${key}\n`))).toEqual(['secret']);
+  });
+
+  it('checks UTF-16 text that starts with a byte-order mark', () => {
+    const le = Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(`key ${key}\n`, 'utf16le')]);
+    const be = Buffer.from(le);
+    be.swap16();
+    expect(rules('notes.txt', le)).toEqual(['secret']);
+    expect(rules('notes.csv', be)).toEqual(['secret']);
+  });
+
+  it('blocks other files with NUL bytes, such as a zip or a database', () => {
+    expect(rules('backup.zip', Buffer.from('PK\x03\x04\0\0data'))).toEqual(['binary']);
+    expect(rules('notes.txt', Buffer.from(`\0${key}`))).toEqual(['binary']);
+  });
+
+  it('leaves known binary types to the path rules', () => {
+    expect(rules('docs/design/a.png', Buffer.from('\x89PNG\0\0'))).toEqual([]);
+    expect(rules('docs/design/templates/fonts/Inter.ttf', Buffer.from('\0\x01\0\0'))).toEqual([]);
+    expect(rules('docs/a.pdf', Buffer.from('%PDF\0'))).toEqual(['binary']);
   });
 });
