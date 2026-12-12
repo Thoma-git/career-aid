@@ -3,6 +3,8 @@
 // The main process has no i18next yet, so this message carries its own English and German text,
 // picked by the same rule as the UI's pickLanguage.
 
+import { systemLanguage } from './system-language';
+
 interface Refusal {
   title: string;
   message: string;
@@ -41,5 +43,5 @@ interface Launch {
 export function sandboxRefusal({ hasSwitch, env, preferredLanguages }: Launch): Refusal | null {
   const off = SANDBOX_OFF.some(hasSwitch) || env['ELECTRON_DISABLE_SANDBOX'] !== undefined;
   if (!off) return null;
-  return preferredLanguages[0]?.toLowerCase().split('-')[0] === 'de' ? TEXT.de : TEXT.en;
+  return TEXT[systemLanguage(preferredLanguages)];
 }

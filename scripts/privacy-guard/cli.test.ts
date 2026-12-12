@@ -5,13 +5,9 @@ import { dirname, join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { fakeKey, gitEnv as env } from './test-support.ts';
+
 const CLI = join(import.meta.dirname, 'cli.ts');
-// The parent's environment without GIT_* variables, so a git hook's index or directory can't leak
-// into the temporary repositories (works on every OS, unlike a hand-built PATH).
-const env = Object.fromEntries(
-  Object.entries(process.env).filter(([name]) => !name.toUpperCase().startsWith('GIT_')),
-);
-const fakeKey = ['sk', 'ant', 'api03'].join('-') + '-' + 'A1b2C3d4E5'.repeat(4);
 
 let repo: string;
 

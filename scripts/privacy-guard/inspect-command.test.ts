@@ -56,6 +56,45 @@ describe('inspectCommand', () => {
     }
   });
 
+  it('blocks skipping the git hooks behind a shell wrapper or git config', () => {
+    for (const cmd of [
+      'bash -c "git commit --no-verify -m x"',
+      "sh -c 'git commit -n -m x'",
+      "zsh -lc 'cd .. && git commit -nm x'",
+      'eval "git commit -n -m x"',
+      'bash -c "LEFTHOOK=0 git commit -m x"',
+      'g\\it commit -n -m x',
+      'git comm\\it -n -m x',
+      '"git" commit -n -m x',
+      "git 'commit' -n -m x",
+      'git -c alias.ci="commit --no-verify" ci -m x',
+      'git -c alias.ci=commit ci -n -m x',
+      'git config alias.ci "commit -n"',
+      'git config --global alias.ci "commit --no-verify"',
+      'GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/dev/null git commit -m x',
+      "GIT_CONFIG_PARAMETERS=\"'core.hooksPath'='/dev/null'\" git commit -m x",
+      'export GIT_CONFIG_COUNT=1',
+      'git config set alias.ci "commit -n"',
+      'git config set core.hooksPath /dev/null',
+      'git config --add core.hooksPath /dev/null',
+      'git --config-env=core.hooksPath=HP commit -m x',
+      'GIT_CONFIG_GLOBAL=/tmp/x git commit -m x',
+      'GIT_CONFIG_SYSTEM=/tmp/x git commit -m x',
+      'GIT_CONFIG=/tmp/x git commit -m x',
+      'bash -c -- "git commit -n -m x"',
+      "bash <<'EOF'\ngit commit -n -m x\nEOF",
+      'sh -s <<EOF\ngit commit --no-verify -m x\nEOF',
+      'echo "git commit -n -m x" | bash',
+    ]) {
+      expect(inspectCommand(cmd).block, cmd).toMatch(/hooks/);
+    }
+  });
+
+  it('checks a commit inside a shell wrapper', () => {
+    expect(inspectCommand('bash -c "git commit -m x"')).toEqual({ mode: '--staged' });
+    expect(inspectCommand("sh -c 'git commit -am x'")).toEqual({ mode: '--worktree' });
+  });
+
   it('ignores hook flags mentioned outside git commands', () => {
     for (const cmd of [
       "cat > docs/a.md <<'EOF'\nNever use --no-verify or core.hooksPath.\nEOF\nwc -l docs/a.md",

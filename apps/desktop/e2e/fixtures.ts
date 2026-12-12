@@ -14,10 +14,29 @@ import {
   type Page,
 } from '@playwright/test';
 
-const EXECUTABLE = join(import.meta.dirname, '../release/e2e/linux-unpacked/career-aid');
+export const EXECUTABLE = join(import.meta.dirname, '../release/e2e/linux-unpacked/career-aid');
 
 // Headless by default, so no window pops up; CI shows it on Xvfb with E2E_HEADED=1.
 const headed = process.env['E2E_HEADED'] === '1';
+
+/**
+ * The environment of a launch in a throwaway `home`: the OS language the app sees (a BCP 47 tag)
+ * and every XDG folder inside that home, so nothing touches the developer's own profile.
+ */
+export function launchEnv(home: string, systemLanguage: string): Record<string, string> {
+  const posixLocale = systemLanguage.replace('-', '_');
+  return {
+    ...(process.env as Record<string, string>),
+    LANG: `${posixLocale}.UTF-8`,
+    LANGUAGE: posixLocale,
+    LC_ALL: '',
+    HOME: home,
+    XDG_CONFIG_HOME: join(home, '.config'),
+    XDG_DATA_HOME: join(home, '.local/share'),
+    XDG_STATE_HOME: join(home, '.local/state'),
+    XDG_CACHE_HOME: join(home, '.cache'),
+  };
+}
 
 interface Fixtures {
   app: ElectronApplication;
@@ -47,7 +66,6 @@ export const test = base.extend<Fixtures>({
 
   app: async ({ pageErrors, systemLanguage }, use, testInfo) => {
     const home = await mkdtemp(join(tmpdir(), 'career-aid-e2e-'));
-    const posixLocale = systemLanguage.replace('-', '_');
     try {
       const app = await electron.launch({
         executablePath: EXECUTABLE,
@@ -55,17 +73,7 @@ export const test = base.extend<Fixtures>({
         chromiumSandbox: true,
         // The developer's own locale must not change what the tests see (spec §15: the app follows it).
         args: [`--lang=${systemLanguage}`, ...(headed ? [] : ['--ozone-platform=headless'])],
-        env: {
-          ...process.env,
-          LANG: `${posixLocale}.UTF-8`,
-          LANGUAGE: posixLocale,
-          LC_ALL: '',
-          HOME: home,
-          XDG_CONFIG_HOME: join(home, '.config'),
-          XDG_DATA_HOME: join(home, '.local/share'),
-          XDG_STATE_HOME: join(home, '.local/state'),
-          XDG_CACHE_HOME: join(home, '.cache'),
-        },
+        env: launchEnv(home, systemLanguage),
       });
       try {
         // Context-wide listeners, attached before the first page has run any script.

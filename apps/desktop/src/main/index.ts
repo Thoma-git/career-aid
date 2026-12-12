@@ -16,10 +16,12 @@ import {
   devServerUrlFor,
   isSameOrigin,
 } from './app-protocol';
+import { errorTag } from './error-tag';
 import { hardenSession, hardenWebContents } from './harden';
 import { startIpcHandler } from './ipc/handler';
 import { sandboxRefusal } from './sandbox-guard';
 import { showWhenReady } from './show-window';
+import { startupFailure } from './startup-failure';
 import { webPreferences } from './web-preferences';
 
 const devServerUrl = devServerUrlFor({ isPackaged: app.isPackaged, env: process.env });
@@ -33,6 +35,23 @@ let mainWindow: BrowserWindow | null = null;
 
 function log(line: string): void {
   console.error(`career-aid: ${line}`);
+}
+
+/** Shows the message (no box when headless: there is no display) and quits with exit code 1. */
+function explainAndQuit({ title, message }: { title: string; message: string }): void {
+  if (app.commandLine.getSwitchValue('ozone-platform') !== 'headless') {
+    dialog.showErrorBox(title, message);
+  }
+  app.exit(1);
+}
+
+/** Explains and quits, so no process lingers without a window holding the single-instance lock. */
+function failStartup(error: unknown): void {
+  const failure = startupFailure(error, app.getPreferredSystemLanguages());
+  log(failure.logLine);
+  // The full error only in development: packaged logs keep to classes and codes.
+  if (!app.isPackaged) console.error(error);
+  explainAndQuit(failure);
 }
 
 function createWindow(): void {
@@ -50,10 +69,18 @@ function createWindow(): void {
   mainWindow.on('closed', () => {
     mainWindow = null;
   });
+  // Codes and reasons only: the URL is the app's own page.
+  mainWindow.webContents.on('did-fail-load', (_event, code, description, _url, isMainFrame) => {
+    log(`page load failed: ${String(code)} ${description}${isMainFrame ? '' : ' (sub-frame)'}`);
+  });
+  mainWindow.webContents.on('render-process-gone', (_event, details) => {
+    log(`renderer gone: ${details.reason}, exit code ${String(details.exitCode)}`);
+  });
+  // The app's own page didn't load: an empty window would explain nothing. ERR_ABORTED only
+  // means a newer navigation took over, such as the dev server reloading the page.
   mainWindow.loadURL(devServerUrl ?? APP_ENTRY_URL).catch((error: unknown) => {
-    // Never leave a hidden window holding the single-instance lock.
-    console.error('career-aid: the window failed to load', error);
-    mainWindow?.show();
+    if ((error as { code?: unknown }).code === 'ERR_ABORTED') return;
+    failStartup(error);
   });
 }
 
@@ -70,10 +97,7 @@ if (refusal) {
   // only, and with no display at all (headless) it can't open one.
   console.error(`${refusal.title}\n${refusal.message}`);
   void app.whenReady().then(() => {
-    if (app.commandLine.getSwitchValue('ozone-platform') !== 'headless') {
-      dialog.showErrorBox(refusal.title, refusal.message);
-    }
-    app.exit(1);
+    explainAndQuit(refusal);
   });
 } else if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -91,7 +115,11 @@ if (refusal) {
   app.on('web-contents-created', (_event, contents) => {
     hardenWebContents(contents, {
       isAppUrl,
-      openExternal: (url) => void shell.openExternal(url),
+      openExternal: (url) => {
+        shell.openExternal(url).catch((error: unknown) => {
+          log(`opening a link failed: ${errorTag(error)}`);
+        });
+      },
     });
   });
 
@@ -99,16 +127,21 @@ if (refusal) {
     app.quit();
   });
 
-  void app.whenReady().then(() => {
-    // Also hardened directly, so the baseline doesn't depend on when the default session is created.
-    hardenSession(session.defaultSession);
-    protocol.handle(APP_SCHEME, (request) => appResponse(rendererDir, request.url, readFile));
-    startIpcHandler({
-      isAppUrl,
-      isDev: !app.isPackaged,
-      appInfo: { version: app.getVersion(), platform: process.platform },
-      log,
-    });
-    createWindow();
-  });
+  void app
+    .whenReady()
+    .then(() => {
+      // Also hardened directly, so the baseline doesn't depend on when the default session is created.
+      hardenSession(session.defaultSession);
+      protocol.handle(APP_SCHEME, (request) =>
+        appResponse(rendererDir, request.url, readFile, log),
+      );
+      startIpcHandler({
+        isAppUrl,
+        isDev: !app.isPackaged,
+        appInfo: { version: app.getVersion(), platform: process.platform },
+        log,
+      });
+      createWindow();
+    })
+    .catch(failStartup);
 }

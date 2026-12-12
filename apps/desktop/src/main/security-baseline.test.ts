@@ -23,6 +23,8 @@ import { isAllowedSender, type IpcSender } from './ipc/sender';
 import { sandboxRefusal } from './sandbox-guard';
 import { webPreferences } from './web-preferences';
 
+const noLog = () => {};
+
 describe('renderer web preferences', () => {
   const prefs = webPreferences('/app/out/preload/index.cjs');
 
@@ -103,7 +105,7 @@ describe('app:// protocol', () => {
       'ttf',
       'txt',
     ]) {
-      const response = await appResponse(root, `app://career-aid/a.${ext}`, read);
+      const response = await appResponse(root, `app://career-aid/a.${ext}`, read, noLog);
       expect(response.headers.get('content-type'), ext).not.toBe('application/octet-stream');
     }
   });
@@ -122,7 +124,7 @@ describe('app:// protocol', () => {
 
   it('serves every file with the strict CSP and a content type', async () => {
     const readFile = vi.fn(() => Promise.resolve(Buffer.from('<html></html>')));
-    const response = await appResponse(root, 'app://career-aid/index.html', readFile);
+    const response = await appResponse(root, 'app://career-aid/index.html', readFile, noLog);
 
     expect(response.status).toBe(200);
     expect(response.headers.get('content-security-policy')).toBe(RELEASE_CSP);
@@ -135,9 +137,43 @@ describe('app:// protocol', () => {
     const missing = Object.assign(new Error('missing'), { code: 'ENOENT' });
     const readFile = vi.fn(() => Promise.reject(missing));
 
-    expect((await appResponse(root, 'app://career-aid/..%2f..%2fx', readFile)).status).toBe(404);
-    expect((await appResponse(root, 'app://career-aid/nope.js', readFile)).status).toBe(404);
+    expect((await appResponse(root, 'app://career-aid/..%2f..%2fx', readFile, noLog)).status).toBe(
+      404,
+    );
+    expect((await appResponse(root, 'app://career-aid/nope.js', readFile, noLog)).status).toBe(404);
     expect(readFile).toHaveBeenCalledTimes(1);
+  });
+
+  it('answers 404 for a folder or a path through a file, without logging', async () => {
+    const log = vi.fn<(line: string) => void>();
+    for (const code of ['EISDIR', 'ENOTDIR']) {
+      const error = Object.assign(new Error(code), { code });
+      const response = await appResponse(
+        root,
+        'app://career-aid/assets',
+        () => Promise.reject(error),
+        log,
+      );
+      expect(response.status, code).toBe(404);
+    }
+    expect(log).not.toHaveBeenCalled();
+  });
+
+  it('answers 500 for a file it cannot read, and logs the code and the file', async () => {
+    const denied = Object.assign(new Error('denied'), { code: 'EACCES' });
+    const log = vi.fn<(line: string) => void>();
+    const response = await appResponse(
+      root,
+      'app://career-aid/assets/a.js',
+      () => Promise.reject(denied),
+      log,
+    );
+
+    expect(response.status).toBe(500);
+    expect(response.headers.get('content-security-policy')).toBe(RELEASE_CSP);
+    expect(log.mock.calls).toEqual([
+      [`app:// read failed: Error EACCES ${join('assets', 'a.js')}`],
+    ]);
   });
 });
 

@@ -1,5 +1,6 @@
 // Checks a packaged binary's fuses against the configuration in src/main/fuses.ts (spec §3, MUST),
-// so the release gate and the config can't drift apart. Used by the release workflow:
+// so the release gate and the config can't drift apart. Used by the release workflow, and by CI
+// on the E2E build of every push:
 //   node scripts/check-fuses.ts <path to the career-aid binary> [release|e2e]
 // Exit codes: 0 fused as configured, 1 a fuse differs or is missing.
 import { FuseState, FuseV1Options, getCurrentFuseWire } from '@electron/fuses';
@@ -33,7 +34,7 @@ export function fuseMismatches(
 
 if (import.meta.main) {
   const [binary, build = 'release'] = process.argv.slice(2);
-  if (!binary) {
+  if (!binary || (build !== 'release' && build !== 'e2e')) {
     console.error('usage: check-fuses.ts <binary> [release|e2e]');
     process.exit(1);
   }

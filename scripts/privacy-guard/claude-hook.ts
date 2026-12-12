@@ -1,6 +1,7 @@
 // Claude Code PreToolUse hook for Bash (decision 0017). Coding agents get the
 // same privacy guard as the git hooks, and can't commit around it.
-// Exit 2 blocks the tool call and shows stderr to the agent.
+// Exit 2 blocks the tool call and shows stderr to the agent. Any other non-zero exit lets the
+// call run, so every failure here exits 2 (fail closed).
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -29,4 +30,11 @@ function main(): number {
   return result.status === 0 ? 0 : 2;
 }
 
-process.exitCode = main();
+try {
+  process.exitCode = main();
+} catch (error) {
+  console.error(
+    `privacy-guard hook failed, so the command is blocked: ${error instanceof Error ? error.message : String(error)}`,
+  );
+  process.exitCode = 2;
+}

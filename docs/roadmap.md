@@ -4,7 +4,7 @@ Started 2026-12-08 · Owner: Thoma-git · Decisions: [0012](decisions/0012-roadm
 
 This is the single place that tracks progress from an empty repository to a polished v1.0. The spec says **what** to build; this file says **in which order, in which steps, and how each step is checked**. Evidence (spike results, demo notes) goes to [`milestones.md`](milestones.md); decisions go to [`decisions/`](decisions/).
 
-> **▶ Current step:** M0.gate — Milestone gate v0.1.0
+> **▶ Current step:** M0.gate — Release v0.1.0
 
 ---
 
@@ -188,7 +188,8 @@ Results go to `milestones.md`; a failed spike is raised with the owner before M1
 
 ### Gate
 
-- [ ] **M0.gate** · M · Spec §17 M0 criteria green · `/security-review` + `pr-review-toolkit` · 👤 demo: install the v0.1.0-rc.1 AppImage, open the empty shell, switch language and theme, see the kitchen sink in a dev build · demo note · tag v0.1.0 · retro.
+- [x] **M0.gate-a** · M · Gate review fixes, split from M0.gate: `/security-review` and the `pr-review-toolkit` agents over the whole M0 code. Fixed: the Claude hook fails closed and sees through `bash -c`, `eval`, git aliases and `GIT_CONFIG_*`; the privacy guard reads UTF-16 and blocks unknown binaries; startup and page-load failures explain and quit; `app://`, IPC and renderer logs keep codes and classes; E2E proof of the running baseline (windows, navigation, permissions, CSP, sandbox refusal); E2E fuses checked in CI. Spec §17 M0 criteria checked. 🔒 — 2026-12-12, PR #47
+- [ ] **M0.gate** · M · Release part of the gate (the review is M0.gate-a) · tag v0.1.0-rc.1 · 👤 demo: install the v0.1.0-rc.1 AppImage, open the empty shell, switch language and theme, see the kitchen sink in a dev build · demo note · tag v0.1.0 · retro.
 
 ---
 
@@ -196,6 +197,7 @@ Results go to `milestones.md`; a failed spike is raised with the owner before M1
 
 Spec §4, §5, §15 (profiles, locale presets), §17 M1. 🔒
 
+- [ ] **M1.0** · S · Error reporting and IPC schema hardening, deferred from the M0 gate review: renderer errors (window `error`, `unhandledrejection`, router errors) forwarded to the main log by code and class, with a translated error screen on the root route; the procedure builder refuses non-strict nested objects and records; output schemas for procedures; a test proving the i18n lint fails on a hard-coded string and a missing key; a timeout on the Typst download; a one-time warning when the theme or language choice can't be saved; the Claude hook runs the guard in the repository a commit targets (`git -C dir`, `cd dir && git commit`), not only in its own folder. 🔒
 - [ ] **M1.1** · M · Shared types and manifest schema: ULID ids, ISO dates (month precision), `I18nText`, `Provenance`, `Visibility`, `career-aid.json`; JSON Schema generation into `docs/schema/`.
 - [ ] **M1.2** · L · All §5 schemas in `packages/core/schema` (profile, criteria, job, evaluation, application, CV variant, theme, letter, document, contact, saved searches, watchlist, run log, usage line); YAML round-trip property tests; schema docs generated.
 - [ ] **M1.3** · M · `Platform` interface, `InMemoryPlatform`, and `NodePlatform` file I/O: atomic write (temp + fsync + rename + parent fsync; Windows `EPERM`/`EBUSY` retry), read, list, path safety (no traversal outside the data folder).

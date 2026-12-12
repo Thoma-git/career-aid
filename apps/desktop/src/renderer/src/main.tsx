@@ -1,6 +1,6 @@
 import './styles/app.css';
 
-import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createHashHistory, createRouter, RouterProvider } from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -20,11 +20,26 @@ declare module '@tanstack/react-router' {
 }
 
 // Every query is local IPC, never the network (decision 0008): a failure won't pass by retrying.
-// Failures are logged by query key only, never with data (AGENTS.md, logs).
+// Failures are logged by procedure path and error code only (AGENTS.md, logs): the rest of a
+// query key holds the input, and a message can carry content.
+function logFailure(kind: 'query' | 'mutation', key: readonly unknown[] | undefined, error: Error) {
+  const code = (error as { data?: { code?: unknown } }).data?.code;
+  console.error(
+    `career-aid: ${kind} failed`,
+    JSON.stringify(key?.[0] ?? null),
+    typeof code === 'string' ? code : error.name,
+  );
+}
+
 const queryClient = new QueryClient({
   queryCache: new QueryCache({
     onError: (error, query) => {
-      console.error('career-aid: query failed', query.queryKey, error.message);
+      logFailure('query', query.queryKey, error);
+    },
+  }),
+  mutationCache: new MutationCache({
+    onError: (error, _variables, _context, mutation) => {
+      logFailure('mutation', mutation.options.mutationKey, error);
     },
   }),
   defaultOptions: {

@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { checkFile, type Finding } from './rules.ts';
+import { checkBytes, type Finding } from './rules.ts';
 
 const MODES = ['--staged', '--worktree', '--all'] as const;
 type Mode = (typeof MODES)[number];
@@ -58,8 +58,7 @@ function main(argv: string[]): number {
   for (const [path, read] of filesFor(mode)) {
     const content = read();
     if (content === null) continue;
-    const text = content.includes(0) ? '' : content.toString('utf8');
-    findings.push(...checkFile(path, text));
+    findings.push(...checkBytes(path, content));
   }
 
   if (findings.length === 0) return 0;

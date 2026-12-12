@@ -35,8 +35,9 @@ export function createAppRouter({ isDev, appInfo }: RouterDeps) {
       for (let n = 1; n <= input.count; n++) {
         try {
           await sleep(input.intervalMs, undefined, { signal });
-        } catch {
-          return; // cancelled
+        } catch (error) {
+          if (signal?.aborted) return; // cancelled
+          throw error;
         }
         yield { n };
       }
