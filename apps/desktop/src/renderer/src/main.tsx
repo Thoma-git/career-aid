@@ -5,7 +5,9 @@ import { createHashHistory, createRouter, RouterProvider } from '@tanstack/react
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
+import { AppToasts } from './components/app/app-toasts';
 import { TooltipProvider } from './components/ui/tooltip';
+import { initErrorReporting } from './lib/error-reporting';
 import { initLanguage } from './lib/language';
 import { initTheme } from './lib/theme';
 import { routeTree } from './routeTree.gen';
@@ -48,6 +50,7 @@ const queryClient = new QueryClient({
   },
 });
 
+initErrorReporting();
 initTheme();
 initLanguage();
 
@@ -58,6 +61,7 @@ if (root) {
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
           <RouterProvider router={router} />
+          <AppToasts />
         </TooltipProvider>
       </QueryClientProvider>
     </StrictMode>,

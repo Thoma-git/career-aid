@@ -1,8 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { createAppRouter } from './router';
+import { createAppRouter, RENDERER_ERROR_LIMIT } from './router';
 
-const deps = { isDev: false, appInfo: { version: '1.2.3', platform: 'linux' } };
+const deps = {
+  isDev: false,
+  appInfo: { version: '1.2.3', platform: 'linux' },
+  log: () => undefined,
+};
 const callerFor = (signal?: AbortSignal) =>
   createAppRouter(deps).createCaller({}, signal ? { signal } : {});
 
@@ -12,6 +16,47 @@ describe('system.info (query)', () => {
       version: '1.2.3',
       platform: 'linux',
     });
+  });
+});
+
+describe('system.reportError (mutation)', () => {
+  it('logs the source, class and code, one line per report', async () => {
+    const log = vi.fn();
+    const caller = createAppRouter({ ...deps, log }).createCaller({});
+    await caller.system.reportError({ source: 'window', name: 'TypeError' });
+    await caller.system.reportError({
+      source: 'route',
+      name: 'TRPCClientError',
+      code: 'NOT_FOUND',
+    });
+    expect(log.mock.calls).toEqual([
+      ['renderer error (window): TypeError'],
+      ['renderer error (route): TRPCClientError NOT_FOUND'],
+    ]);
+  });
+
+  it(`stops logging after ${String(RENDERER_ERROR_LIMIT)} reports, and says so once`, async () => {
+    const log = vi.fn();
+    const caller = createAppRouter({ ...deps, log }).createCaller({});
+    for (let i = 0; i < RENDERER_ERROR_LIMIT + 5; i++) {
+      await caller.system.reportError({ source: 'rejection', name: 'Error' });
+    }
+    expect(log).toHaveBeenCalledTimes(RENDERER_ERROR_LIMIT + 1);
+    expect(log).toHaveBeenLastCalledWith(expect.stringContaining('limit'));
+  });
+
+  it.each([
+    ['a message as the name', { source: 'window', name: 'Cannot read /home/jane/cv.yaml' }],
+    ['an unknown source', { source: 'console', name: 'Error' }],
+    ['an over-long name', { source: 'window', name: 'E'.repeat(65) }],
+    ['an extra key', { source: 'window', name: 'Error', message: 'x' }],
+  ])('rejects %s as BAD_REQUEST, logging nothing', async (_name, input) => {
+    const log = vi.fn();
+    const report = createAppRouter({ ...deps, log }).createCaller({}).system.reportError as (
+      input: unknown,
+    ) => Promise<unknown>;
+    await expect(report(input)).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+    expect(log).not.toHaveBeenCalled();
   });
 });
 
@@ -79,12 +124,16 @@ describe('example.ticks (subscription)', () => {
 });
 
 describe('every procedure', () => {
-  it('has an input schema (a backstop for the typed builder in trpc.ts)', () => {
+  it('has an input schema and, except subscriptions, an output schema (a backstop for trpc.ts)', () => {
     const procedures = Object.entries(createAppRouter(deps)._def.procedures);
     expect(procedures.length).toBeGreaterThan(0);
     for (const [path, procedure] of procedures) {
-      const { inputs } = (procedure as unknown as { _def: { inputs: unknown[] } })._def;
-      expect(inputs, `${path} has no .input()`).not.toHaveLength(0);
+      const def = (
+        procedure as unknown as { _def: { inputs: unknown[]; output?: unknown; type: string } }
+      )._def;
+      expect(def.inputs, `${path} has no .input()`).not.toHaveLength(0);
+      // A subscription checks each item inside the builder instead of with .output().
+      if (def.type !== 'subscription') expect(def.output, `${path} has no .output()`).toBeDefined();
     }
   });
 });

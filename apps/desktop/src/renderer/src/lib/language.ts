@@ -6,6 +6,8 @@ import { initReactI18next } from 'react-i18next';
 import de from '@/locales/de.json';
 import en from '@/locales/en.json';
 
+import { warnChoiceNotSaved } from './save-warning';
+
 const LANGUAGE_KEY = 'career-aid.language';
 
 export const LANGUAGES = ['de', 'en'] as const;
@@ -51,6 +53,7 @@ export function setLanguage(language: Language): void {
     localStorage.setItem(LANGUAGE_KEY, language);
   } catch {
     // Storage unavailable: the choice lasts for this session only.
+    warnChoiceNotSaved();
   }
   void i18next.changeLanguage(language);
 }

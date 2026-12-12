@@ -83,6 +83,17 @@
       "title": "Keine Probleme"
     }
   },
+  "routeError": {
+    "description": "Der Fehler wurde im Protokoll der App vermerkt, ohne Ihre Daten. Versuchen Sie es noch einmal oder gehen Sie zu Start.",
+    "heading": "Etwas ist schiefgelaufen",
+    "home": "Zu Start",
+    "retry": "Noch einmal versuchen",
+    "title": "Diese Seite funktioniert nicht mehr"
+  },
+  "saveWarning": {
+    "description": "Sie gilt, bis Sie die App schliessen; beim nächsten Start gilt wieder die bisherige Einstellung.",
+    "title": "Ihre Auswahl konnte nicht gespeichert werden"
+  },
   "settings": {
     "about": "Über",
     "appearance": "Darstellung",
@@ -105,6 +116,9 @@
     "light": "Hell",
     "system": "System",
     "title": "Farbmodus"
+  },
+  "toast": {
+    "close": "Schliessen"
   },
   "tracker": {
     "empty": {
