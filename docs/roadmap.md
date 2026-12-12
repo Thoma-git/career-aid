@@ -4,7 +4,7 @@ Started 2026-12-08 · Owner: Thoma-git · Decisions: [0012](decisions/0012-roadm
 
 This is the single place that tracks progress from an empty repository to a polished v1.0. The spec says **what** to build; this file says **in which order, in which steps, and how each step is checked**. Evidence (spike results, demo notes) goes to [`milestones.md`](milestones.md); decisions go to [`decisions/`](decisions/).
 
-> **▶ Current step:** M0.gate — Milestone gate v0.1.0
+> **▶ Current step:** M0.gate — Release v0.1.0
 
 ---
 
@@ -188,7 +188,7 @@ Results go to `milestones.md`; a failed spike is raised with the owner before M1
 
 ### Gate
 
-- [ ] **M0.gate-a** · M · Gate review fixes, split from M0.gate: `/security-review` and the `pr-review-toolkit` agents over the whole M0 code. Fixed: the Claude hook fails closed and sees through `bash -c`, `eval`, git aliases and `GIT_CONFIG_*`; the privacy guard reads UTF-16 and blocks unknown binaries; startup and page-load failures explain and quit; `app://`, IPC and renderer logs keep codes and classes; E2E proof of the running baseline (windows, navigation, permissions, CSP, sandbox refusal); E2E fuses checked in CI. Spec §17 M0 criteria checked. 🔒
+- [x] **M0.gate-a** · M · Gate review fixes, split from M0.gate: `/security-review` and the `pr-review-toolkit` agents over the whole M0 code. Fixed: the Claude hook fails closed and sees through `bash -c`, `eval`, git aliases and `GIT_CONFIG_*`; the privacy guard reads UTF-16 and blocks unknown binaries; startup and page-load failures explain and quit; `app://`, IPC and renderer logs keep codes and classes; E2E proof of the running baseline (windows, navigation, permissions, CSP, sandbox refusal); E2E fuses checked in CI. Spec §17 M0 criteria checked. 🔒 — 2026-12-12, PR #47
 - [ ] **M0.gate** · M · Release part of the gate (the review is M0.gate-a) · tag v0.1.0-rc.1 · 👤 demo: install the v0.1.0-rc.1 AppImage, open the empty shell, switch language and theme, see the kitchen sink in a dev build · demo note · tag v0.1.0 · retro.
 
 ---
