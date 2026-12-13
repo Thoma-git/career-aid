@@ -25,11 +25,14 @@ import { codeOf } from '../error-tag';
 import { writeFileAtomic } from './atomic-write';
 
 export interface NodePlatformOptions {
-  /** The app's install folder and, in development, its source tree: no data folder goes there. */
-  appDirs?: readonly string[];
+  /**
+   * The app's install folder and, in development, its source tree (`appDirsFor`): no data folder
+   * goes there. Required, so a forgotten value can't quietly allow them.
+   */
+  appDirs: readonly string[];
 }
 
-export function createNodePlatform({ appDirs = [] }: NodePlatformOptions = {}): Platform {
+export function createNodePlatform({ appDirs }: NodePlatformOptions): Platform {
   // performance.timeOrigin is when this process started, in ms since the epoch.
   const startedAt = new Date(Math.round(performance.timeOrigin));
   const platform: Platform = {
@@ -227,25 +230,23 @@ async function hasGitRemote(real: string): Promise<boolean> {
   for (let dir = real; ; dir = dirname(dir)) {
     const dotGit = join(dir, '.git');
     const kind = await lstat(dotGit).then(kindFrom, () => null);
-    if (kind !== null) {
-      try {
-        let gitDir = dotGit;
-        if (kind === 'file') {
-          const pointer = /^gitdir:\s*(.+?)\s*$/m.exec(await readFile(dotGit, 'utf8'));
-          if (!pointer?.[1]) return false;
-          gitDir = resolve(dir, pointer[1]);
-        }
-        const common = await readFile(join(gitDir, 'commondir'), 'utf8').then(
-          (text) => resolve(gitDir, text.trim()),
-          () => gitDir,
-        );
-        return /^\s*\[\s*remote\s+"/im.test(await readFile(join(common, 'config'), 'utf8'));
-      } catch {
-        return false;
-      }
-    }
+    if (kind !== null) return configHasRemote(dir, dotGit, kind).catch(() => false);
     if (dirname(dir) === dir) return false;
   }
+}
+
+async function configHasRemote(dir: string, dotGit: string, kind: EntryKind): Promise<boolean> {
+  let gitDir = dotGit;
+  if (kind === 'file') {
+    const pointer = /^gitdir:\s*(.+?)\s*$/m.exec(await readFile(dotGit, 'utf8'));
+    if (!pointer?.[1]) return false;
+    gitDir = resolve(dir, pointer[1]);
+  }
+  const common = await readFile(join(gitDir, 'commondir'), 'utf8').then(
+    (text) => resolve(gitDir, text.trim()),
+    () => gitDir,
+  );
+  return /^\s*\[\s*remote\s+"/im.test(await readFile(join(common, 'config'), 'utf8'));
 }
 
 function isInside(root: string, path: string): boolean {

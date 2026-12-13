@@ -5,21 +5,15 @@ import { InMemoryPlatform } from '../platform/in-memory-platform';
 import { FileError, wrapFolder } from '../platform/platform';
 import { DATA_FILES, type DataFileKindName } from '../schema/files';
 import { arbitraryFor } from '../schema/testing/arbitrary';
-import { type FileKey, pathFor } from './paths';
+import { pathFor } from './paths';
 import { type FileValue, RepositoryError, createRepository } from './repository';
+import { SAMPLE_ID, sampleKey } from './testing/sample-key';
 
-const ID = '01JF0000000000000000000000';
+const ID = SAMPLE_ID;
 const ID2 = '01JF0000000000000000000001';
 const KINDS = Object.keys(DATA_FILES) as DataFileKindName[];
 
-function keyFor<K extends DataFileKindName>(kind: K, id = ID): FileKey<K> {
-  return Object.fromEntries(
-    [...DATA_FILES[kind].path.matchAll(/<([^>]+)>/g)].map(([, name]) => [
-      name,
-      name === 'yyyy-mm-dd' ? '2026-12-13' : name === 'yyyy-mm' ? '2026-12' : id,
-    ]),
-  ) as FileKey<K>;
-}
+const keyFor = sampleKey;
 
 function valueFor<K extends DataFileKindName>(kind: K): FileValue<K> {
   const one = arbitraryFor(DATA_FILES[kind].schema);

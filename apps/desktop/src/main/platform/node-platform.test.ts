@@ -29,7 +29,7 @@ async function tempDir(): Promise<string> {
   return dir;
 }
 
-const platform = createNodePlatform();
+const platform = createNodePlatform({ appDirs: [] });
 
 /** The pid of a process that has just exited. */
 async function exitedPid(): Promise<number> {

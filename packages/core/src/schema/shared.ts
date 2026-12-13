@@ -1,14 +1,18 @@
 // Shared types of the data model (spec §5, decision 0027). Every data-file schema builds on these.
 import { z } from 'zod';
 
+/** Regex sources, shared with the data-file path templates (repository/paths.ts). */
+export const ULID_PATTERN = '[0-7][0-9A-HJKMNP-TV-Z]{25}';
+export const MONTH_PATTERN = '\\d{4}-(0[1-9]|1[0-2])';
+
 /** A ULID in its canonical form: 26 characters of uppercase Crockford base32. */
 export const Id = z
   .string()
-  .regex(/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/, 'Expected an uppercase ULID')
+  .regex(new RegExp(`^${ULID_PATTERN}$`), 'Expected an uppercase ULID')
   .meta({ id: 'Id', description: 'ULID in canonical uppercase Crockford base32.' });
 export type Id = z.infer<typeof Id>;
 
-const isoMonth = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Expected YYYY-MM');
+const isoMonth = z.string().regex(new RegExp(`^${MONTH_PATTERN}$`), 'Expected YYYY-MM');
 
 /** A calendar day ("2026-12-04") or, where only the month is known, a month ("2026-12"). */
 export const ISODate = z

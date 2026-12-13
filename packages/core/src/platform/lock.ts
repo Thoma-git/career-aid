@@ -4,6 +4,7 @@
 // other lock opens the folder read-only, with the reason.
 import { z } from 'zod';
 
+import { jsonText } from '../json';
 import { ISODateTime } from '../schema/shared';
 import {
   type DataFolder,
@@ -25,7 +26,7 @@ export const LockFile = z.strictObject({
 export type LockFile = z.infer<typeof LockFile>;
 
 /** The text of `.lock` for a holder: indented JSON, one line per field. */
-export const lockText = (lock: LockFile): string => `${JSON.stringify(lock, null, 2)}\n`;
+export const lockText = (lock: LockFile): string => jsonText(lock);
 
 /** Why a folder opened read-only. */
 export interface ReadOnlyReason {

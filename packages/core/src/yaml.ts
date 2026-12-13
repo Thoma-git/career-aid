@@ -33,8 +33,7 @@ export function stringifyYaml(value: unknown): string {
  */
 export function updateYaml(text: string, value: unknown): string {
   if (text.trim() === '') return stringifyYaml(value);
-  // The same checks parseYaml makes (duplicate keys, a second document), on the yaml side too.
-  parseYaml(text);
+  // yaml refuses duplicate keys and a second document too, like parseYaml.
   const doc = parseDocument(text, { version: '1.2', schema: 'core' });
   const [error] = doc.errors;
   if (error) throw error;
@@ -67,14 +66,12 @@ function merge(doc: Document, node: unknown, value: unknown): Node {
   // A scalar that keeps its type keeps its node, so a quoted string stays quoted.
   if (
     isScalar(node) &&
-    value !== null &&
-    node.value !== null &&
-    typeof node.value === typeof value
+    (node.value === value ||
+      (value !== null && node.value !== null && typeof node.value === typeof value))
   ) {
     node.value = value;
     return node;
   }
-  if (isScalar(node) && node.value === value) return node;
   const fresh = doc.createNode(value);
   if (isNode(node)) {
     if (node.commentBefore) fresh.commentBefore = node.commentBefore;

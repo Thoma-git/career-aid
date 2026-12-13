@@ -72,21 +72,19 @@ export async function createDataFolder(
 
   const warnings = await checkLocation(platform, chosen);
   let root = chosen;
-  const chosenFolder = platform.folder(chosen);
-  if (!(await isEmpty(chosenFolder, chosen))) {
-    if ((await chosenFolder.kindOf(MANIFEST_PATH)) !== null) {
+  let folder = platform.folder(chosen);
+  if (!(await isEmpty(folder, chosen))) {
+    if ((await folder.kindOf(MANIFEST_PATH)) !== null) {
       throw new CreateFolderError('already-data-folder', chosen);
     }
     root = platform.joinPath(chosen, SUBFOLDER);
     for (const warning of await checkLocation(platform, root)) {
       if (!warnings.includes(warning)) warnings.push(warning);
     }
-    if (!(await isEmpty(platform.folder(root), root))) {
-      throw new CreateFolderError('not-empty', root);
-    }
+    folder = platform.folder(root);
+    if (!(await isEmpty(folder, root))) throw new CreateFolderError('not-empty', root);
   }
 
-  const folder = platform.folder(root);
   await folder.mkdir('');
   const lock = await acquireLock(platform, folder);
   if (lock.mode === 'read-only') throw new CreateFolderError('locked', root);

@@ -5,6 +5,7 @@ import type { z } from 'zod';
 
 import { type DataFolder, FileError, readTextIfExists } from '../platform/platform';
 import { DATA_FILES, type DataFileKindName, formatOf } from '../schema/files';
+import { jsonText } from '../json';
 import { parseYaml, stringifyYaml, updateYaml } from '../yaml';
 import { type FileKey, matchPath, pathFor, templateOf } from './paths';
 
@@ -13,12 +14,11 @@ type IsLines<K extends DataFileKindName> = (typeof DATA_FILES)[K]['path'] extend
   ? true
   : false;
 
+type PerFile<K extends DataFileKindName, T> = IsLines<K> extends true ? T[] : T;
 /** What a file of this kind holds: one value, or one per line for JSON Lines. */
-export type FileValue<K extends DataFileKindName> =
-  IsLines<K> extends true ? z.output<Schema<K>>[] : z.output<Schema<K>>;
+export type FileValue<K extends DataFileKindName> = PerFile<K, z.output<Schema<K>>>;
 /** What a write accepts: the schema's input, before defaults. */
-export type FileInput<K extends DataFileKindName> =
-  IsLines<K> extends true ? z.input<Schema<K>>[] : z.input<Schema<K>>;
+export type FileInput<K extends DataFileKindName> = PerFile<K, z.input<Schema<K>>>;
 
 export interface SchemaIssue {
   /** The field, as keys and list positions. */
@@ -32,25 +32,18 @@ export type RepositoryErrorCode = 'not-found' | 'parse' | 'schema';
 /** A data file that is missing, can't be parsed, or doesn't fit its schema. */
 export class RepositoryError extends Error {
   override readonly name = 'RepositoryError';
+  /** 1-based line of a parse error, or of the bad entry in a JSON Lines file. */
+  readonly line: number | undefined;
+  readonly issues: SchemaIssue[];
 
   constructor(
     readonly code: RepositoryErrorCode,
     readonly path: string,
-    readonly details: {
-      /** 1-based line of a parse error, or of the bad entry in a JSON Lines file. */
-      line?: number | undefined;
-      issues?: SchemaIssue[];
-    } = {},
+    { line, issues = [] }: { line?: number | undefined; issues?: SchemaIssue[] } = {},
   ) {
-    super(`${code}: ${path}${details.line === undefined ? '' : `:${String(details.line)}`}`);
-  }
-
-  get line(): number | undefined {
-    return this.details.line;
-  }
-
-  get issues(): SchemaIssue[] {
-    return this.details.issues ?? [];
+    super(`${code}: ${path}${line === undefined ? '' : `:${String(line)}`}`);
+    this.line = line;
+    this.issues = issues;
   }
 }
 
@@ -81,7 +74,7 @@ export function createRepository(folder: DataFolder): Repository {
       let text: string;
       switch (formatOf(path)) {
         case 'json':
-          text = `${JSON.stringify(checked, null, 2)}\n`;
+          text = jsonText(checked);
           break;
         case 'jsonl':
           text = (checked as unknown[]).map((line) => `${JSON.stringify(line)}\n`).join('');
@@ -97,20 +90,22 @@ export function createRepository(folder: DataFolder): Repository {
 
     async list(kind) {
       const { segments } = templateOf(kind);
-      let dirs = [''];
+      // A folder found by listing its parent is known to be a folder; only the top needs a check.
+      let paths = (await folder.kindOf('')) === 'directory' ? [''] : [];
       for (const [i, segment] of segments.entries()) {
-        const last = i === segments.length - 1;
-        const next: string[] = [];
-        for (const dir of dirs) {
-          if ((await folder.kindOf(dir)) !== 'directory') continue;
-          for (const entry of await folder.list(dir)) {
-            if (entry.kind !== (last ? 'file' : 'directory') || !segment.test(entry.name)) continue;
-            next.push(dir === '' ? entry.name : `${dir}/${entry.name}`);
-          }
-        }
-        dirs = next;
+        const wanted = i === segments.length - 1 ? 'file' : 'directory';
+        // Sibling folders are listed in parallel: 500 job folders mean 500 listings.
+        const listed = await Promise.all(
+          paths.map(async (dir) =>
+            (await folder.list(dir))
+              .filter((entry) => entry.kind === wanted && segment.test(entry.name))
+              .map((entry) => (dir === '' ? entry.name : `${dir}/${entry.name}`)),
+          ),
+        );
+        paths = listed.flat();
       }
-      return dirs.flatMap((path) => matchPath(kind, path) ?? []);
+      // Every segment matched, so every path has a key.
+      return paths.map((path) => matchPath(kind, path) as FileKey<typeof kind>);
     },
   };
 }
@@ -127,7 +122,10 @@ async function readText(folder: DataFolder, path: string): Promise<string | null
   }
 }
 
-/** Only a file that fails to parse is a parse error; a failure of the merge itself is a bug. */
+/**
+ * The file is checked with the parser reads use, so it fails here exactly when a read would;
+ * a failure of the merge itself is a bug, not a parse error.
+ */
 function mergeInto(path: string, existing: string, value: unknown): string {
   parse(path, () => parseYaml(existing));
   return updateYaml(existing, value);
@@ -151,32 +149,20 @@ function validate(schema: z.ZodType, path: string, value: unknown, line?: number
 
 function decode<K extends DataFileKindName>(kind: K, path: string, text: string): FileValue<K> {
   const schema: z.ZodType = DATA_FILES[kind].schema;
-  switch (formatOf(path)) {
-    case 'yaml':
-      return validate(
-        schema,
-        path,
-        parse(path, () => parseYaml(text)),
-      ) as FileValue<K>;
-    case 'json':
-      return validate(
-        schema,
-        path,
-        parse(path, () => JSON.parse(text) as unknown),
-      ) as FileValue<K>;
-    case 'jsonl':
-      return text.split('\n').flatMap((line, i) => {
-        if (line.trim() === '') return [];
-        return [
-          validate(
-            schema,
-            path,
-            parse(path, () => JSON.parse(line) as unknown, i + 1),
-            i + 1,
-          ),
-        ];
-      }) as FileValue<K>;
+  const format = formatOf(path);
+  if (format !== 'jsonl') {
+    const parser = format === 'yaml' ? parseYaml : (t: string): unknown => JSON.parse(t);
+    return validate(
+      schema,
+      path,
+      parse(path, () => parser(text)),
+    ) as FileValue<K>;
   }
+  return text.split('\n').flatMap((line, i) => {
+    if (line.trim() === '') return [];
+    const value = parse(path, () => JSON.parse(line) as unknown, i + 1);
+    return [validate(schema, path, value, i + 1)];
+  }) as FileValue<K>;
 }
 
 /** Run a parser; its error (which may quote the file) is reduced to the line it names. */

@@ -2,6 +2,7 @@ import { describe, expect, expectTypeOf, it } from 'vitest';
 
 import { DATA_FILES } from '../schema/files';
 import { type FileKey, matchPath, pathFor } from './paths';
+import { sampleKey } from './testing/sample-key';
 
 const ID = '01JF0000000000000000000000';
 
@@ -31,12 +32,7 @@ describe('pathFor', () => {
 describe('matchPath', () => {
   it('reads the key back from a path, for every kind', () => {
     for (const kind of Object.keys(DATA_FILES) as (keyof typeof DATA_FILES)[]) {
-      const key = Object.fromEntries(
-        [...DATA_FILES[kind].path.matchAll(/<([^>]+)>/g)].map(([, name]) => [
-          name,
-          name === 'yyyy-mm-dd' ? '2026-12-13' : name === 'yyyy-mm' ? '2026-12' : ID,
-        ]),
-      ) as FileKey<typeof kind>;
+      const key = sampleKey(kind);
       expect(matchPath(kind, pathFor(kind, key))).toEqual(key);
     }
   });
