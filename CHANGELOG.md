@@ -27,6 +27,7 @@ All notable changes to career-aid are documented here. The format follows [Keep 
 - The surface pairs cover `muted` and `accent`, and the check lays the pressed overlay over each button fill (`top over base` in a pair) and tests it against the rest fill and the label.
 - A pair can stack several layers and take a Tailwind-style opacity (`a/20 over b over c`). The check covers the destructive and outline tints (`TINTS`, pinned to `button.tsx` by `button-tints.test.ts`); `styles/app.css` draws the dark destructive tint from the new `extra.destructive-tint` token and drops the dialog footer band.
 - `@career-aid/core` has Zod schemas for the shared data types and the `career-aid.json` manifest; `docs/schema/manifest.schema.json` is generated from them (`pnpm schema` rewrites it, `pnpm test` fails on drift). Unknown fields and lowercase ids are rejected (decision 0027).
+- `@career-aid/core` has Zod schemas for every data file of spec §5 (profile, criteria, jobs, companies, evaluations, applications, contacts, CV variants and themes, letters, documents, saved searches, the watchlist and its state, run logs, usage lines), listed in `DATA_FILES`, each with a generated JSON Schema in `docs/schema/`. Data YAML is read with js-yaml and written with yaml through one module (`parseYaml`, `stringifyYaml`); property tests check both libraries agree on every file kind (decisions 0026, 0028).
 
 ## [0.1.0] - 2026-12-12
 
