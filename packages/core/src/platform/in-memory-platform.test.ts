@@ -27,6 +27,13 @@ describe('InMemoryPlatform', () => {
     expect(Id.safeParse(newId(a)).success).toBe(true);
   });
 
+  it('needs an absolute folder path and ignores a trailing slash', async () => {
+    const p = new InMemoryPlatform();
+    expect(() => p.folder('data')).toThrow(/absolute/);
+    await p.folder('/data/').writeAtomic('a.yaml', 'x');
+    expect(await p.folder('/data').readText('a.yaml')).toBe('x');
+  });
+
   it('shares files between folder handles on the same root, and keeps roots apart', async () => {
     const p = new InMemoryPlatform();
     await p.folder('/data').writeAtomic('a.yaml', 'x');

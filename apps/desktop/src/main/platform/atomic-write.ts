@@ -1,7 +1,8 @@
 // Atomic file replacement (spec §4 "Writing safely", decision 0005): write a temp file next to the
 // target, fsync it, rename it over the target, then fsync the folder so the rename itself survives
 // a crash. Windows refuses a rename while another process (antivirus, indexer, sync client) has
-// the file open, so the rename is retried there on EPERM and EBUSY.
+// the file open, so the rename is retried there on EPERM and EBUSY (and EACCES, which the same
+// case can give).
 import { open, rename, unlink } from 'node:fs/promises';
 import { dirname } from 'node:path';
 
@@ -18,7 +19,10 @@ export interface AtomicWriteOps {
 /** Waits between rename attempts on Windows: eight attempts over about 1.3 s. */
 export const RENAME_RETRY_DELAYS_MS = [10, 20, 40, 80, 160, 320, 640] as const;
 
-const RETRY_CODES = new Set(['EPERM', 'EBUSY']);
+const RETRY_CODES = new Set(['EPERM', 'EBUSY', 'EACCES']);
+
+// Filesystems that can't fsync a folder (some FUSE, SMB and exFAT mounts) say so with these.
+const NO_DIR_SYNC_CODES = new Set(['EINVAL', 'ENOTSUP', 'EISDIR']);
 
 const nodeOps: AtomicWriteOps = {
   async writeAndSync(path, text) {
@@ -51,8 +55,9 @@ export const codeOf = (error: unknown): string | undefined =>
   error instanceof Error && 'code' in error ? String(error.code) : undefined;
 
 /**
- * Replace `target` with `text` through the temp file `temp` (which must not exist yet). On failure
- * the target is untouched and the temp file is removed, unless it was someone else's to begin with.
+ * Replace `target` with `text` through the temp file `temp` (which must not exist yet). If writing
+ * or renaming fails, the target is untouched and the temp file is removed, unless it was someone
+ * else's to begin with. A failed folder sync after the rename is the one error that comes after.
  */
 export async function writeFileAtomic(
   target: string,
@@ -68,8 +73,15 @@ export async function writeFileAtomic(
     if (codeOf(error) !== 'EEXIST') await ops.remove(temp).catch(() => undefined);
     throw error;
   }
-  // Folders can't be opened for fsync on Windows; NTFS journals the rename itself.
-  if (os !== 'win32') await ops.syncDir(dirname(target));
+  // Folders can't be opened for fsync on Windows; NTFS journals the rename itself. Elsewhere the
+  // new content is in place by now: a filesystem without folder fsync is no reason to report a
+  // failure, but any other error (EIO) is, although the target has already been replaced.
+  if (os === 'win32') return;
+  try {
+    await ops.syncDir(dirname(target));
+  } catch (error) {
+    if (!NO_DIR_SYNC_CODES.has(codeOf(error) ?? '')) throw error;
+  }
 }
 
 async function renameWithRetry(

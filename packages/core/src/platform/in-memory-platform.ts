@@ -45,6 +45,8 @@ export class InMemoryPlatform implements Platform {
   }
 
   folder(root: string): DataFolder {
+    if (!root.startsWith('/')) throw new Error('A data folder needs an absolute path');
+    root = root.length > 1 ? root.replace(/\/+$/, '') : root;
     let nodes = this.roots.get(root);
     if (!nodes) {
       nodes = new Map([['', { kind: 'directory' }]]);
@@ -73,7 +75,8 @@ class InMemoryFolder implements DataFolder {
       dataPathSegments(path);
       const node = this.lookup(path);
       if (node.kind !== 'file') throw new FileError('not-a-file', path);
-      return node.text;
+      // UTF-8 decoding on disk drops a leading byte order mark.
+      return node.text.startsWith('\uFEFF') ? node.text.slice(1) : node.text;
     });
   }
 
@@ -83,7 +86,8 @@ class InMemoryFolder implements DataFolder {
       const parent = this.parentOf(segments, path);
       if (parent.kind !== 'directory') throw new FileError('not-a-directory', path);
       if (this.nodes.get(path)?.kind === 'directory') throw new FileError('not-a-file', path);
-      this.nodes.set(path, { kind: 'file', text });
+      // UTF-8 can't hold a lone surrogate; encoding writes U+FFFD instead.
+      this.nodes.set(path, { kind: 'file', text: text.toWellFormed() });
     });
   }
 

@@ -92,21 +92,26 @@ class NodeDataFolder implements DataFolder {
   private async resolve(path: string, allowRoot: boolean): Promise<string> {
     const abs = join(this.root, ...dataPathSegments(path, { allowRoot }));
     const realRoot = await fs(path, () => realpath(this.root));
-    const real = await deepestRealPath(abs, this.root);
-    if (real !== undefined && !isInside(realRoot, real))
-      throw new FileError('outside-folder', path);
+    const real = await deepestRealPath(abs, this.root, path);
+    if (!isInside(realRoot, real)) throw new FileError('outside-folder', path);
     return abs;
   }
 }
 
-/** The real path of `abs` or, if it doesn't exist, of its nearest existing ancestor below `stop`. */
-async function deepestRealPath(abs: string, stop: string): Promise<string | undefined> {
+/**
+ * The real path of `abs` or, if it doesn't exist, of its nearest existing ancestor (the folder
+ * itself at worst). Any other failure (a symlink loop, no permission) is an error:
+ * a path whose real location is unknown is never let through.
+ */
+async function deepestRealPath(abs: string, stop: string, path: string): Promise<string> {
   for (let p = abs; ; p = dirname(p)) {
     try {
       return await realpath(p);
     } catch (error) {
       const code = codeOf(error);
-      if ((code !== 'ENOENT' && code !== 'ENOTDIR') || p === stop) return undefined;
+      if (code !== 'ENOENT' && code !== 'ENOTDIR')
+        throw new FileError('io', path, { cause: error });
+      if (p === stop) throw new FileError('not-found', path, { cause: error });
     }
   }
 }

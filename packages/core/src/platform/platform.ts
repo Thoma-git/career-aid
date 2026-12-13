@@ -66,15 +66,22 @@ export class FileError extends Error {
   }
 }
 
+// Windows drops a trailing dot or space and sends these names, with any extension, to a device.
+const WINDOWS_ALIAS = /(?:[. ]$)|^(?:con|prn|aux|nul|com\d|lpt\d)(?:\.|$)/i;
+
 /**
  * Check a data-folder path and return its segments. Refuses absolute paths, "." and "..", empty
- * segments, backslashes, colons (drive letters, alternate data streams) and control characters.
- * With `allowRoot`, "" stands for the folder itself and yields no segments.
+ * segments, backslashes, colons (drive letters, alternate data streams), control characters, and
+ * names Windows would change (trailing dot or space, device names such as CON or nul.txt), so a
+ * path means the same file on every OS. With `allowRoot`, "" stands for the folder itself.
  */
 export function dataPathSegments(path: string, { allowRoot = false } = {}): string[] {
   if (path === '' && allowRoot) return [];
-  if (!RelativePath.safeParse(path).success) throw new FileError('invalid-path', path);
-  return path.split('/');
+  const segments = path.split('/');
+  if (!RelativePath.safeParse(path).success || segments.some((s) => WINDOWS_ALIAS.test(s))) {
+    throw new FileError('invalid-path', path);
+  }
+  return segments;
 }
 
 /** A new ULID from the platform's clock and randomness. */

@@ -9,7 +9,7 @@ import { type AtomicWriteOps, RENAME_RETRY_DELAYS_MS, writeFileAtomic } from './
 const errno = (code: string) => Object.assign(new Error(code), { code });
 
 /** Ops that record each call; `renameFailures` makes the first renames fail with those codes. */
-function recordingOps(renameFailures: string[] = [], writeFails = false) {
+function recordingOps(renameFailures: string[] = [], writeFails = false, syncDirError?: string) {
   const calls: string[] = [];
   const ops: AtomicWriteOps = {
     writeAndSync: (path) => {
@@ -23,7 +23,7 @@ function recordingOps(renameFailures: string[] = [], writeFails = false) {
     },
     syncDir: (dir) => {
       calls.push(`syncDir ${dir}`);
-      return Promise.resolve();
+      return syncDirError ? Promise.reject(errno(syncDirError)) : Promise.resolve();
     },
     remove: (path) => {
       calls.push(`remove ${path}`);
@@ -53,7 +53,24 @@ describe('writeFileAtomic', () => {
     expect(calls).not.toContainEqual(expect.stringMatching(/^syncDir/));
   });
 
-  it.each(['EPERM', 'EBUSY'])(
+  it.each(['EINVAL', 'ENOTSUP', 'EISDIR'])(
+    'counts the write as done when the filesystem cannot sync folders (%s)',
+    async (code) => {
+      const { ops } = recordingOps([], false, code);
+      await expect(
+        writeFileAtomic(target, temp, 'x', { os: 'linux', ops }),
+      ).resolves.toBeUndefined();
+    },
+  );
+
+  it('reports any other folder sync failure', async () => {
+    const { ops } = recordingOps([], false, 'EIO');
+    await expect(writeFileAtomic(target, temp, 'x', { os: 'linux', ops })).rejects.toMatchObject({
+      code: 'EIO',
+    });
+  });
+
+  it.each(['EPERM', 'EBUSY', 'EACCES'])(
     'retries the rename on Windows after %s, with growing waits',
     async (code) => {
       const { calls, ops } = recordingOps([code, code]);
@@ -77,7 +94,7 @@ describe('writeFileAtomic', () => {
   it('does not retry elsewhere or for other errors', async () => {
     for (const [os, code] of [
       ['linux', 'EBUSY'],
-      ['win32', 'EACCES'],
+      ['win32', 'ENOENT'],
     ] as const) {
       const { calls, ops } = recordingOps([code]);
       await expect(writeFileAtomic(target, temp, 'x', { os, ops })).rejects.toMatchObject({ code });

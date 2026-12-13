@@ -6,6 +6,16 @@ import { describe, expect, it } from 'vitest';
 import type { DataFolder, FileErrorCode } from '../platform';
 
 const BAD_PATHS = ['../x', 'a/../../x', '/abs', 'a\\b', 'C:x', 'a//b', './a', 'a/', 'a\nb'];
+// Names Windows rewrites or sends to a device: they would alias another file or none at all.
+const WINDOWS_BAD_PATHS = [
+  'notes.md.',
+  'jobs /a.yaml',
+  '...',
+  'CON',
+  'jobs/nul.yaml',
+  'Com1',
+  'LPT9.txt',
+];
 
 async function expectCode(promise: Promise<unknown>, code: FileErrorCode): Promise<void> {
   await expect(promise).rejects.toMatchObject({ name: 'FileError', code });
@@ -82,14 +92,25 @@ export function describeDataFolderContract(name: string, open: () => Promise<Dat
       expect(await f.kindOf('a.yaml/x')).toBeNull();
     });
 
-    it.each(BAD_PATHS)('refuses the path %j everywhere', async (path) => {
+    it('drops a leading byte order mark and writes lone surrogates as U+FFFD, like UTF-8 on disk', async () => {
       const f = await open();
-      await expectCode(f.readText(path), 'invalid-path');
-      await expectCode(f.writeAtomic(path, ''), 'invalid-path');
-      await expectCode(f.list(path), 'invalid-path');
-      await expectCode(f.kindOf(path), 'invalid-path');
-      await expectCode(f.mkdir(path), 'invalid-path');
+      await f.writeAtomic('a.md', '\uFEFFx');
+      expect(await f.readText('a.md')).toBe('x');
+      await f.writeAtomic('a.md', 'a\uD800b');
+      expect(await f.readText('a.md')).toBe('a\uFFFDb');
     });
+
+    it.each([...BAD_PATHS, ...WINDOWS_BAD_PATHS])(
+      'refuses the path %j everywhere',
+      async (path) => {
+        const f = await open();
+        await expectCode(f.readText(path), 'invalid-path');
+        await expectCode(f.writeAtomic(path, ''), 'invalid-path');
+        await expectCode(f.list(path), 'invalid-path');
+        await expectCode(f.kindOf(path), 'invalid-path');
+        await expectCode(f.mkdir(path), 'invalid-path');
+      },
+    );
 
     it('needs a file path, not the folder itself, to read or write', async () => {
       const f = await open();

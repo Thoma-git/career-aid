@@ -98,6 +98,14 @@ describe.skipIf(process.platform === 'win32')('NodePlatform symlinks', () => {
     expect(await readFile(join(outside, 'secret.txt'), 'utf8')).toBe('outside');
   });
 
+  it('refuses a path whose real location cannot be worked out', async () => {
+    const root = await tempDir();
+    await symlink('loop', join(root, 'loop'));
+    await expect(platform.folder(root).readText('loop/a.yaml')).rejects.toMatchObject({
+      code: 'io',
+    });
+  });
+
   it('follows a symlink that stays inside, and lists links as "other"', async () => {
     const root = await tempDir();
     await mkdir(join(root, 'real'));
