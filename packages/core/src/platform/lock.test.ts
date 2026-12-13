@@ -56,6 +56,8 @@ describe('acquireLock', () => {
     await expectCode(lock.folder.mkdir('jobs'), 'read-only');
     await expectCode(lock.folder.createExclusive('a', ''), 'read-only');
     await expectCode(lock.folder.removeIfUnchanged(LOCK_PATH, lockText()), 'read-only');
+    await expectCode(lock.folder.writeAtomicBytes('a.pdf', new Uint8Array()), 'read-only');
+    await expectCode(lock.folder.removeBackup('.backups/a.zip'), 'read-only');
     expect(await folder.kindOf('notes.md')).toBeNull();
   });
 

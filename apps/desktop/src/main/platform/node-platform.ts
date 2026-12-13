@@ -1,7 +1,7 @@
 // NodePlatform (spec §3, decision 0029): the Platform that core, ai and render use in the main
 // process. This part covers the clock, randomness, data-folder files, what the lock needs
 // (decision 0030) and where a new data folder may go (decision 0031); later steps add the watcher,
-// keychain, HTTP and the Typst CLI.
+// keychain, HTTP and the Typst CLI. Binary files and the zip-backup delete are decision 0032.
 import { randomBytes } from 'node:crypto';
 import { lstat, mkdir, open, readFile, readdir, realpath, stat, unlink } from 'node:fs/promises';
 import { hostname } from 'node:os';
@@ -15,6 +15,7 @@ import {
   type FileErrorCode,
   type FolderLocation,
   type Platform,
+  assertBackupPath,
   byName,
   dataPathSegments,
   newId,
@@ -80,8 +81,7 @@ class NodeDataFolder implements DataFolder {
   }
 
   async readText(path: string): Promise<string> {
-    const abs = await this.resolve(path, false);
-    const bytes = await fs(path, () => readFile(abs));
+    const bytes = await this.readBytes(path);
     try {
       return utf8.decode(bytes);
     } catch (cause) {
@@ -89,12 +89,17 @@ class NodeDataFolder implements DataFolder {
     }
   }
 
-  async writeAtomic(path: string, text: string): Promise<void> {
+  writeAtomic(path: string, text: string): Promise<void> {
+    return this.write(path, text);
+  }
+
+  async readBytes(path: string): Promise<Uint8Array> {
     const abs = await this.resolve(path, false);
-    const parent = await fs(path, () => stat(dirname(abs)));
-    if (!parent.isDirectory()) throw new FileError('not-a-directory', path);
-    if ((await kindAt(abs, path)) === 'directory') throw new FileError('not-a-file', path);
-    await fs(path, () => writeFileAtomic(abs, tempPathFor(abs, this.platform), text));
+    return new Uint8Array(await fs(path, () => readFile(abs)));
+  }
+
+  writeAtomicBytes(path: string, bytes: Uint8Array): Promise<void> {
+    return this.write(path, bytes);
   }
 
   async list(dir: string): Promise<DirEntry[]> {
@@ -150,6 +155,30 @@ class NodeDataFolder implements DataFolder {
       if (isMissing(error)) return false;
       throw toFileError(path, error);
     }
+  }
+
+  async removeBackup(path: string): Promise<boolean> {
+    assertBackupPath(path);
+    const abs = await this.resolve(path, false);
+    const kind = await kindAt(abs, path);
+    if (kind === null) return false;
+    // A symlink or folder named like a zip is not a backup this app wrote.
+    if (kind !== 'file') throw new FileError('not-a-file', path);
+    try {
+      await unlink(abs);
+      return true;
+    } catch (error) {
+      if (isMissing(error)) return false;
+      throw toFileError(path, error);
+    }
+  }
+
+  private async write(path: string, content: string | Uint8Array): Promise<void> {
+    const abs = await this.resolve(path, false);
+    const parent = await fs(path, () => stat(dirname(abs)));
+    if (!parent.isDirectory()) throw new FileError('not-a-directory', path);
+    if ((await kindAt(abs, path)) === 'directory') throw new FileError('not-a-file', path);
+    await fs(path, () => writeFileAtomic(abs, tempPathFor(abs, this.platform), content));
   }
 
   /**

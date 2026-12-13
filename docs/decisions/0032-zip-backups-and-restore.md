@@ -1,0 +1,27 @@
+# 0032 — Zip backups and restore
+
+Status: accepted · 2026-12-13 · Roadmap: M1.6a, M1.6b, M1.7, M1.11, M1.15 · Spec: §4 · Amends: [0029](0029-platform-and-file-io.md) (binary files, a delete for backups) · Builds on: [0030](0030-data-folder-lock.md), [0031](0031-repository-layer.md)
+
+## Context
+
+Spec §4 "Backups" asks for two mechanisms: version history through the system `git`, and otherwise a daily zip (fflate) in `.backups/`, keeping 14 days and the last 4 weeks of weekly backups. A backup is always made before migrations and before a restore, and restore works per file and for the whole folder. Together that is more than one L step. Zips also need two things `DataFolder` didn't have: binary files (photos, PDFs, the zips themselves) and a way to delete old zips, where decision 0029 had allowed no delete. The spec is silent on what a zip holds, when "daily" runs without a scheduler, how retention counts, and what a whole-folder restore does with files the backup doesn't hold. The owner chose all eight recommendations in the M1.6 question round on 2026-12-13.
+
+## Decision
+
+- **Split.** M1.6a delivers zip backups and restore; M1.6b delivers git version history. With history on, M1.6b makes the backup before migrations and restores a commit.
+- **Binary files.** `DataFolder` grows by `readBytes(path)` and `writeAtomicBytes(path, bytes)`, with the same path checks, errors and atomic write as text. `readText` is `readBytes` plus strict UTF-8 decoding in both implementations. The lock's guarded folder checks `writeAtomicBytes` like every other write.
+- **A delete for backups only.** `removeBackup(path)` deletes `.backups/<name>.zip` and nothing else: core's `assertBackupPath` refuses any other path with `invalid-path` (another folder, a nested path, a name without `.zip` or starting with a dot), and a folder or symlink under that name fails with `not-a-file`. It returns false if the zip is already gone. User files still can't be deleted.
+- **What a zip holds.** Every file in the data folder, by its relative path, except `.lock`, `.git/`, `.backups/`, `.quarantine/` and atomic-write temp files (`*.tmp-<ulid>`, anywhere). Symlinks and other special files are skipped, as are names that aren't valid data-folder paths (a name Windows would change, decision 0029) and files that vanish while the backup runs; the result lists the skipped paths, never content. Text is compressed (deflate level 6); formats that are compressed already (PDF, JPEG, PNG, Office files, zips …) are stored. The zip is built in memory with `zipSync` and written atomically.
+- **Names.** `.backups/<yyyy-mm-dd>T<hhmmss>Z-<reason>.zip`, in UTC, with `reason` one of `daily`, `before-migration`, `before-restore`. A second backup with the same second and reason gets `-2`, `-3` …. The name is the only metadata; other files in `.backups/` are ignored and never removed.
+- **When.** `ensureDaily()` makes a daily zip if today (UTC) has none yet. M1.14 calls it when a folder is opened and after saves. `backupNow(reason)` is for migrations (M1.7) and restores. Every new zip is followed by a prune.
+- **Retention** (`backupsToKeep`, pure, property-tested). Daily zips: the newest of each of the last `days` (14) days that have one, then the newest of each of the `weeks` (4) ISO weeks before those days. Pre-migration and pre-restore zips are kept apart: the newest `beforeOps` (5) of them, which the daily rule never prunes. Each limit is at least 1, so the newest zip of each kind always stays. The limits are a `RetentionPolicy` parameter now and become settings with the app config (M1.11).
+- **Restore** (`restoreFile`, `restoreFolder`). The zip is read and checked first: an unreadable zip, or an entry that isn't a valid data-folder path or names something a backup leaves out (`../x`, `.lock`, `.backups/…`), fails with `invalid-backup` before anything is written; folder entries that other zip tools add are skipped. Then a `before-restore` zip of the current state is made, and the files are written back atomically, missing folders created. The prune after that zip spares the backup being restored from. Files that exist now but aren't in the backup are left in place and listed (`notInBackup`) for the UI to show. A restore needs the write lock: through a read-only folder the first write fails with `read-only` and nothing changes.
+
+## Consequences
+
+- `@career-aid/core` depends on fflate (MIT, pure JS, no install script).
+- Core compiles against the ES library types only, so `TextEncoder` and `TextDecoder` are declared in `packages/core/src/text-codec.d.ts`; every runtime core runs in has them.
+- A zip is built in memory, in the main process. For a folder of text files and a few PDFs that is fast; a folder with hundreds of large documents may block the main process for a moment once a day. If that shows, the zip moves to fflate's streaming API or a worker.
+- A whole-folder restore that fails halfway (a folder where the backup has a file) leaves a mix of old and new files. The `before-restore` zip made just before holds the state from before the restore.
+- Nothing in the app calls the backups yet. M1.14 wires `ensureDaily` on open and after saves, M1.15 offers "restore from backup" in the Repair Center, and the Settings page (spec §15 "Backups") gets "backup now" and restore; the copy is written then (decision 0024).
+- Days are counted in UTC, so for a user in Switzerland the "day" for retention ends at 01:00 or 02:00 local time.

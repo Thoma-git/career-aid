@@ -1,4 +1,21 @@
 export { assertNever } from './assert-never';
+export {
+  BackupError,
+  type BackupErrorCode,
+  type BackupResult,
+  type Backups,
+  type FileRestore,
+  type FolderRestore,
+  createBackups,
+  isBackedUp,
+} from './backup/backups';
+export {
+  BACKUP_REASONS,
+  type BackupInfo,
+  type BackupReason,
+  parseBackupName,
+} from './backup/names';
+export { DEFAULT_RETENTION, type RetentionPolicy } from './backup/retention';
 export { InMemoryPlatform, type InMemoryPlatformOptions } from './platform/in-memory-platform';
 export {
   type DataFolder,
@@ -9,6 +26,8 @@ export {
   type FolderLocation,
   type Platform,
   type ProcessInfo,
+  BACKUPS_DIR,
+  assertBackupPath,
   byName,
   dataPathSegments,
   newId,

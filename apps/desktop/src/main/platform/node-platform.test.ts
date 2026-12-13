@@ -10,6 +10,7 @@ import {
   LOCK_PATH,
   LockFile,
   acquireLock,
+  createBackups,
   createDataFolder,
   lockText,
 } from '@career-aid/core';
@@ -306,5 +307,29 @@ describe('createDataFolder on disk', () => {
     await expect(createDataFolder(node, join(root, 'file'), fields)).rejects.toMatchObject({
       code: 'not-a-directory',
     });
+  });
+});
+
+describe('NodePlatform backups', () => {
+  it('backs up and restores a folder on disk, bytes and all', async () => {
+    const root = await tempDir();
+    const photo = new Uint8Array([0xff, 0xd8, 0xff, 0x00, 0x80]);
+    await mkdir(join(root, 'profile'));
+    await writeFile(join(root, 'profile', 'profile.yaml'), 'name: Jane Doe\n');
+    await writeFile(join(root, 'profile', 'photo.jpg'), photo);
+    const lock = await acquireLock(platform, platform.folder(root));
+    const backups = createBackups(platform, lock.folder);
+
+    const { backup } = await backups.backupNow('daily');
+    await writeFile(join(root, 'profile', 'profile.yaml'), 'name: Broken\n');
+    await rm(join(root, 'profile', 'photo.jpg'));
+    const result = await backups.restoreFolder(backup.name);
+
+    expect(result.restored).toEqual(['profile/photo.jpg', 'profile/profile.yaml']);
+    expect(await readFile(join(root, 'profile', 'profile.yaml'), 'utf8')).toBe('name: Jane Doe\n');
+    expect(new Uint8Array(await readFile(join(root, 'profile', 'photo.jpg')))).toEqual(photo);
+    expect((await readdir(join(root, '.backups'))).sort()).toEqual(
+      [backup.name, result.before.backup.name].sort(),
+    );
   });
 });

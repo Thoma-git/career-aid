@@ -7,6 +7,7 @@ import {
   type EntryKind,
   FileError,
   type FolderLocation,
+  assertBackupPath,
   type Platform,
   type ProcessInfo,
   byName,
@@ -14,7 +15,11 @@ import {
   readTextIfExists,
 } from './platform';
 
-type Node = { kind: 'file'; text: string } | { kind: 'directory' };
+type Node = { kind: 'file'; bytes: Uint8Array } | { kind: 'directory' };
+
+const encoder = new TextEncoder();
+// Like NodeDataFolder: invalid UTF-8 is an error, and a leading byte order mark is dropped.
+const decoder = new TextDecoder('utf-8', { fatal: true });
 
 export interface InMemoryPlatformOptions {
   /** Start time; default 2026-01-01T00:00:00Z. */
@@ -139,20 +144,32 @@ class InMemoryFolder implements DataFolder {
   }
 
   async readText(path: string): Promise<string> {
-    dataPathSegments(path);
-    const node = this.lookup(path);
-    if (node.kind !== 'file') throw new FileError('not-a-file', path);
-    // UTF-8 decoding on disk drops a leading byte order mark.
-    return node.text.startsWith('\uFEFF') ? node.text.slice(1) : node.text;
+    const bytes = await this.readBytes(path);
+    try {
+      return decoder.decode(bytes);
+    } catch (cause) {
+      throw new FileError('not-utf8', path, { cause });
+    }
   }
 
   async writeAtomic(path: string, text: string): Promise<void> {
+    // UTF-8 can't hold a lone surrogate; encoding writes U+FFFD instead.
+    return this.writeAtomicBytes(path, encoder.encode(text));
+  }
+
+  async readBytes(path: string): Promise<Uint8Array> {
+    dataPathSegments(path);
+    const node = this.lookup(path);
+    if (node.kind !== 'file') throw new FileError('not-a-file', path);
+    return node.bytes.slice();
+  }
+
+  async writeAtomicBytes(path: string, bytes: Uint8Array): Promise<void> {
     const segments = dataPathSegments(path);
     const parent = this.lookup(segments.slice(0, -1).join('/'), path);
     if (parent.kind !== 'directory') throw new FileError('not-a-directory', path);
     if (this.nodes.get(path)?.kind === 'directory') throw new FileError('not-a-file', path);
-    // UTF-8 can't hold a lone surrogate; encoding writes U+FFFD instead.
-    this.nodes.set(path, { kind: 'file', text: text.toWellFormed() });
+    this.nodes.set(path, { kind: 'file', bytes: bytes.slice() });
   }
 
   async list(dir: string): Promise<DirEntry[]> {
@@ -189,11 +206,20 @@ class InMemoryFolder implements DataFolder {
     const parent = this.lookup(segments.slice(0, -1).join('/'), path);
     if (parent.kind !== 'directory') throw new FileError('not-a-directory', path);
     if (this.nodes.has(path)) throw new FileError('exists', path);
-    this.nodes.set(path, { kind: 'file', text: text.toWellFormed() });
+    this.nodes.set(path, { kind: 'file', bytes: encoder.encode(text) });
   }
 
   async removeIfUnchanged(path: string, expected: string): Promise<boolean> {
     if ((await readTextIfExists(this, path)) !== expected) return false;
+    this.nodes.delete(path);
+    return true;
+  }
+
+  async removeBackup(path: string): Promise<boolean> {
+    assertBackupPath(path);
+    const node = this.nodes.get(path);
+    if (!node) return false;
+    if (node.kind !== 'file') throw new FileError('not-a-file', path);
     this.nodes.delete(path);
     return true;
   }
