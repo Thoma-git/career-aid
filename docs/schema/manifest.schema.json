@@ -1,0 +1,79 @@
+{
+  "$id": "https://raw.githubusercontent.com/Thoma-git/career-aid/main/docs/schema/manifest.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "app": {
+      "type": "string",
+      "const": "career-aid"
+    },
+    "schemaVersion": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "createdAt": {
+      "$ref": "#/$defs/ISODateTime"
+    },
+    "createdWithAppVersion": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-((?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?$"
+    },
+    "profileName": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "defaultDocumentLanguage": {
+      "$ref": "#/$defs/Lang"
+    },
+    "locale": {
+      "$ref": "#/$defs/LocalePreset"
+    },
+    "defaultThemeId": {
+      "$ref": "#/$defs/Id"
+    }
+  },
+  "required": [
+    "app",
+    "schemaVersion",
+    "createdAt",
+    "createdWithAppVersion",
+    "profileName",
+    "defaultDocumentLanguage",
+    "locale",
+    "defaultThemeId"
+  ],
+  "additionalProperties": false,
+  "title": "career-aid data-folder manifest",
+  "description": "career-aid.json at the root of a data folder (spec §4).",
+  "$defs": {
+    "ISODateTime": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+      "description": "ISO 8601 date and time with Z or a numeric offset."
+    },
+    "Lang": {
+      "type": "string",
+      "enum": [
+        "de",
+        "en"
+      ]
+    },
+    "LocalePreset": {
+      "type": "string",
+      "enum": [
+        "de-CH",
+        "de-DE",
+        "de-AT",
+        "en-CH",
+        "en-international"
+      ]
+    },
+    "Id": {
+      "type": "string",
+      "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+      "description": "ULID in canonical uppercase Crockford base32."
+    }
+  }
+}
