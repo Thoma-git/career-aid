@@ -1,4 +1,15 @@
 export { assertNever } from './assert-never';
+export { InMemoryPlatform, type InMemoryPlatformOptions } from './platform/in-memory-platform';
+export {
+  type DataFolder,
+  type DirEntry,
+  type EntryKind,
+  FileError,
+  type FileErrorCode,
+  type Platform,
+  dataPathSegments,
+  newId,
+} from './platform/platform';
 export {
   APP_STATUSES,
   AppStatus,

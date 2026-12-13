@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest';
+
+import { Id } from '../schema/shared';
+import { InMemoryPlatform } from './in-memory-platform';
+import { newId } from './platform';
+import { describeDataFolderContract } from './testing/data-folder-contract';
+
+describeDataFolderContract('InMemoryPlatform', () =>
+  Promise.resolve(new InMemoryPlatform().folder('/data')),
+);
+
+describe('InMemoryPlatform', () => {
+  it('has a settable clock that only moves when told', () => {
+    const p = new InMemoryPlatform({ now: '2026-12-13T10:00:00Z' });
+    expect(p.now().toISOString()).toBe('2026-12-13T10:00:00.000Z');
+    p.advance(1500);
+    expect(p.now().toISOString()).toBe('2026-12-13T10:00:01.500Z');
+  });
+
+  it('gives the same random bytes and ids for the same seed', () => {
+    const a = new InMemoryPlatform({ seed: 7 });
+    const b = new InMemoryPlatform({ seed: 7 });
+    const c = new InMemoryPlatform({ seed: 8 });
+    expect(a.randomBytes(16)).toEqual(b.randomBytes(16));
+    expect(newId(a)).toBe(newId(b));
+    expect(newId(a)).not.toBe(newId(c));
+    expect(Id.safeParse(newId(a)).success).toBe(true);
+  });
+
+  it('shares files between folder handles on the same root, and keeps roots apart', async () => {
+    const p = new InMemoryPlatform();
+    await p.folder('/data').writeAtomic('a.yaml', 'x');
+    expect(await p.folder('/data').readText('a.yaml')).toBe('x');
+    expect(await p.folder('/other').kindOf('a.yaml')).toBeNull();
+  });
+});

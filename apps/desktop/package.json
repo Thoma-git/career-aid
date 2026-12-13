@@ -21,6 +21,7 @@
   "devDependencies": {
     "@axe-core/playwright": "catalog:",
     "@base-ui/react": "catalog:",
+    "@career-aid/core": "workspace:*",
     "@electron/fuses": "catalog:",
     "@fontsource-variable/inter": "catalog:",
     "@playwright/test": "catalog:",
