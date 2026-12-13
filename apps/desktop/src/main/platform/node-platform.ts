@@ -2,16 +2,7 @@
 // process. This part covers the clock, randomness, data-folder files and what the lock needs
 // (decision 0030); later steps add the watcher, keychain, HTTP and the Typst CLI.
 import { randomBytes } from 'node:crypto';
-import {
-  lstat,
-  mkdir,
-  readFile,
-  readdir,
-  realpath,
-  stat,
-  unlink,
-  writeFile,
-} from 'node:fs/promises';
+import { lstat, mkdir, open, readFile, readdir, realpath, stat, unlink } from 'node:fs/promises';
 import { hostname } from 'node:os';
 import { dirname, isAbsolute, join, relative, sep } from 'node:path';
 
@@ -116,15 +107,24 @@ class NodeDataFolder implements DataFolder {
 
   async createExclusive(path: string, text: string): Promise<void> {
     const abs = await this.resolve(path, false);
+    let handle;
     try {
-      // `wx` fails with EEXIST if anything is there, a symlink included; `flush` fsyncs the file.
-      await writeFile(abs, text, { encoding: 'utf8', flag: 'wx', flush: true });
+      // `wx` fails with EEXIST if anything is there, a symlink included.
+      handle = await open(abs, 'wx');
     } catch (error) {
       if (codeOf(error) === 'EEXIST') throw new FileError('exists', path, { cause: error });
-      // The file may have been created before the write failed (a full disk): it is ours.
-      if (!isMissing(error)) await unlink(abs).catch(() => undefined);
       throw toFileError(path, error);
     }
+    try {
+      await handle.writeFile(text, 'utf8');
+      await handle.sync();
+    } catch (error) {
+      // The file is ours and half-written (a full disk): take it away again.
+      await handle.close().catch(() => undefined);
+      await unlink(abs).catch(() => undefined);
+      throw toFileError(path, error);
+    }
+    await fs(path, () => handle.close());
   }
 
   async removeIfUnchanged(path: string, expected: string): Promise<boolean> {

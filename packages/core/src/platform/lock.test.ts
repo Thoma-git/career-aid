@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { InMemoryPlatform } from './in-memory-platform';
-import { LOCK_PATH, LockFile, acquireLock, takeOverLock } from './lock';
+import { LOCK_PATH, LockFile, acquireLock } from './lock';
 import { type DataFolder, FileError } from './platform';
 
 const ROOT = '/data';
@@ -103,10 +103,40 @@ describe('acquireLock', () => {
     },
   );
 
-  it('refuses to take the lock twice in one process', async () => {
+  it('opens read-only when this process already holds the lock', async () => {
     const { platform, folder } = setup();
     await acquireLock(platform, folder);
-    await expect(acquireLock(platform, folder)).rejects.toThrow(/already/);
+    expect(await acquireLock(platform, folder)).toMatchObject({
+      mode: 'read-only',
+      reason: { kind: 'held-here', holder: { pid: 100 } },
+    });
+  });
+
+  it('reports a stale lock it cleared even when another process then took the lock', async () => {
+    const { platform, folder } = setup();
+    platform.setAlive(300, true);
+    await folder.createExclusive(LOCK_PATH, lockText());
+    let first = true;
+    const racing: DataFolder = {
+      root: folder.root,
+      readText: (path) => folder.readText(path),
+      list: (dir) => folder.list(dir),
+      kindOf: (path) => folder.kindOf(path),
+      writeAtomic: (path, text) => folder.writeAtomic(path, text),
+      mkdir: (dir) => folder.mkdir(dir),
+      createExclusive: (path, text) => folder.createExclusive(path, text),
+      async removeIfUnchanged(path, text) {
+        const removed = await folder.removeIfUnchanged(path, text);
+        if (first) await folder.createExclusive(LOCK_PATH, lockText({ pid: 300 }));
+        first = false;
+        return removed;
+      },
+    };
+    expect(await acquireLock(platform, racing)).toMatchObject({
+      mode: 'read-only',
+      reason: { holder: { pid: 300 } },
+      cleared: { why: 'dead-process', holder: { pid: 200 } },
+    });
   });
 
   it('gives the lock to one of two processes that start together', async () => {
@@ -160,24 +190,51 @@ describe('release', () => {
     expect(await lock.release()).toBe(false);
   });
 
-  it('leaves a lock that someone else took over in place', async () => {
+  it('leaves a lock that someone else took over in place, and stops writing', async () => {
     const { platform, folder } = setup();
     const lock = await acquireLock(platform, folder);
     if (lock.mode !== 'write') throw new Error('expected the lock');
     await folder.writeAtomic(LOCK_PATH, lockText());
+    await expect(lock.folder.writeAtomic('a.md', 'x')).rejects.toMatchObject({
+      code: 'read-only',
+    });
+    expect(await folder.kindOf('a.md')).toBeNull();
     expect(await lock.release()).toBe(false);
     expect(await folder.readText(LOCK_PATH)).toBe(lockText());
   });
+
+  it('can be tried again when removing the lock fails', async () => {
+    const { platform, folder } = setup();
+    let fail = true;
+    const flaky: DataFolder = {
+      root: folder.root,
+      readText: (path) => folder.readText(path),
+      list: (dir) => folder.list(dir),
+      kindOf: (path) => folder.kindOf(path),
+      writeAtomic: (path, text) => folder.writeAtomic(path, text),
+      mkdir: (dir) => folder.mkdir(dir),
+      createExclusive: (path, text) => folder.createExclusive(path, text),
+      async removeIfUnchanged(path, text) {
+        if (fail) throw new FileError('io', path);
+        return folder.removeIfUnchanged(path, text);
+      },
+    };
+    const lock = await acquireLock(platform, flaky);
+    if (lock.mode !== 'write') throw new Error('expected the lock');
+    await expect(lock.release()).rejects.toMatchObject({ code: 'io' });
+    fail = false;
+    expect(await lock.release()).toBe(true);
+  });
 });
 
-describe('takeOverLock', () => {
+describe('takeOver', () => {
   it('replaces the lock it was shown and reports the old holder', async () => {
     const { platform, folder } = setup();
     platform.setAlive(200, true);
     await folder.createExclusive(LOCK_PATH, lockText());
     const shown = await acquireLock(platform, folder);
     if (shown.mode !== 'read-only') throw new Error('expected read-only');
-    const lock = await takeOverLock(platform, folder, shown.reason);
+    const lock = await shown.takeOver();
     expect(lock).toMatchObject({
       mode: 'write',
       cleared: { why: 'taken-over', holder: { pid: 200 } },
@@ -193,7 +250,7 @@ describe('takeOverLock', () => {
     const shown = await acquireLock(platform, folder);
     if (shown.mode !== 'read-only') throw new Error('expected read-only');
     await folder.writeAtomic(LOCK_PATH, lockText({ pid: 300 }));
-    expect(await takeOverLock(platform, folder, shown.reason)).toMatchObject({
+    expect(await shown.takeOver()).toMatchObject({
       mode: 'read-only',
       reason: { holder: { pid: 300 } },
     });

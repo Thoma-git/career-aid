@@ -19,7 +19,6 @@ export {
   type LockResult,
   type ReadOnlyReason,
   acquireLock,
-  takeOverLock,
 } from './platform/lock';
 export {
   APP_STATUSES,

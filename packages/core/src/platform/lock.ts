@@ -1,7 +1,7 @@
 // The data-folder lock (spec §4 "Writing safely", decision 0030). A process creates `.lock`
 // exclusively before it writes. A lock left by a process that no longer runs on this computer, or
-// one that can't be read, is stale: it is cleared and reported, so the caller can log it. Any other
-// lock opens the folder read-only, with the reason.
+// one that can't be parsed, is stale: it is cleared and reported, so the caller can log it. Any
+// other lock opens the folder read-only, with the reason.
 import { z } from 'zod';
 
 import { ISODateTime } from '../schema/shared';
@@ -18,25 +18,30 @@ export const LockFile = z.strictObject({
 });
 export type LockFile = z.infer<typeof LockFile>;
 
-/** Why a folder opened read-only. `text` is the lock as read, for {@link takeOverLock}. */
+/** Why a folder opened read-only. */
 export interface ReadOnlyReason {
-  /** `held-here`: a running process on this computer; `held-elsewhere`: another computer. */
+  /**
+   * `held-here`: a running process on this computer (this one included, if it opened the folder
+   * already); `held-elsewhere`: another computer.
+   */
   kind: 'held-here' | 'held-elsewhere';
   holder: LockFile;
-  text: string;
 }
 
-/** A lock that was cleared on the way to taking it: the caller writes a log entry for it. */
+/** A lock that was removed on the way: the caller writes a log entry for it. */
 export interface ClearedLock {
   why: 'dead-process' | 'unreadable' | 'taken-over';
-  /** The lock as parsed; null if it couldn't be read. */
+  /** The lock as parsed; null if it couldn't be parsed. */
   holder: LockFile | null;
 }
 
 export type LockResult =
   | {
       mode: 'write';
-      /** The data folder; writes fail with `read-only` once the lock is released. */
+      /**
+       * The data folder. Writes fail with `read-only` once the lock is released, or once `.lock`
+       * no longer holds this process's lock (another process took it over).
+       */
       folder: DataFolder;
       cleared?: ClearedLock;
       /** Remove the lock; false if it was already gone or someone else's by now. */
@@ -47,39 +52,20 @@ export type LockResult =
       /** The data folder; every write fails with `read-only`. */
       folder: DataFolder;
       reason: ReadOnlyReason;
+      cleared?: ClearedLock;
+      /**
+       * Remove the lock this result was made with and take it (the banner's Take over). If the
+       * lock changed since, nothing is removed and the result is read-only with the new reason.
+       */
+      takeOver(): Promise<LockResult>;
     };
 
-// Each round either takes the lock, finds a live holder, or clears a stale lock and tries again.
+// Each round either takes the lock, finds a holder, or clears a stale lock and tries again.
 // Only a lock that keeps changing under us needs more than two rounds.
 const MAX_ROUNDS = 5;
 
 /** Take the folder's lock, clearing a stale one, or open the folder read-only (spec §4). */
 export async function acquireLock(platform: Platform, folder: DataFolder): Promise<LockResult> {
-  return acquire(platform, folder, undefined);
-}
-
-/**
- * Clear the lock a read-only folder was shown with and take it. If the lock changed since, nothing
- * is cleared and the folder stays read-only with the new reason.
- */
-export async function takeOverLock(
-  platform: Platform,
-  folder: DataFolder,
-  shown: ReadOnlyReason,
-): Promise<LockResult> {
-  const removed = await folder.removeIfUnchanged(LOCK_PATH, shown.text);
-  return acquire(
-    platform,
-    folder,
-    removed ? { why: 'taken-over', holder: shown.holder } : undefined,
-  );
-}
-
-async function acquire(
-  platform: Platform,
-  folder: DataFolder,
-  cleared: ClearedLock | undefined,
-): Promise<LockResult> {
   const self = platform.process();
   const own: LockFile = {
     app: 'career-aid',
@@ -88,6 +74,7 @@ async function acquire(
     startedAt: self.startedAt.toISOString(),
   };
   const ownText = `${JSON.stringify(own, null, 2)}\n`;
+  let cleared: ClearedLock | undefined;
 
   for (let round = 0; round < MAX_ROUNDS; round++) {
     try {
@@ -97,6 +84,7 @@ async function acquire(
       if (!(error instanceof FileError && error.code === 'exists')) throw error;
     }
 
+    // A lock that isn't UTF-8 fails here with `not-utf8`: it is neither ours to clear nor a holder.
     const text = await readLock(folder);
     if (text === null) continue; // released between our create and our read
     const holder = parseLock(text);
@@ -104,20 +92,19 @@ async function acquire(
     if (holder === null) {
       why = 'unreadable';
     } else if (holder.hostname.toLowerCase() !== own.hostname.toLowerCase()) {
-      return readOnly(folder, { kind: 'held-elsewhere', holder, text });
-    } else if (holder.pid === own.pid) {
-      if (holder.startedAt === own.startedAt) {
-        throw new Error('This process already holds the lock on this folder');
-      }
+      return readOnly(platform, folder, { kind: 'held-elsewhere', holder }, text, cleared);
+    } else if (holder.pid === own.pid && holder.startedAt !== own.startedAt) {
       why = 'dead-process'; // an earlier run whose pid this process now has
-    } else if (platform.isProcessAlive(holder.pid)) {
-      return readOnly(folder, { kind: 'held-here', holder, text });
+    } else if (holder.pid === own.pid || platform.isProcessAlive(holder.pid)) {
+      return readOnly(platform, folder, { kind: 'held-here', holder }, text, cleared);
     } else {
       why = 'dead-process';
     }
     if (await folder.removeIfUnchanged(LOCK_PATH, text)) cleared = { why, holder };
   }
-  throw new FileError('io', LOCK_PATH);
+  throw new FileError('io', LOCK_PATH, {
+    cause: new Error(`The lock kept changing over ${String(MAX_ROUNDS)} attempts`),
+  });
 }
 
 async function readLock(folder: DataFolder): Promise<string | null> {
@@ -125,8 +112,6 @@ async function readLock(folder: DataFolder): Promise<string | null> {
     return await folder.readText(LOCK_PATH);
   } catch (error) {
     if (error instanceof FileError && error.code === 'not-found') return null;
-    // Bytes that aren't UTF-8 are as unreadable as bad JSON: read them as an unparseable lock.
-    if (error instanceof FileError && error.code === 'not-utf8') return '�';
     throw error;
   }
 }
@@ -142,7 +127,12 @@ function parseLock(text: string): LockFile | null {
 
 function held(folder: DataFolder, ownText: string, cleared: ClearedLock | undefined): LockResult {
   let holding = true;
-  const guarded = writeGuard(folder, () => holding);
+  // Before each write: still holding, and `.lock` is still ours (not taken over by another app).
+  const guarded = writeGuard(folder, async (path) => {
+    if (holding && (await readLock(folder)) === ownText) return;
+    holding = false;
+    throw new FileError('read-only', path);
+  });
   return {
     mode: 'write',
     folder: guarded,
@@ -150,39 +140,59 @@ function held(folder: DataFolder, ownText: string, cleared: ClearedLock | undefi
     async release() {
       if (!holding) return false;
       holding = false;
-      return folder.removeIfUnchanged(LOCK_PATH, ownText);
+      try {
+        return await folder.removeIfUnchanged(LOCK_PATH, ownText);
+      } catch (error) {
+        holding = true; // the lock is still there: let a retry try again
+        throw error;
+      }
     },
   };
 }
 
-function readOnly(folder: DataFolder, reason: ReadOnlyReason): LockResult {
-  return { mode: 'read-only', folder: writeGuard(folder, () => false), reason };
+function readOnly(
+  platform: Platform,
+  folder: DataFolder,
+  reason: ReadOnlyReason,
+  text: string,
+  cleared: ClearedLock | undefined,
+): LockResult {
+  return {
+    mode: 'read-only',
+    folder: writeGuard(folder, (path) => Promise.reject(new FileError('read-only', path))),
+    reason,
+    ...(cleared && { cleared }),
+    async takeOver() {
+      const removed = await folder.removeIfUnchanged(LOCK_PATH, text);
+      const next = await acquireLock(platform, folder);
+      return removed && next.mode === 'write'
+        ? { ...next, cleared: { why: 'taken-over', holder: reason.holder } }
+        : next;
+    },
+  };
 }
 
-/** The folder with every write refused while `canWrite()` is false. Reads pass through. */
-function writeGuard(folder: DataFolder, canWrite: () => boolean): DataFolder {
-  const check = (path: string) => {
-    if (!canWrite()) throw new FileError('read-only', path);
-  };
+/** The folder with every write first passing `check`. Reads pass straight through. */
+function writeGuard(folder: DataFolder, check: (path: string) => Promise<void>): DataFolder {
   return {
     root: folder.root,
     readText: (path) => folder.readText(path),
     list: (dir) => folder.list(dir),
     kindOf: (path) => folder.kindOf(path),
     async writeAtomic(path, text) {
-      check(path);
+      await check(path);
       return folder.writeAtomic(path, text);
     },
     async mkdir(dir) {
-      check(dir);
+      await check(dir);
       return folder.mkdir(dir);
     },
     async createExclusive(path, text) {
-      check(path);
+      await check(path);
       return folder.createExclusive(path, text);
     },
     async removeIfUnchanged(path, expected) {
-      check(path);
+      await check(path);
       return folder.removeIfUnchanged(path, expected);
     },
   };

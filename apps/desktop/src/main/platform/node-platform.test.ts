@@ -121,6 +121,15 @@ describe('NodePlatform', () => {
     });
   });
 
+  it('neither clears nor trusts a lock that is not UTF-8', async () => {
+    const root = await tempDir();
+    await writeFile(join(root, LOCK_PATH), Buffer.from([0xff, 0xfe]));
+    await expect(acquireLock(platform, platform.folder(root))).rejects.toMatchObject({
+      code: 'not-utf8',
+    });
+    expect(await readFile(join(root, LOCK_PATH))).toEqual(Buffer.from([0xff, 0xfe]));
+  });
+
   it('reads a UTF-8 byte order mark as nothing', async () => {
     const root = await tempDir();
     await writeFile(join(root, 'bom.yaml'), Buffer.from([0xef, 0xbb, 0xbf, 0x61]));
