@@ -109,6 +109,8 @@ export function describeDataFolderContract(name: string, open: () => Promise<Dat
         await expectCode(f.list(path), 'invalid-path');
         await expectCode(f.kindOf(path), 'invalid-path');
         await expectCode(f.mkdir(path), 'invalid-path');
+        await expectCode(f.createExclusive(path, ''), 'invalid-path');
+        await expectCode(f.removeIfUnchanged(path, ''), 'invalid-path');
       },
     );
 
@@ -116,6 +118,35 @@ export function describeDataFolderContract(name: string, open: () => Promise<Dat
       const f = await open();
       await expectCode(f.readText(''), 'invalid-path');
       await expectCode(f.writeAtomic('', ''), 'invalid-path');
+      await expectCode(f.createExclusive('', ''), 'invalid-path');
+      await expectCode(f.removeIfUnchanged('', ''), 'invalid-path');
+    });
+
+    it('creates a file exclusively, once', async () => {
+      const f = await open();
+      await f.createExclusive('.lock', 'mine');
+      expect(await f.readText('.lock')).toBe('mine');
+      await expectCode(f.createExclusive('.lock', 'theirs'), 'exists');
+      expect(await f.readText('.lock')).toBe('mine');
+      await f.mkdir('jobs');
+      await expectCode(f.createExclusive('jobs', 'x'), 'exists');
+      await expectCode(f.createExclusive('missing/.lock', 'x'), 'not-found');
+      expect(await f.list('')).toEqual([
+        { name: '.lock', kind: 'file' },
+        { name: 'jobs', kind: 'directory' },
+      ]);
+    });
+
+    it('removes a file only while its text is unchanged', async () => {
+      const f = await open();
+      await f.createExclusive('.lock', 'theirs');
+      expect(await f.removeIfUnchanged('.lock', 'mine')).toBe(false);
+      expect(await f.readText('.lock')).toBe('theirs');
+      expect(await f.removeIfUnchanged('.lock', 'theirs')).toBe(true);
+      expect(await f.kindOf('.lock')).toBeNull();
+      expect(await f.removeIfUnchanged('.lock', 'theirs')).toBe(false);
+      await f.mkdir('jobs');
+      await expectCode(f.removeIfUnchanged('jobs', ''), 'not-a-file');
     });
   });
 }

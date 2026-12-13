@@ -1,12 +1,14 @@
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { hostname, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { type DataFolder, Id } from '@career-aid/core';
+import { type DataFolder, Id, LOCK_PATH, LockFile, acquireLock } from '@career-aid/core';
 import { describeDataFolderContract } from '@career-aid/core/testing';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createNodePlatform, tempPathFor } from './node-platform';
+import { createNodePlatform, isProcessAlive, tempPathFor } from './node-platform';
 
 const made: string[] = [];
 afterEach(async () => {
@@ -54,6 +56,71 @@ describe('NodePlatform', () => {
     });
   });
 
+  it('describes this process for the lock', () => {
+    const self = platform.process();
+    expect(self.pid).toBe(process.pid);
+    expect(self.hostname).toBe(hostname());
+    expect(self.startedAt.getTime()).toBeLessThanOrEqual(Date.now());
+    expect(platform.process().startedAt).toEqual(self.startedAt);
+  });
+
+  it('tells a running process from one that has exited', async () => {
+    expect(platform.isProcessAlive(process.pid)).toBe(true);
+    const child = spawn(process.execPath, ['-e', ''], { stdio: 'ignore' });
+    const pid = child.pid;
+    if (pid === undefined) throw new Error('no child pid');
+    await once(child, 'exit');
+    expect(platform.isProcessAlive(pid)).toBe(false);
+  });
+
+  it('counts a process of another user as alive, and never asks about pid 0 or less', () => {
+    const fail = (code: string) => () => {
+      throw Object.assign(new Error(code), { code });
+    };
+    expect(isProcessAlive(42, fail('EPERM'))).toBe(true);
+    expect(isProcessAlive(42, fail('ESRCH'))).toBe(false);
+    const kill = vi.fn();
+    expect(isProcessAlive(0, kill)).toBe(false);
+    expect(isProcessAlive(-1, kill)).toBe(false);
+    expect(isProcessAlive(1.5, kill)).toBe(false);
+    expect(kill).not.toHaveBeenCalled();
+  });
+
+  it('takes and releases the lock on a real folder', async () => {
+    const root = await tempDir();
+    const folder = platform.folder(root);
+    const lock = await acquireLock(platform, folder);
+    if (lock.mode !== 'write') throw new Error('expected the lock');
+    const holder = LockFile.parse(JSON.parse(await readFile(join(root, LOCK_PATH), 'utf8')));
+    expect(holder.pid).toBe(process.pid);
+    expect(await lock.release()).toBe(true);
+    expect(await readdir(root)).toEqual([]);
+  });
+
+  it('opens read-only on a lock held by a live process, and clears one whose process exited', async () => {
+    const root = await tempDir();
+    const folder = platform.folder(root);
+    const lockOf = (pid: number) =>
+      JSON.stringify({
+        app: 'career-aid',
+        pid,
+        hostname: hostname(),
+        startedAt: '2026-01-01T00:00:00Z',
+      });
+    await writeFile(join(root, LOCK_PATH), lockOf(process.ppid));
+    expect(await acquireLock(platform, folder)).toMatchObject({
+      mode: 'read-only',
+      reason: { kind: 'held-here', holder: { pid: process.ppid } },
+    });
+    const child = spawn(process.execPath, ['-e', ''], { stdio: 'ignore' });
+    await once(child, 'exit');
+    await writeFile(join(root, LOCK_PATH), lockOf(child.pid ?? 0));
+    expect(await acquireLock(platform, folder)).toMatchObject({
+      mode: 'write',
+      cleared: { why: 'dead-process' },
+    });
+  });
+
   it('reads a UTF-8 byte order mark as nothing', async () => {
     const root = await tempDir();
     await writeFile(join(root, 'bom.yaml'), Buffer.from([0xef, 0xbb, 0xbf, 0x61]));
@@ -81,6 +148,8 @@ describe.skipIf(process.platform === 'win32')('NodePlatform symlinks', () => {
     await expect(folder.list('out-dir')).rejects.toMatchObject(refused);
     await expect(folder.mkdir('out-dir/sub/deeper')).rejects.toMatchObject(refused);
     await expect(folder.kindOf('out-dir/secret.txt')).rejects.toMatchObject(refused);
+    await expect(folder.createExclusive('out-dir/.lock', 'x')).rejects.toMatchObject(refused);
+    await expect(folder.removeIfUnchanged('out-file', 'outside')).rejects.toMatchObject(refused);
     expect(await readdir(outside)).toEqual(['secret.txt']);
     expect(await readFile(join(outside, 'secret.txt'), 'utf8')).toBe('outside');
   });

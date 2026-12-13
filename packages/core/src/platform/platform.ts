@@ -1,5 +1,6 @@
 // The Platform interface (spec §3, decision 0029): the only way core, ai and render reach the
-// outside world. It grows step by step; this is the M1.3 part (clock, randomness, data-folder files).
+// outside world. It grows step by step: clock, randomness and data-folder files (M1.3), and what
+// the data-folder lock needs (M1.4, decision 0030).
 
 import { RelativePath } from '../schema/shared';
 import { encodeUlid } from './ulid';
@@ -11,6 +12,17 @@ export interface Platform {
   randomBytes(length: number): Uint8Array;
   /** File access confined to one data folder, given as an absolute path. */
   folder(root: string): DataFolder;
+  /** This process: what the data-folder lock records about its holder. */
+  process(): ProcessInfo;
+  /** Whether a process with this pid runs on this computer. */
+  isProcessAlive(pid: number): boolean;
+}
+
+export interface ProcessInfo {
+  pid: number;
+  hostname: string;
+  /** When this process started. */
+  startedAt: Date;
 }
 
 export type EntryKind = 'file' | 'directory' | 'other';
@@ -45,6 +57,16 @@ export interface DataFolder {
   kindOf(path: string): Promise<EntryKind | null>;
   /** Create a folder and any missing parents; an existing folder is fine. */
   mkdir(dir: string): Promise<void>;
+  /**
+   * Create a file that must not exist yet, in one step: if anything is at the path, this fails
+   * with `exists` and changes nothing. Used for the lock (decision 0030).
+   */
+  createExclusive(path: string, text: string): Promise<void>;
+  /**
+   * Delete a file only if its text is still `expected`; true if it was deleted, false if it was
+   * missing or different. The only delete there is, and only the lock uses it (decision 0030).
+   */
+  removeIfUnchanged(path: string, expected: string): Promise<boolean>;
 }
 
 export type FileErrorCode =
@@ -55,6 +77,10 @@ export type FileErrorCode =
   | 'not-a-directory'
   /** The file's bytes are not valid UTF-8 (spec §4: all text files are UTF-8). */
   | 'not-utf8'
+  /** createExclusive found something at the path. */
+  | 'exists'
+  /** A write to a folder opened read-only, or after its lock was released (decision 0030). */
+  | 'read-only'
   | 'io';
 
 /** A failed file operation. `path` is the data-folder-relative path; messages hold no file content. */
