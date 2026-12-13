@@ -1,146 +1,279 @@
 {
   "$id": "https://raw.githubusercontent.com/Thoma-git/career-aid/main/docs/schema/run-log.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "type": "object",
-  "properties": {
-    "id": {
-      "$ref": "#/$defs/Id"
-    },
-    "kind": {
-      "type": "string",
-      "enum": [
-        "saved-search",
-        "on-demand",
-        "watchlist"
-      ]
-    },
-    "savedSearchId": {
-      "$ref": "#/$defs/Id"
-    },
-    "startedAt": {
-      "$ref": "#/$defs/ISODateTime"
-    },
-    "finishedAt": {
-      "$ref": "#/$defs/ISODateTime"
-    },
-    "result": {
-      "type": "string",
-      "enum": [
-        "completed",
-        "stopped",
-        "failed"
-      ]
-    },
-    "stopReason": {
-      "type": "string",
-      "enum": [
-        "budget",
-        "search-quota",
-        "user",
-        "error"
-      ]
-    },
-    "queries": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/Text"
-      }
-    },
-    "candidatesFound": {
-      "type": "integer",
-      "minimum": 0,
-      "maximum": 9007199254740991
-    },
-    "recommended": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "jobId": {
-            "$ref": "#/$defs/Id"
-          },
-          "reason": {
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "saved-search",
+            "on-demand",
+            "watchlist"
+          ]
+        },
+        "savedSearchId": {
+          "$ref": "#/$defs/Id"
+        },
+        "startedAt": {
+          "$ref": "#/$defs/ISODateTime"
+        },
+        "finishedAt": {
+          "$ref": "#/$defs/ISODateTime"
+        },
+        "queries": {
+          "type": "array",
+          "items": {
             "$ref": "#/$defs/Text"
           }
         },
-        "required": [
-          "jobId",
-          "reason"
-        ],
-        "additionalProperties": false
-      }
+        "candidatesFound": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "recommended": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "jobId": {
+                "$ref": "#/$defs/Id"
+              },
+              "reason": {
+                "$ref": "#/$defs/Text"
+              }
+            },
+            "required": [
+              "jobId",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "nearMisses": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "jobId": {
+                "$ref": "#/$defs/Id"
+              },
+              "title": {
+                "$ref": "#/$defs/Text"
+              },
+              "company": {
+                "$ref": "#/$defs/Text"
+              },
+              "url": {
+                "$ref": "#/$defs/HttpUrl"
+              },
+              "reason": {
+                "$ref": "#/$defs/Text"
+              }
+            },
+            "required": [
+              "title",
+              "company",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "rejected": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "jobId": {
+                "$ref": "#/$defs/Id"
+              },
+              "title": {
+                "$ref": "#/$defs/Text"
+              },
+              "company": {
+                "$ref": "#/$defs/Text"
+              },
+              "url": {
+                "$ref": "#/$defs/HttpUrl"
+              },
+              "reason": {
+                "$ref": "#/$defs/Text"
+              }
+            },
+            "required": [
+              "title",
+              "company",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "result": {
+          "type": "string",
+          "const": "completed"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "startedAt",
+        "queries",
+        "candidatesFound",
+        "recommended",
+        "nearMisses",
+        "rejected",
+        "result"
+      ],
+      "additionalProperties": false
     },
-    "nearMisses": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "jobId": {
-            "$ref": "#/$defs/Id"
-          },
-          "title": {
-            "$ref": "#/$defs/Text"
-          },
-          "company": {
-            "$ref": "#/$defs/Text"
-          },
-          "url": {
-            "$ref": "#/$defs/HttpUrl"
-          },
-          "reason": {
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "saved-search",
+            "on-demand",
+            "watchlist"
+          ]
+        },
+        "savedSearchId": {
+          "$ref": "#/$defs/Id"
+        },
+        "startedAt": {
+          "$ref": "#/$defs/ISODateTime"
+        },
+        "finishedAt": {
+          "$ref": "#/$defs/ISODateTime"
+        },
+        "queries": {
+          "type": "array",
+          "items": {
             "$ref": "#/$defs/Text"
           }
         },
-        "required": [
-          "title",
-          "company",
-          "reason"
-        ],
-        "additionalProperties": false
-      }
-    },
-    "rejected": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "jobId": {
-            "$ref": "#/$defs/Id"
-          },
-          "title": {
-            "$ref": "#/$defs/Text"
-          },
-          "company": {
-            "$ref": "#/$defs/Text"
-          },
-          "url": {
-            "$ref": "#/$defs/HttpUrl"
-          },
-          "reason": {
-            "$ref": "#/$defs/Text"
+        "candidatesFound": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "recommended": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "jobId": {
+                "$ref": "#/$defs/Id"
+              },
+              "reason": {
+                "$ref": "#/$defs/Text"
+              }
+            },
+            "required": [
+              "jobId",
+              "reason"
+            ],
+            "additionalProperties": false
           }
         },
-        "required": [
-          "title",
-          "company",
-          "reason"
-        ],
-        "additionalProperties": false
-      }
+        "nearMisses": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "jobId": {
+                "$ref": "#/$defs/Id"
+              },
+              "title": {
+                "$ref": "#/$defs/Text"
+              },
+              "company": {
+                "$ref": "#/$defs/Text"
+              },
+              "url": {
+                "$ref": "#/$defs/HttpUrl"
+              },
+              "reason": {
+                "$ref": "#/$defs/Text"
+              }
+            },
+            "required": [
+              "title",
+              "company",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "rejected": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "jobId": {
+                "$ref": "#/$defs/Id"
+              },
+              "title": {
+                "$ref": "#/$defs/Text"
+              },
+              "company": {
+                "$ref": "#/$defs/Text"
+              },
+              "url": {
+                "$ref": "#/$defs/HttpUrl"
+              },
+              "reason": {
+                "$ref": "#/$defs/Text"
+              }
+            },
+            "required": [
+              "title",
+              "company",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "result": {
+          "type": "string",
+          "enum": [
+            "stopped",
+            "failed"
+          ]
+        },
+        "stopReason": {
+          "type": "string",
+          "enum": [
+            "budget",
+            "search-quota",
+            "user",
+            "error"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "startedAt",
+        "queries",
+        "candidatesFound",
+        "recommended",
+        "nearMisses",
+        "rejected",
+        "result",
+        "stopReason"
+      ],
+      "additionalProperties": false
     }
-  },
-  "required": [
-    "id",
-    "kind",
-    "startedAt",
-    "result",
-    "queries",
-    "candidatesFound",
-    "recommended",
-    "nearMisses",
-    "rejected"
   ],
-  "additionalProperties": false,
   "title": "career-aid search run log",
   "description": "searches/runs/<yyyy-mm-dd>-<run-id>.yaml: what one search run found (spec §7).",
   "$defs": {
@@ -161,10 +294,9 @@
       "description": "Text with at least one non-space character."
     },
     "HttpUrl": {
+      "description": "Absolute http(s) URL.",
       "type": "string",
-      "format": "uri",
-      "pattern": "^https?://",
-      "description": "Absolute http(s) URL."
+      "pattern": "^https?:\\/\\/\\S+$"
     }
   }
 }

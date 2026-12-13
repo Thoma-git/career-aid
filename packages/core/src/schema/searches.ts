@@ -9,10 +9,12 @@ import { HttpUrl, Id, ISODateTime, Sha256, Text } from './shared';
  */
 export const Schedule = z
   .strictObject({
-    cron: z.string().regex(/^\S+(?: \S+){4}$/, 'Expected five cron fields, e.g. "30 7 * * 1-5"'),
+    cron: z
+      .string()
+      .regex(/^\S+(?:[ \t]+\S+){4}$/, 'Expected five cron fields, e.g. "30 7 * * 1-5"'),
     timeZone: z
       .string()
-      .regex(/^(?:UTC|[A-Za-z]+(?:\/[A-Za-z0-9_+-]+)+)$/, 'Expected an IANA time zone'),
+      .regex(/^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+)*$/, 'Expected an IANA time zone'),
   })
   .meta({ id: 'Schedule', description: 'Cron expression (five fields) and IANA time zone.' });
 export type Schedule = z.infer<typeof Schedule>;
@@ -106,22 +108,29 @@ const Candidate = z.strictObject({
   reason: Text,
 });
 
+const run = {
+  id: Id,
+  kind: z.enum(['saved-search', 'on-demand', 'watchlist']),
+  savedSearchId: Id.optional(),
+  startedAt: ISODateTime,
+  finishedAt: ISODateTime.optional(),
+  queries: z.array(Text),
+  candidatesFound: z.int().min(0),
+  recommended: z.array(z.strictObject({ jobId: Id, reason: Text })),
+  nearMisses: z.array(Candidate),
+  rejected: z.array(Candidate),
+};
+
+/** A run that stopped early or failed says why; a completed one has no reason. */
 export const RunLog = z
-  .strictObject({
-    id: Id,
-    kind: z.enum(['saved-search', 'on-demand', 'watchlist']),
-    savedSearchId: Id.optional(),
-    startedAt: ISODateTime,
-    finishedAt: ISODateTime.optional(),
-    result: z.enum(['completed', 'stopped', 'failed']),
-    /** Why a run stopped early or failed. */
-    stopReason: z.enum(['budget', 'search-quota', 'user', 'error']).optional(),
-    queries: z.array(Text),
-    candidatesFound: z.int().min(0),
-    recommended: z.array(z.strictObject({ jobId: Id, reason: Text })),
-    nearMisses: z.array(Candidate),
-    rejected: z.array(Candidate),
-  })
+  .discriminatedUnion('result', [
+    z.strictObject({ ...run, result: z.literal('completed') }),
+    z.strictObject({
+      ...run,
+      result: z.enum(['stopped', 'failed']),
+      stopReason: z.enum(['budget', 'search-quota', 'user', 'error']),
+    }),
+  ])
   .meta({
     title: 'career-aid search run log',
     description: 'searches/runs/<yyyy-mm-dd>-<run-id>.yaml: what one search run found (spec §7).',

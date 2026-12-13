@@ -87,7 +87,7 @@ export const Theme = z
     /** A built-in template, or the name of a user template in cv/templates/ (without .typ). */
     template: z.union([
       z.enum(['classic', 'sidebar', 'compact']),
-      z.string().regex(/^[a-z0-9][a-z0-9-]*$/, 'Expected a template file name without .typ'),
+      z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]*$/, 'Expected a template file name without .typ'),
     ]),
     accentColor: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Expected a colour such as #4F5BD5'),
     font: Text,

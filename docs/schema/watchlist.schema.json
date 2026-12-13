@@ -108,11 +108,11 @@
       "properties": {
         "cron": {
           "type": "string",
-          "pattern": "^\\S+(?: \\S+){4}$"
+          "pattern": "^\\S+(?:[ \\t]+\\S+){4}$"
         },
         "timeZone": {
           "type": "string",
-          "pattern": "^(?:UTC|[A-Za-z]+(?:\\/[A-Za-z0-9_+-]+)+)$"
+          "pattern": "^[A-Za-z][A-Za-z0-9_+-]*(?:\\/[A-Za-z0-9_+-]+)*$"
         }
       },
       "required": [
@@ -133,10 +133,9 @@
       "description": "Text with at least one non-space character."
     },
     "HttpUrl": {
+      "description": "Absolute http(s) URL.",
       "type": "string",
-      "format": "uri",
-      "pattern": "^https?://",
-      "description": "Absolute http(s) URL."
+      "pattern": "^https?:\\/\\/\\S+$"
     }
   }
 }

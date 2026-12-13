@@ -7,6 +7,7 @@ import {
   Email,
   HttpUrl,
   Id,
+  inOrder,
   ISODate,
   ISODateTime,
   Lang,
@@ -65,6 +66,7 @@ export const Job = z
         maxPercent: Percent.optional(),
         text: Text.optional(),
       })
+      .refine((w) => inOrder(w.minPercent, w.maxPercent), 'Expected minPercent ≤ maxPercent')
       .optional(),
     seniority: Text.optional(),
     employmentType: Text.optional(),
@@ -85,6 +87,7 @@ export const Job = z
         /** The posting's own words. */
         text: Text,
       })
+      .refine((s) => inOrder(s.min, s.max), 'Expected min ≤ max')
       .optional(),
     contact: z
       .strictObject({

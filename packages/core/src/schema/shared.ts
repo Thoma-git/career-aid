@@ -42,14 +42,14 @@ export const I18nText = z
   .meta({ id: 'I18nText', minProperties: 1, description: 'Text in at least one language.' });
 export type I18nText = z.infer<typeof I18nText>;
 
-/** A lowercase label such as "python" or "machine learning": inner spaces only, no other whitespace. */
+/** A lowercase label such as "python" or "machine learning": words joined by single spaces. */
 export const Tag = z
   .string()
   .regex(
-    /^(?! )(?!.* $)(?:[^\s\p{Uppercase}\p{Lt}]| )+$/u,
-    'Expected a lowercase tag; only single-line text with inner spaces',
+    /^[^\s\p{Uppercase}\p{Lt}]+(?: [^\s\p{Uppercase}\p{Lt}]+)*$/u,
+    'Expected a lowercase tag: words joined by single spaces',
   )
-  .meta({ id: 'Tag', description: 'Lowercase label; spaces only inside, no other whitespace.' });
+  .meta({ id: 'Tag', description: 'Lowercase words joined by single spaces.' });
 export type Tag = z.infer<typeof Tag>;
 
 /**
@@ -82,10 +82,15 @@ export const Text = z
   .meta({ id: 'Text', description: 'Text with at least one non-space character.' });
 export type Text = z.infer<typeof Text>;
 
-/** An absolute http:// or https:// address. Other schemes (javascript:, file:) are refused. */
+/**
+ * An absolute http:// or https:// address. Other schemes (javascript:, file:) are refused. The
+ * pattern runs first because z.httpUrl() trims its input, and a stored URL must be exact.
+ */
 export const HttpUrl = z
-  .httpUrl()
-  .meta({ id: 'HttpUrl', pattern: '^https?://', description: 'Absolute http(s) URL.' });
+  .string()
+  .regex(/^https?:\/\/\S+$/, 'Expected an http(s) URL without spaces')
+  .pipe(z.httpUrl())
+  .meta({ id: 'HttpUrl', description: 'Absolute http(s) URL.' });
 export type HttpUrl = z.infer<typeof HttpUrl>;
 
 /** An email address, checked loosely so a hand-typed address isn't quarantined for a quirk. */
@@ -104,12 +109,13 @@ export type Sha256 = z.infer<typeof Sha256>;
 
 /**
  * A path inside the data folder, relative to the file's own folder or the folder root as the field
- * says: forward slashes, no leading slash, no "." or ".." segment, no backslash or colon.
+ * says: forward slashes, no leading slash, no "." or ".." segment, no backslash, colon or control character.
  */
 export const RelativePath = z
   .string()
   .regex(
-    /^(?!.*(?:^|\/)\.{1,2}(?:\/|$))[^/\\:\0]+(?:\/[^/\\:\0]+)*$/,
+    // Control characters are refused too, so a line break can't hide a ".." from the lookahead.
+    /^(?!.*(?:^|\/)\.{1,2}(?:\/|$))[^/\\:\p{Cc}]+(?:\/[^/\\:\p{Cc}]+)*$/u,
     'Expected a relative path inside the data folder',
   )
   .meta({ id: 'RelativePath', description: 'Relative path with forward slashes; no . or ..' });
@@ -127,6 +133,15 @@ export const Percent = z.number().min(0).max(100).meta({ id: 'Percent' });
 
 /** An amount of money; never negative. */
 export const Amount = z.number().min(0).meta({ id: 'Amount' });
+
+/**
+ * Whether the given bounds are in order (each at most the next), ignoring absent ones: for min/max
+ * pairs that a hand edit could swap. JSON Schema can't say this, so only Zod checks it.
+ */
+export const inOrder = (...bounds: Array<number | undefined>): boolean => {
+  const present = bounds.filter((b) => b !== undefined);
+  return present.every((b, i) => i === 0 || (present[i - 1] ?? b) <= b);
+};
 
 /** The time unit a salary or rate is paid per. */
 export const PayPeriod = z.enum(['year', 'month', 'hour']).meta({ id: 'PayPeriod' });

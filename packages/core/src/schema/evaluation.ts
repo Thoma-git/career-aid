@@ -2,7 +2,7 @@
 import { z } from 'zod';
 
 import { SoftDimension } from './criteria';
-import { Amount, Currency, HttpUrl, Id, ISODateTime, PayPeriod, Text } from './shared';
+import { Amount, Currency, HttpUrl, Id, inOrder, ISODateTime, PayPeriod, Text } from './shared';
 
 const score = z.number().min(0).max(100);
 
@@ -31,6 +31,7 @@ export const SalaryEstimate = z
     /** How the range was derived. */
     reasoning: z.string(),
   })
+  .refine((s) => inOrder(s.low, s.median, s.high), 'Expected low ≤ median ≤ high')
   .meta({ id: 'SalaryEstimate' });
 export type SalaryEstimate = z.infer<typeof SalaryEstimate>;
 

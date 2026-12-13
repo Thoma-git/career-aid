@@ -9,7 +9,8 @@ import { Job } from './job';
 import { Letter } from './letter';
 import { MasterProfile } from './profile';
 import { RunLog, Schedule } from './searches';
-import { Email, HttpUrl, RelativePath, Text } from './shared';
+import { SalaryEstimate } from './evaluation';
+import { Email, HttpUrl, RelativePath, Tag, Text } from './shared';
 
 const ok = (schema: { safeParse: (v: unknown) => { success: boolean } }, value: unknown) =>
   schema.safeParse(value).success;
@@ -33,6 +34,9 @@ describe('shared building blocks', () => {
       'javascript:alert(1)',
       'file:///home/jane/cv.pdf',
       'ftp://example.com',
+      ' https://example.com',
+      'https://example.com\n',
+      'https://example.com/a b',
       'example.com',
       '/jobs/42',
       '',
@@ -55,6 +59,8 @@ describe('shared building blocks', () => {
     }
     for (const bad of [
       '../secret',
+      'x\n/../../etc/passwd',
+      'a\tb',
       'a/../../b',
       'a/./b',
       '.',
@@ -154,6 +160,22 @@ describe('Criteria', () => {
     expect(Object.values(DEFAULT_WEIGHTS).reduce((a, b) => a + b, 0)).toBe(100);
   });
 
+  it('refuses a workload range out of order', () => {
+    expect(ok(Criteria, { ...criteria, workload: { minPercent: 80, maxPercent: 40 } })).toBe(false);
+    expect(
+      ok(Criteria, {
+        ...criteria,
+        workload: { minPercent: 40, maxPercent: 60, strongFitMaxPercent: 50 },
+      }),
+    ).toBe(false);
+    expect(
+      ok(Criteria, {
+        ...criteria,
+        workload: { minPercent: 40, maxPercent: 60, strongFitMaxPercent: 80 },
+      }),
+    ).toBe(true);
+  });
+
   it('refuses a workload above 100 % and transport other than public', () => {
     expect(ok(Criteria, { ...criteria, workload: { minPercent: 40, maxPercent: 120 } })).toBe(
       false,
@@ -187,6 +209,14 @@ describe('Job', () => {
     expect(ok(Job, { ...job, sources: [] })).toBe(false);
     expect(ok(Job, { ...job, postingLanguage: 'fr' })).toBe(true);
     expect(ok(Job, { ...job, postingLanguage: 'French' })).toBe(false);
+  });
+
+  it('refuses a stated salary or workload whose min is above its max', () => {
+    const salary = { currency: 'CHF', period: 'hour', text: 'CHF 30–35 per hour' };
+    expect(ok(Job, { ...job, statedSalary: { ...salary, min: 30, max: 35 } })).toBe(true);
+    expect(ok(Job, { ...job, statedSalary: { ...salary, min: 35, max: 30 } })).toBe(false);
+    expect(ok(Job, { ...job, statedSalary: { ...salary, max: 30 } })).toBe(true);
+    expect(ok(Job, { ...job, workload: { minPercent: 60, maxPercent: 40 } })).toBe(false);
   });
 
   it('takes dismiss reasons from the fixed list only', () => {
@@ -257,6 +287,7 @@ describe('CvVariant and Theme', () => {
     };
     expect(ok(Theme, theme)).toBe(true);
     expect(ok(Theme, { ...theme, template: 'my-template' })).toBe(true);
+    expect(ok(Theme, { ...theme, template: 'Modern_CV' })).toBe(true);
     expect(ok(Theme, { ...theme, template: '../evil' })).toBe(false);
     expect(ok(Theme, { ...theme, accentColor: 'indigo' })).toBe(false);
     expect(ok(Theme, { ...theme, maxPages: 4 })).toBe(false);
@@ -310,6 +341,8 @@ describe('Application, documents and runs', () => {
   it('Schedule needs five cron fields and an IANA time zone', () => {
     expect(ok(Schedule, { cron: '30 7 * * 1-5', timeZone: 'Europe/Zurich' })).toBe(true);
     expect(ok(Schedule, { cron: '30 7 * * 1-5', timeZone: 'UTC' })).toBe(true);
+    expect(ok(Schedule, { cron: '30  7 * * 1-5', timeZone: 'America/Argentina/Salta' })).toBe(true);
+    expect(ok(Schedule, { cron: '30 7 * * 1-5', timeZone: 'EST5EDT' })).toBe(true);
     expect(ok(Schedule, { cron: '30 7 * *', timeZone: 'Europe/Zurich' })).toBe(false);
     expect(ok(Schedule, { cron: '0 30 7 * * 1-5', timeZone: 'Europe/Zurich' })).toBe(false);
     expect(ok(Schedule, { cron: '30 7 * * 1-5', timeZone: '+01:00' })).toBe(false);
@@ -336,5 +369,34 @@ describe('Application, documents and runs', () => {
       ok(RunLog, { ...run, rejected: [{ title: 'Data Engineer', company: 'Example AG' }] }),
     ).toBe(false);
     expect(ok(RunLog, { ...run, candidatesFound: -1 })).toBe(false);
+    expect(ok(RunLog, { ...run, stopReason: 'budget' })).toBe(false);
+    expect(ok(RunLog, { ...run, result: 'stopped' })).toBe(false);
+    expect(ok(RunLog, { ...run, result: 'stopped', stopReason: 'search-quota' })).toBe(true);
+  });
+});
+
+describe('SalaryEstimate', () => {
+  it('keeps low ≤ median ≤ high', () => {
+    const estimate = {
+      currency: 'CHF',
+      period: 'hour',
+      basis: 'fte',
+      low: 28,
+      median: 32,
+      high: 36,
+      confidence: 'medium',
+      sources: [],
+      reasoning: '',
+    };
+    expect(ok(SalaryEstimate, estimate)).toBe(true);
+    expect(ok(SalaryEstimate, { ...estimate, median: 40 })).toBe(false);
+    expect(ok(SalaryEstimate, { ...estimate, low: 37 })).toBe(false);
+  });
+});
+
+describe('Tag', () => {
+  it('joins words with single spaces only', () => {
+    expect(ok(Tag, 'machine learning')).toBe(true);
+    expect(ok(Tag, 'machine  learning')).toBe(false);
   });
 });

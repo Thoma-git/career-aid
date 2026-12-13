@@ -1,7 +1,7 @@
 // What the user is looking for: `profile/criteria.yaml` (spec §5, §8).
 import { z } from 'zod';
 
-import { Amount, Currency, ISODate, Lang, PayPeriod, Percent, Text } from './shared';
+import { Amount, Currency, inOrder, ISODate, Lang, PayPeriod, Percent, Text } from './shared';
 
 /** The dimensions of the soft fit (spec §8), each scored 0–100 and weighted by the criteria. */
 export const SOFT_DIMENSIONS = [
@@ -46,12 +46,17 @@ export const Criteria = z
     keywords: z.array(Text),
     excludeKeywords: z.array(Text),
     seniority: z.array(z.enum(['student', 'intern', 'junior', 'mid', 'senior'])),
-    workload: z.strictObject({
-      minPercent: Percent,
-      maxPercent: Percent,
-      /** Above maxPercent, up to this, only for a strong fit (decision 0015). */
-      strongFitMaxPercent: Percent.optional(),
-    }),
+    workload: z
+      .strictObject({
+        minPercent: Percent,
+        maxPercent: Percent,
+        /** Above maxPercent, up to this, only for a strong fit (decision 0015). */
+        strongFitMaxPercent: Percent.optional(),
+      })
+      .refine(
+        (w) => inOrder(w.minPercent, w.maxPercent, w.strongFitMaxPercent),
+        'Expected minPercent ≤ maxPercent ≤ strongFitMaxPercent',
+      ),
     location: z.strictObject({
       origin: Text,
       maxCommuteMinutes: z.int().min(0),

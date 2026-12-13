@@ -296,7 +296,7 @@
     },
     "RelativePath": {
       "type": "string",
-      "pattern": "^(?!.*(?:^|\\/)\\.{1,2}(?:\\/|$))[^/\\\\:\\0]+(?:\\/[^/\\\\:\\0]+)*$",
+      "pattern": "^(?!.*(?:^|\\/)\\.{1,2}(?:\\/|$))[^/\\\\:\\p{Cc}]+(?:\\/[^/\\\\:\\p{Cc}]+)*$",
       "description": "Relative path with forward slashes; no . or .."
     },
     "Sha256": {

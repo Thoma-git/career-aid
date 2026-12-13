@@ -389,7 +389,7 @@
     },
     "RelativePath": {
       "type": "string",
-      "pattern": "^(?!.*(?:^|\\/)\\.{1,2}(?:\\/|$))[^/\\\\:\\0]+(?:\\/[^/\\\\:\\0]+)*$",
+      "pattern": "^(?!.*(?:^|\\/)\\.{1,2}(?:\\/|$))[^/\\\\:\\p{Cc}]+(?:\\/[^/\\\\:\\p{Cc}]+)*$",
       "description": "Relative path with forward slashes; no . or .."
     },
     "Id": {
@@ -415,14 +415,13 @@
     },
     "Tag": {
       "type": "string",
-      "pattern": "^(?! )(?!.* $)(?:[^\\s\\p{Uppercase}\\p{Lt}]| )+$",
-      "description": "Lowercase label; spaces only inside, no other whitespace."
+      "pattern": "^[^\\s\\p{Uppercase}\\p{Lt}]+(?: [^\\s\\p{Uppercase}\\p{Lt}]+)*$",
+      "description": "Lowercase words joined by single spaces."
     },
     "HttpUrl": {
+      "description": "Absolute http(s) URL.",
       "type": "string",
-      "format": "uri",
-      "pattern": "^https?://",
-      "description": "Absolute http(s) URL."
+      "pattern": "^https?:\\/\\/\\S+$"
     },
     "Visibility": {
       "type": "string",

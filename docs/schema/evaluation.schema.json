@@ -344,10 +344,9 @@
       "minimum": 0
     },
     "HttpUrl": {
+      "description": "Absolute http(s) URL.",
       "type": "string",
-      "format": "uri",
-      "pattern": "^https?://",
-      "description": "Absolute http(s) URL."
+      "pattern": "^https?:\\/\\/\\S+$"
     }
   }
 }

@@ -98,14 +98,13 @@
       "description": "Text with at least one non-space character."
     },
     "HttpUrl": {
+      "description": "Absolute http(s) URL.",
       "type": "string",
-      "format": "uri",
-      "pattern": "^https?://",
-      "description": "Absolute http(s) URL."
+      "pattern": "^https?:\\/\\/\\S+$"
     },
     "RelativePath": {
       "type": "string",
-      "pattern": "^(?!.*(?:^|\\/)\\.{1,2}(?:\\/|$))[^/\\\\:\\0]+(?:\\/[^/\\\\:\\0]+)*$",
+      "pattern": "^(?!.*(?:^|\\/)\\.{1,2}(?:\\/|$))[^/\\\\:\\p{Cc}]+(?:\\/[^/\\\\:\\p{Cc}]+)*$",
       "description": "Relative path with forward slashes; no . or .."
     },
     "ISODateTime": {

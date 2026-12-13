@@ -126,7 +126,9 @@ export function arbitraryFor(schema: z.ZodType): fc.Arbitrary<unknown> {
       const parts = Object.fromEntries(
         Object.entries(shape).map(([key, field]) => [key, arbitraryFor(field)]),
       );
-      return fc.record(parts, { requiredKeys: required });
+      const record = fc.record(parts, { requiredKeys: required });
+      // A refined object (ordered min/max): keep only the values its checks accept.
+      return checks.length > 0 ? record.filter((v) => schema.safeParse(v).success) : record;
     }
     case 'optional':
       return arbitraryFor(part(def.innerType, 'innerType'));
