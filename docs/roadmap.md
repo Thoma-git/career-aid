@@ -4,7 +4,7 @@ Started 2026-12-08 · Owner: Thoma-git · Decisions: [0012](decisions/0012-roadm
 
 This is the single place that tracks progress from an empty repository to a polished v1.0. The spec says **what** to build; this file says **in which order, in which steps, and how each step is checked**. Evidence (spike results, demo notes) goes to [`milestones.md`](milestones.md); decisions go to [`decisions/`](decisions/).
 
-> **▶ Current step:** M1.2 — All §5 schemas
+> **▶ Current step:** M1.3 — Platform and file I/O
 
 ---
 
@@ -203,7 +203,7 @@ Spec §4, §5, §15 (profiles, locale presets), §17 M1. 🔒
 - [x] **M1.0b** · S · Ghost hover, found in M1.0a: the ghost button's hover fill (`ui.muted`, also `ui.accent`, `#f4f4f5` in light) is 1.02:1 on the page, so hovering a ghost button barely shows. Add `muted` and `accent` to the surface pairs in `pnpm design-check` (1.15:1 against `ui.background` and `ui.card`) and fix the light tokens; `muted` is also the fill for neutral badges, disabled fields and code, so check those text pairs and the kitchen sink in light and dark. Also check the pressed state: lay `extra.pressed-overlay` over each button fill in the check and test the result against the rest fill (surface) and the label (text). — 2026-12-12, PR #54
 - [x] **M1.0c** · S · Destructive button states, found in M1.0b: its fill is a tint (`destructive/10`, `/20` in dark) over the surface, so `pnpm design-check` doesn't yet test it. Add the tinted rest, hover and pressed fills (tint, then `extra.pressed-overlay`, over page, card and popover) as surface pairs, and the `destructive` label on each as a text pair; fix the tokens if any fail. From the M1.0b review, in the same check: the dialog footer is `muted/50` over the popover, where a hovered ghost or outline button reaches only 1.12:1 (light) and 1.09:1 (dark); the dark outline button (`input/30`, hover `input/50`) has no pairs yet; and in light the `border` almost matches a `muted` fill (1.02:1), so a hovered outline button loses its edge. — 2026-12-12, PR #55
 - [x] **M1.1** · M · Shared types and manifest schema: ULID ids, ISO dates (month precision), `I18nText`, `Provenance`, `Visibility`, `career-aid.json`; JSON Schema generation into `docs/schema/`. — 2026-12-12, PR #56
-- [ ] **M1.2** · L · All §5 schemas in `packages/core/schema` (profile, criteria, job, evaluation, application, CV variant, theme, letter, document, contact, saved searches, watchlist, run log, usage line); YAML round-trip property tests; schema docs generated.
+- [x] **M1.2** · L · All §5 schemas in `packages/core/schema` (profile, criteria, job, evaluation, application, CV variant, theme, letter, document, contact, saved searches, watchlist, run log, usage line); YAML round-trip property tests; schema docs generated. — 2026-12-13, PR #57
 - [ ] **M1.3** · M · `Platform` interface, `InMemoryPlatform`, and `NodePlatform` file I/O: atomic write (temp + fsync + rename + parent fsync; Windows `EPERM`/`EBUSY` retry), read, list, path safety (no traversal outside the data folder).
 - [ ] **M1.4** · M · Lock: exclusive `.lock` with pid/host/start time, stale-lock detection and clearing with a log entry, read-only mode with the reason shown.
 - [ ] **M1.5** · M · Repository layer: typed read/write per file kind, layout creation, the "refuse inside the app's source tree or install dir" rule, warning for a git repo with a remote.

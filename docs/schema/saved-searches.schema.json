@@ -1,0 +1,97 @@
+{
+  "$id": "https://raw.githubusercontent.com/Thoma-git/career-aid/main/docs/schema/saved-searches.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "searches": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/SavedSearch"
+      }
+    }
+  },
+  "required": [
+    "searches"
+  ],
+  "additionalProperties": false,
+  "title": "career-aid saved searches",
+  "description": "searches/saved.yaml: saved search prompts and their schedules (spec §7).",
+  "$defs": {
+    "SavedSearch": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "name": {
+          "$ref": "#/$defs/Text"
+        },
+        "prompt": {
+          "$ref": "#/$defs/Text"
+        },
+        "useCriteria": {
+          "type": "boolean"
+        },
+        "schedule": {
+          "$ref": "#/$defs/Schedule"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "resultsWanted": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        },
+        "freshnessDays": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "includeNearMisses": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "prompt",
+        "useCriteria",
+        "enabled",
+        "resultsWanted",
+        "freshnessDays",
+        "includeNearMisses"
+      ],
+      "additionalProperties": false
+    },
+    "Id": {
+      "type": "string",
+      "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+      "description": "ULID in canonical uppercase Crockford base32."
+    },
+    "Text": {
+      "type": "string",
+      "pattern": "\\S",
+      "description": "Text with at least one non-space character."
+    },
+    "Schedule": {
+      "type": "object",
+      "properties": {
+        "cron": {
+          "type": "string",
+          "pattern": "^\\S+(?:[ \\t]+\\S+){4}$"
+        },
+        "timeZone": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_+-]*(?:\\/[A-Za-z0-9_+-]+)*$"
+        }
+      },
+      "required": [
+        "cron",
+        "timeZone"
+      ],
+      "additionalProperties": false,
+      "description": "Cron expression (five fields) and IANA time zone."
+    }
+  }
+}

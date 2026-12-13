@@ -1,0 +1,899 @@
+{
+  "$id": "https://raw.githubusercontent.com/Thoma-git/career-aid/main/docs/schema/profile.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "person": {
+      "type": "object",
+      "properties": {
+        "firstName": {
+          "$ref": "#/$defs/Text"
+        },
+        "lastName": {
+          "$ref": "#/$defs/Text"
+        },
+        "email": {
+          "$ref": "#/$defs/Email"
+        },
+        "phone": {
+          "$ref": "#/$defs/Text"
+        },
+        "address": {
+          "type": "object",
+          "properties": {
+            "street": {
+              "$ref": "#/$defs/Text"
+            },
+            "postalCode": {
+              "$ref": "#/$defs/Text"
+            },
+            "city": {
+              "$ref": "#/$defs/Text"
+            },
+            "country": {
+              "$ref": "#/$defs/Text"
+            }
+          },
+          "additionalProperties": false
+        },
+        "birthDate": {
+          "$ref": "#/$defs/ISODate"
+        },
+        "nationality": {
+          "$ref": "#/$defs/Text"
+        },
+        "workPermit": {
+          "$ref": "#/$defs/Text"
+        },
+        "photo": {
+          "$ref": "#/$defs/RelativePath"
+        }
+      },
+      "required": [
+        "firstName",
+        "lastName"
+      ],
+      "additionalProperties": false
+    },
+    "headlines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/Id"
+          },
+          "text": {
+            "$ref": "#/$defs/I18nText"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Tag"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "tags"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "summaries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/Id"
+          },
+          "text": {
+            "$ref": "#/$defs/I18nText"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Tag"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "tags"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "links": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "github",
+              "linkedin",
+              "portfolio",
+              "website",
+              "other"
+            ]
+          },
+          "label": {
+            "$ref": "#/$defs/I18nText"
+          },
+          "url": {
+            "$ref": "#/$defs/HttpUrl"
+          },
+          "visibility": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Visibility"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "label",
+          "url",
+          "visibility"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "experience": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ExperienceItem"
+      }
+    },
+    "education": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/EducationItem"
+      }
+    },
+    "projects": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ProjectItem"
+      }
+    },
+    "skills": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/SkillItem"
+      }
+    },
+    "languages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/Id"
+          },
+          "language": {
+            "$ref": "#/$defs/Text"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "A1",
+              "A2",
+              "B1",
+              "B2",
+              "C1",
+              "C2",
+              "native"
+            ]
+          },
+          "certificateDocId": {
+            "$ref": "#/$defs/Id"
+          }
+        },
+        "required": [
+          "id",
+          "language",
+          "level"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "certificates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/Id"
+          },
+          "provenance": {
+            "$ref": "#/$defs/Provenance"
+          },
+          "name": {
+            "$ref": "#/$defs/I18nText"
+          },
+          "issuer": {
+            "$ref": "#/$defs/Text"
+          },
+          "date": {
+            "$ref": "#/$defs/ISODate"
+          },
+          "documentId": {
+            "$ref": "#/$defs/Id"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Tag"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "provenance",
+          "name",
+          "tags"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "awards": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/Id"
+          },
+          "provenance": {
+            "$ref": "#/$defs/Provenance"
+          },
+          "name": {
+            "$ref": "#/$defs/I18nText"
+          },
+          "issuer": {
+            "$ref": "#/$defs/Text"
+          },
+          "date": {
+            "$ref": "#/$defs/ISODate"
+          },
+          "description": {
+            "$ref": "#/$defs/I18nText"
+          }
+        },
+        "required": [
+          "id",
+          "provenance",
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "volunteering": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ExperienceItem"
+      }
+    },
+    "publications": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/Id"
+          },
+          "provenance": {
+            "$ref": "#/$defs/Provenance"
+          },
+          "title": {
+            "$ref": "#/$defs/Text"
+          },
+          "venue": {
+            "$ref": "#/$defs/Text"
+          },
+          "date": {
+            "$ref": "#/$defs/ISODate"
+          },
+          "url": {
+            "$ref": "#/$defs/HttpUrl"
+          }
+        },
+        "required": [
+          "id",
+          "provenance",
+          "title"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "references": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ReferenceItem"
+      }
+    },
+    "interests": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/Id"
+          },
+          "text": {
+            "$ref": "#/$defs/I18nText"
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "person",
+    "headlines",
+    "summaries",
+    "links",
+    "experience",
+    "education",
+    "projects",
+    "skills",
+    "languages",
+    "certificates",
+    "awards",
+    "volunteering",
+    "publications",
+    "references",
+    "interests"
+  ],
+  "additionalProperties": false,
+  "title": "career-aid master profile",
+  "description": "profile/profile.yaml: every fact about the person (spec §5).",
+  "$defs": {
+    "Text": {
+      "type": "string",
+      "pattern": "\\S",
+      "description": "Text with at least one non-space character."
+    },
+    "Email": {
+      "type": "string",
+      "pattern": "^[^\\s@]+@[^\\s@]+$",
+      "description": "Text, one @, text; no whitespace."
+    },
+    "ISODate": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+        },
+        {
+          "type": "string",
+          "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+        }
+      ],
+      "description": "A day (YYYY-MM-DD) or a month (YYYY-MM)."
+    },
+    "RelativePath": {
+      "type": "string",
+      "pattern": "^(?!.*(?:^|\\/)\\.{1,2}(?:\\/|$))[^/\\\\:\\p{Cc}]+(?:\\/[^/\\\\:\\p{Cc}]+)*$",
+      "description": "Relative path with forward slashes; no . or .."
+    },
+    "Id": {
+      "type": "string",
+      "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+      "description": "ULID in canonical uppercase Crockford base32."
+    },
+    "I18nText": {
+      "type": "object",
+      "properties": {
+        "de": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false,
+      "minProperties": 1,
+      "description": "Text in at least one language."
+    },
+    "Tag": {
+      "type": "string",
+      "pattern": "^[^\\s\\p{Uppercase}\\p{Lt}]+(?: [^\\s\\p{Uppercase}\\p{Lt}]+)*$",
+      "description": "Lowercase words joined by single spaces."
+    },
+    "HttpUrl": {
+      "description": "Absolute http(s) URL.",
+      "type": "string",
+      "pattern": "^https?:\\/\\/\\S+$"
+    },
+    "Visibility": {
+      "type": "string",
+      "enum": [
+        "cv",
+        "portfolio",
+        "private"
+      ]
+    },
+    "ExperienceItem": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        },
+        "organisation": {
+          "$ref": "#/$defs/Text"
+        },
+        "role": {
+          "$ref": "#/$defs/I18nText"
+        },
+        "location": {
+          "$ref": "#/$defs/Text"
+        },
+        "start": {
+          "$ref": "#/$defs/ISODate"
+        },
+        "end": {
+          "$ref": "#/$defs/ISODate"
+        },
+        "employmentType": {
+          "$ref": "#/$defs/EmploymentType"
+        },
+        "workloadPercent": {
+          "$ref": "#/$defs/Percent"
+        },
+        "description": {
+          "$ref": "#/$defs/I18nText"
+        },
+        "bullets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Bullet"
+          }
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Tag"
+          }
+        },
+        "visibility": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Visibility"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "provenance",
+        "organisation",
+        "role",
+        "start",
+        "bullets",
+        "tags",
+        "visibility"
+      ],
+      "additionalProperties": false
+    },
+    "Provenance": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "source": {
+              "type": "string",
+              "enum": [
+                "manual",
+                "cv-import",
+                "ai-translation",
+                "ai-suggestion"
+              ]
+            },
+            "verified": {
+              "type": "boolean",
+              "const": false
+            }
+          },
+          "required": [
+            "source",
+            "verified"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "source": {
+              "type": "string",
+              "enum": [
+                "manual",
+                "cv-import",
+                "ai-translation",
+                "ai-suggestion"
+              ]
+            },
+            "verified": {
+              "type": "boolean",
+              "const": true
+            },
+            "verifiedAt": {
+              "$ref": "#/$defs/ISODateTime"
+            }
+          },
+          "required": [
+            "source",
+            "verified"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "ISODateTime": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+      "description": "ISO 8601 date and time with Z or a numeric offset."
+    },
+    "EmploymentType": {
+      "type": "string",
+      "enum": [
+        "full-time",
+        "part-time",
+        "internship",
+        "working-student",
+        "freelance",
+        "teaching-assistant",
+        "other"
+      ]
+    },
+    "Percent": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "Bullet": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "text": {
+          "$ref": "#/$defs/I18nText"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Tag"
+          }
+        },
+        "metrics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Text"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "text",
+        "tags"
+      ],
+      "additionalProperties": false
+    },
+    "EducationItem": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        },
+        "institution": {
+          "$ref": "#/$defs/Text"
+        },
+        "degree": {
+          "$ref": "#/$defs/I18nText"
+        },
+        "field": {
+          "$ref": "#/$defs/I18nText"
+        },
+        "start": {
+          "$ref": "#/$defs/ISODate"
+        },
+        "end": {
+          "$ref": "#/$defs/ISODate"
+        },
+        "expectedEnd": {
+          "$ref": "#/$defs/ISODate"
+        },
+        "grade": {
+          "$ref": "#/$defs/Text"
+        },
+        "thesis": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "$ref": "#/$defs/I18nText"
+            },
+            "grade": {
+              "$ref": "#/$defs/Text"
+            },
+            "url": {
+              "$ref": "#/$defs/HttpUrl"
+            }
+          },
+          "required": [
+            "title"
+          ],
+          "additionalProperties": false
+        },
+        "courses": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/Id"
+              },
+              "name": {
+                "$ref": "#/$defs/I18nText"
+              },
+              "credits": {
+                "type": "number",
+                "minimum": 0
+              },
+              "grade": {
+                "$ref": "#/$defs/Text"
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Tag"
+                }
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "tags"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "bullets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Bullet"
+          }
+        },
+        "transcriptDocumentId": {
+          "$ref": "#/$defs/Id"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Tag"
+          }
+        },
+        "visibility": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Visibility"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "provenance",
+        "institution",
+        "degree",
+        "field",
+        "start",
+        "courses",
+        "bullets",
+        "tags",
+        "visibility"
+      ],
+      "additionalProperties": false
+    },
+    "ProjectItem": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        },
+        "name": {
+          "$ref": "#/$defs/Text"
+        },
+        "role": {
+          "$ref": "#/$defs/I18nText"
+        },
+        "start": {
+          "$ref": "#/$defs/ISODate"
+        },
+        "end": {
+          "$ref": "#/$defs/ISODate"
+        },
+        "url": {
+          "$ref": "#/$defs/HttpUrl"
+        },
+        "repoUrl": {
+          "$ref": "#/$defs/HttpUrl"
+        },
+        "description": {
+          "$ref": "#/$defs/I18nText"
+        },
+        "bullets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Bullet"
+          }
+        },
+        "tech": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Text"
+          }
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Tag"
+          }
+        },
+        "visibility": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Visibility"
+          }
+        },
+        "isWorkSample": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "provenance",
+        "name",
+        "description",
+        "bullets",
+        "tech",
+        "tags",
+        "visibility"
+      ],
+      "additionalProperties": false
+    },
+    "SkillItem": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        },
+        "name": {
+          "$ref": "#/$defs/Text"
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "language",
+            "framework",
+            "tool",
+            "method",
+            "domain",
+            "soft",
+            "other"
+          ]
+        },
+        "level": {
+          "$ref": "#/$defs/Rating"
+        },
+        "years": {
+          "type": "number",
+          "minimum": 0
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Id"
+          }
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Tag"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "provenance",
+        "name",
+        "category",
+        "evidence",
+        "tags"
+      ],
+      "additionalProperties": false
+    },
+    "Rating": {
+      "type": "number",
+      "enum": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    "ReferenceItem": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        },
+        "name": {
+          "$ref": "#/$defs/Text"
+        },
+        "role": {
+          "$ref": "#/$defs/Text"
+        },
+        "organisation": {
+          "$ref": "#/$defs/Text"
+        },
+        "relation": {
+          "$ref": "#/$defs/I18nText"
+        },
+        "email": {
+          "$ref": "#/$defs/Email"
+        },
+        "phone": {
+          "$ref": "#/$defs/Text"
+        },
+        "shareMode": {
+          "type": "string",
+          "enum": [
+            "on-request",
+            "may-list"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "provenance",
+        "name",
+        "relation",
+        "shareMode"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

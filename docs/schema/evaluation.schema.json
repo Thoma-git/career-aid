@@ -1,0 +1,348 @@
+{
+  "$id": "https://raw.githubusercontent.com/Thoma-git/career-aid/main/docs/schema/evaluation.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "createdAt": {
+      "$ref": "#/$defs/ISODateTime"
+    },
+    "skill": {
+      "$ref": "#/$defs/Text"
+    },
+    "skillVersion": {
+      "$ref": "#/$defs/Text"
+    },
+    "model": {
+      "$ref": "#/$defs/Text"
+    },
+    "profileHash": {
+      "$ref": "#/$defs/Text"
+    },
+    "criteriaHash": {
+      "$ref": "#/$defs/Text"
+    },
+    "hardFilters": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "criterion": {
+            "$ref": "#/$defs/Text"
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "fail",
+              "unknown"
+            ]
+          },
+          "detail": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "criterion",
+          "result",
+          "detail"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "soft": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "dimension": {
+            "$ref": "#/$defs/SoftDimension"
+          },
+          "score": {
+            "$ref": "#/$defs/Score"
+          },
+          "rationale": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "profileItemId": {
+                  "$ref": "#/$defs/Id"
+                },
+                "postingQuote": {
+                  "$ref": "#/$defs/Text"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "dimension",
+          "score",
+          "rationale",
+          "evidence"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "fitScore": {
+      "$ref": "#/$defs/Score"
+    },
+    "fitLabel": {
+      "$ref": "#/$defs/FitLabel"
+    },
+    "pros": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Text"
+      }
+    },
+    "cons": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Text"
+      }
+    },
+    "gaps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "requirement": {
+            "$ref": "#/$defs/Text"
+          },
+          "suggestion": {
+            "$ref": "#/$defs/Text"
+          }
+        },
+        "required": [
+          "requirement",
+          "suggestion"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "coverage": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "requirement": {
+            "$ref": "#/$defs/Text"
+          },
+          "layer": {
+            "type": "string",
+            "enum": [
+              "required",
+              "preferred"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "covered",
+              "partly",
+              "missing"
+            ]
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "profileItemId": {
+                  "$ref": "#/$defs/Id"
+                },
+                "note": {
+                  "$ref": "#/$defs/Text"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "requirement",
+          "layer",
+          "status",
+          "evidence"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "salary": {
+      "$ref": "#/$defs/SalaryEstimate"
+    }
+  },
+  "required": [
+    "createdAt",
+    "skill",
+    "skillVersion",
+    "model",
+    "profileHash",
+    "criteriaHash",
+    "hardFilters",
+    "soft",
+    "fitScore",
+    "fitLabel",
+    "pros",
+    "cons",
+    "gaps",
+    "coverage"
+  ],
+  "additionalProperties": false,
+  "title": "career-aid evaluation",
+  "description": "jobs/<id>/evaluation.yaml: fit, coverage and salary for one job (spec §5, §8).",
+  "$defs": {
+    "ISODateTime": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+      "description": "ISO 8601 date and time with Z or a numeric offset."
+    },
+    "Text": {
+      "type": "string",
+      "pattern": "\\S",
+      "description": "Text with at least one non-space character."
+    },
+    "SoftDimension": {
+      "type": "string",
+      "enum": [
+        "skills",
+        "interest",
+        "growth",
+        "workload",
+        "commute",
+        "company",
+        "seniority-fit"
+      ]
+    },
+    "Score": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "Id": {
+      "type": "string",
+      "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+      "description": "ULID in canonical uppercase Crockford base32."
+    },
+    "FitLabel": {
+      "type": "string",
+      "enum": [
+        "strong",
+        "good",
+        "partial",
+        "weak"
+      ]
+    },
+    "SalaryEstimate": {
+      "type": "object",
+      "properties": {
+        "currency": {
+          "$ref": "#/$defs/Currency"
+        },
+        "period": {
+          "$ref": "#/$defs/PayPeriod"
+        },
+        "basis": {
+          "type": "string",
+          "enum": [
+            "fte",
+            "actual-workload"
+          ]
+        },
+        "low": {
+          "$ref": "#/$defs/Amount"
+        },
+        "median": {
+          "$ref": "#/$defs/Amount"
+        },
+        "high": {
+          "$ref": "#/$defs/Amount"
+        },
+        "paymentsPerYear": {
+          "type": "number",
+          "enum": [
+            12,
+            13
+          ]
+        },
+        "confidence": {
+          "type": "string",
+          "enum": [
+            "high",
+            "medium",
+            "low",
+            "insufficient"
+          ]
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "$ref": "#/$defs/Text"
+              },
+              "url": {
+                "$ref": "#/$defs/HttpUrl"
+              },
+              "note": {
+                "type": "string"
+              },
+              "retrievedAt": {
+                "$ref": "#/$defs/ISODateTime"
+              }
+            },
+            "required": [
+              "name",
+              "note",
+              "retrievedAt"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "reasoning": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "currency",
+        "period",
+        "basis",
+        "low",
+        "median",
+        "high",
+        "confidence",
+        "sources",
+        "reasoning"
+      ],
+      "additionalProperties": false
+    },
+    "Currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "PayPeriod": {
+      "type": "string",
+      "enum": [
+        "year",
+        "month",
+        "hour"
+      ]
+    },
+    "Amount": {
+      "type": "number",
+      "minimum": 0
+    },
+    "HttpUrl": {
+      "description": "Absolute http(s) URL.",
+      "type": "string",
+      "pattern": "^https?:\\/\\/\\S+$"
+    }
+  }
+}

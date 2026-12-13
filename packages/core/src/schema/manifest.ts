@@ -1,7 +1,7 @@
 // The data-folder manifest `career-aid.json` (spec §4, decision 0027).
 import { z } from 'zod';
 
-import { Id, ISODateTime, Lang } from './shared';
+import { Id, ISODateTime, Lang, Text } from './shared';
 
 /** Locale presets from spec §15. M1.12 gives them their defaults; de-CH is the default. */
 export const LOCALE_PRESETS = ['de-CH', 'de-DE', 'de-AT', 'en-CH', 'en-international'] as const;
@@ -19,7 +19,7 @@ export const Manifest = z
     schemaVersion: z.int().min(1),
     createdAt: ISODateTime,
     createdWithAppVersion: z.string().regex(semver, 'Expected a semantic version'),
-    profileName: z.string().regex(/\S/, 'Expected a name'),
+    profileName: Text,
     defaultDocumentLanguage: Lang,
     locale: LocalePreset,
     /** The theme every new CV variant starts with (decision 0015). */

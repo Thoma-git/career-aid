@@ -1,0 +1,296 @@
+{
+  "$id": "https://raw.githubusercontent.com/Thoma-git/career-aid/main/docs/schema/cv-variant.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "#/$defs/Id"
+    },
+    "name": {
+      "$ref": "#/$defs/Text"
+    },
+    "language": {
+      "$ref": "#/$defs/Lang"
+    },
+    "themeId": {
+      "$ref": "#/$defs/Id"
+    },
+    "derivedFrom": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "master"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "variant"
+            },
+            "id": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "required": [
+            "kind",
+            "id"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "forJobId": {
+      "$ref": "#/$defs/Id"
+    },
+    "sections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/$defs/CvSectionKind"
+          },
+          "title": {
+            "$ref": "#/$defs/I18nText"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "itemId": {
+                  "$ref": "#/$defs/Id"
+                },
+                "bulletIds": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/Id"
+                  }
+                },
+                "override": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "$ref": "#/$defs/Text"
+                    },
+                    "bullets": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "bulletId": {
+                            "$ref": "#/$defs/Id"
+                          },
+                          "text": {
+                            "$ref": "#/$defs/Text"
+                          }
+                        },
+                        "required": [
+                          "bulletId",
+                          "text"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "itemId"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "kind",
+          "items"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "headlineId": {
+      "$ref": "#/$defs/Id"
+    },
+    "summaryId": {
+      "$ref": "#/$defs/Id"
+    },
+    "readiness": {
+      "$ref": "#/$defs/Readiness"
+    },
+    "review": {
+      "type": "object",
+      "properties": {
+        "sectionsRead": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CvSectionKind"
+          }
+        },
+        "notes": {
+          "type": "string"
+        },
+        "lastReviewedAt": {
+          "$ref": "#/$defs/ISODateTime"
+        },
+        "approvedAt": {
+          "$ref": "#/$defs/ISODateTime"
+        },
+        "profileHashAtApproval": {
+          "$ref": "#/$defs/Text"
+        },
+        "changedSinceApproval": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "sectionsRead",
+        "notes",
+        "changedSinceApproval"
+      ],
+      "additionalProperties": false
+    },
+    "generatedBy": {
+      "type": "object",
+      "properties": {
+        "skill": {
+          "$ref": "#/$defs/Text"
+        },
+        "skillVersion": {
+          "$ref": "#/$defs/Text"
+        },
+        "model": {
+          "$ref": "#/$defs/Text"
+        },
+        "jobId": {
+          "$ref": "#/$defs/Id"
+        },
+        "rationale": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "change": {
+                "$ref": "#/$defs/Text"
+              },
+              "why": {
+                "$ref": "#/$defs/Text"
+              }
+            },
+            "required": [
+              "change",
+              "why"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "skill",
+        "skillVersion",
+        "model",
+        "rationale"
+      ],
+      "additionalProperties": false
+    },
+    "createdAt": {
+      "$ref": "#/$defs/ISODateTime"
+    },
+    "updatedAt": {
+      "$ref": "#/$defs/ISODateTime"
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "language",
+    "themeId",
+    "derivedFrom",
+    "sections",
+    "readiness",
+    "review",
+    "createdAt",
+    "updatedAt"
+  ],
+  "additionalProperties": false,
+  "title": "career-aid CV variant",
+  "description": "cv/variants/<id>/variant.yaml: one CV built from the master profile (spec §5, §10).",
+  "$defs": {
+    "Id": {
+      "type": "string",
+      "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+      "description": "ULID in canonical uppercase Crockford base32."
+    },
+    "Text": {
+      "type": "string",
+      "pattern": "\\S",
+      "description": "Text with at least one non-space character."
+    },
+    "Lang": {
+      "type": "string",
+      "enum": [
+        "de",
+        "en"
+      ]
+    },
+    "CvSectionKind": {
+      "type": "string",
+      "enum": [
+        "summary",
+        "experience",
+        "education",
+        "projects",
+        "skills",
+        "languages",
+        "certificates",
+        "awards",
+        "volunteering",
+        "publications",
+        "references",
+        "interests",
+        "links"
+      ]
+    },
+    "I18nText": {
+      "type": "object",
+      "properties": {
+        "de": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false,
+      "minProperties": 1,
+      "description": "Text in at least one language."
+    },
+    "Readiness": {
+      "type": "string",
+      "enum": [
+        "generated",
+        "needs-work",
+        "thumbs-up"
+      ]
+    },
+    "ISODateTime": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+      "description": "ISO 8601 date and time with Z or a numeric offset."
+    }
+  }
+}

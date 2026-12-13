@@ -243,6 +243,8 @@ The repo MUST contain a fixture folder for each case: missing manifest, invalid 
 
 The shapes below are the contract. Implement them as Zod schemas in `packages/core/schema`, generate JSON Schema from them, and store them as YAML in the files named in section 4. Field names may be refined, but every concept here MUST exist.
 
+The Zod schemas live in `packages/core/src/schema/`, and the JSON Schemas generated from them in [`docs/schema/`](schema/) are the exact contract. Decision 0028 lists where they refine the sketches below: the format version lives only in the manifest, provenance is a nested `provenance` field on each item, URLs are http(s) only, maps become lists, and it gives the shapes of saved searches, the watchlist, run logs, usage lines and contacts.
+
 ### Shared types
 
 ```ts
@@ -266,7 +268,6 @@ type Visibility = "cv" | "portfolio" | "private";  // where an item may appear
 
 ```ts
 interface MasterProfile {
-  schemaVersion: number;
   person: {
     firstName: string; lastName: string;
     email?: string; phone?: string;

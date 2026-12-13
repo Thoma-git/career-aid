@@ -1,0 +1,75 @@
+{
+  "$id": "https://raw.githubusercontent.com/Thoma-git/career-aid/main/docs/schema/contacts.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "contacts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Contact"
+      }
+    }
+  },
+  "required": [
+    "contacts"
+  ],
+  "additionalProperties": false,
+  "title": "career-aid contacts",
+  "description": "applications/contacts.yaml: recruiters, interviewers and other contacts.",
+  "$defs": {
+    "Contact": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "name": {
+          "$ref": "#/$defs/Text"
+        },
+        "role": {
+          "$ref": "#/$defs/Text"
+        },
+        "organisation": {
+          "$ref": "#/$defs/Text"
+        },
+        "email": {
+          "$ref": "#/$defs/Email"
+        },
+        "phone": {
+          "$ref": "#/$defs/Text"
+        },
+        "linkedin": {
+          "$ref": "#/$defs/HttpUrl"
+        },
+        "notes": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "Id": {
+      "type": "string",
+      "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+      "description": "ULID in canonical uppercase Crockford base32."
+    },
+    "Text": {
+      "type": "string",
+      "pattern": "\\S",
+      "description": "Text with at least one non-space character."
+    },
+    "Email": {
+      "type": "string",
+      "pattern": "^[^\\s@]+@[^\\s@]+$",
+      "description": "Text, one @, text; no whitespace."
+    },
+    "HttpUrl": {
+      "description": "Absolute http(s) URL.",
+      "type": "string",
+      "pattern": "^https?:\\/\\/\\S+$"
+    }
+  }
+}
