@@ -6,6 +6,7 @@ import {
   type DirEntry,
   type EntryKind,
   FileError,
+  type FolderLocation,
   type Platform,
   type ProcessInfo,
   byName,
@@ -23,21 +24,36 @@ export interface InMemoryPlatformOptions {
   /** This process's pid (default 1000) and host name (default "test-host"). */
   pid?: number;
   hostname?: string;
+  /** Folders `inspectLocation` reports as the app's own (install folder, source tree). */
+  appDirs?: string[];
+  /** Roots of git repositories with a remote. */
+  gitRemoteRepos?: string[];
 }
+
+const trimSlashes = (path: string) => (path.length > 1 ? path.replace(/\/+$/, '') : path);
+const isWithin = (path: string, dir: string) =>
+  path === dir || path.startsWith(dir === '/' ? '/' : `${dir}/`);
 
 export class InMemoryPlatform implements Platform {
   private time: number;
   private state: number;
-  private roots = new Map<string, Map<string, Node>>();
+  /** Every file and folder, by absolute path, like one disk: nested roots see each other's files. */
+  private nodes = new Map<string, Node>([['/', { kind: 'directory' }]]);
   private readonly self: ProcessInfo;
   private readonly alive = new Set<number>();
+  private readonly appDirs: string[];
+  private readonly gitRemoteRepos: string[];
 
   constructor({
     now = '2026-01-01T00:00:00Z',
     seed = 1,
     pid = 1000,
     hostname = 'test-host',
+    appDirs = [],
+    gitRemoteRepos = [],
   }: InMemoryPlatformOptions = {}) {
+    this.appDirs = appDirs.map(trimSlashes);
+    this.gitRemoteRepos = gitRemoteRepos.map(trimSlashes);
     this.time = new Date(now).getTime();
     this.state = seed >>> 0;
     this.self = { pid, hostname, startedAt: new Date(this.time) };
@@ -60,7 +76,19 @@ export class InMemoryPlatform implements Platform {
 
   /** See the same files as `other`, like two processes on one disk. */
   shareFilesWith(other: InMemoryPlatform): void {
-    this.roots = other.roots;
+    this.nodes = other.nodes;
+  }
+
+  joinPath(base: string, name: string): string {
+    return `${trimSlashes(base)}/${name}`.replace(/^\/\//, '/');
+  }
+
+  inspectLocation(path: string): Promise<FolderLocation> {
+    path = trimSlashes(path);
+    return Promise.resolve({
+      insideApp: this.appDirs.some((dir) => isWithin(path, dir)),
+      gitRemote: this.gitRemoteRepos.some((dir) => isWithin(path, dir)),
+    });
   }
 
   now(): Date {
@@ -78,15 +106,16 @@ export class InMemoryPlatform implements Platform {
     return out;
   }
 
+  /** The root and its parents exist as folders once asked for, unless something else is there. */
   folder(root: string): DataFolder {
     if (!root.startsWith('/')) throw new Error('A data folder needs an absolute path');
-    root = root.length > 1 ? root.replace(/\/+$/, '') : root;
-    let nodes = this.roots.get(root);
-    if (!nodes) {
-      nodes = new Map([['', { kind: 'directory' }]]);
-      this.roots.set(root, nodes);
+    root = trimSlashes(root);
+    const segments = root.split('/').slice(1).filter(Boolean);
+    for (let i = 1; i <= segments.length; i++) {
+      const key = `/${segments.slice(0, i).join('/')}`;
+      if (!this.nodes.has(key)) this.nodes.set(key, { kind: 'directory' });
     }
-    return new InMemoryFolder(root, nodes);
+    return new InMemoryFolder(root, this.nodes);
   }
 
   // mulberry32: small, fast and good enough for repeatable test ids.
@@ -100,10 +129,14 @@ export class InMemoryPlatform implements Platform {
 
 /* eslint-disable @typescript-eslint/require-await -- async so that errors arrive as rejections, like the real filesystem's */
 class InMemoryFolder implements DataFolder {
+  private readonly nodes: RootedNodes;
+
   constructor(
     readonly root: string,
-    private readonly nodes: Map<string, Node>,
-  ) {}
+    nodes: Map<string, Node>,
+  ) {
+    this.nodes = new RootedNodes(root, nodes);
+  }
 
   async readText(path: string): Promise<string> {
     dataPathSegments(path);
@@ -127,7 +160,7 @@ class InMemoryFolder implements DataFolder {
     if (this.lookup(dir).kind !== 'directory') throw new FileError('not-a-directory', dir);
     const prefix = dir === '' ? '' : `${dir}/`;
     const entries: DirEntry[] = [];
-    for (const [key, node] of this.nodes) {
+    for (const [key, node] of this.nodes.entries()) {
       const name = key.slice(prefix.length);
       if (key.startsWith(prefix) && name !== '' && !name.includes('/')) {
         entries.push({ name, kind: node.kind });
@@ -177,5 +210,42 @@ class InMemoryFolder implements DataFolder {
       }
     }
     throw new FileError('not-found', reportAs);
+  }
+}
+
+/** A view of the shared nodes with keys relative to `root` ("" is the root itself). */
+class RootedNodes {
+  constructor(
+    private readonly root: string,
+    private readonly all: Map<string, Node>,
+  ) {}
+
+  private abs(key: string): string {
+    if (key === '') return this.root;
+    return this.root === '/' ? `/${key}` : `${this.root}/${key}`;
+  }
+
+  get(key: string): Node | undefined {
+    return this.all.get(this.abs(key));
+  }
+
+  has(key: string): boolean {
+    return this.all.has(this.abs(key));
+  }
+
+  set(key: string, node: Node): void {
+    this.all.set(this.abs(key), node);
+  }
+
+  delete(key: string): void {
+    this.all.delete(this.abs(key));
+  }
+
+  /** The nodes below the root, with relative keys. */
+  *entries(): Generator<[string, Node]> {
+    const prefix = this.root === '/' ? '/' : `${this.root}/`;
+    for (const [key, node] of this.all) {
+      if (key.startsWith(prefix) && key !== prefix) yield [key.slice(prefix.length), node];
+    }
   }
 }

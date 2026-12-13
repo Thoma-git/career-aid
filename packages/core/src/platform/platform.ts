@@ -1,6 +1,7 @@
 // The Platform interface (spec §3, decision 0029): the only way core, ai and render reach the
 // outside world. It grows step by step: clock, randomness and data-folder files (M1.3), and what
-// the data-folder lock needs (M1.4, decision 0030).
+// the data-folder lock needs (M1.4, decision 0030), and where a new data folder may go (M1.5,
+// decision 0031).
 
 import { RelativePath } from '../schema/shared';
 import { encodeUlid } from './ulid';
@@ -16,6 +17,17 @@ export interface Platform {
   process(): ProcessInfo;
   /** Whether a process with this pid runs on this computer. */
   isProcessAlive(pid: number): boolean;
+  /** An absolute path with one more segment, in this OS's spelling. */
+  joinPath(base: string, name: string): string;
+  /** Where an absolute path lies, symlinks resolved; the path need not exist yet. */
+  inspectLocation(path: string): Promise<FolderLocation>;
+}
+
+export interface FolderLocation {
+  /** Inside the app's install folder or, in development, its source tree. */
+  insideApp: boolean;
+  /** Inside a git repository that has a remote, so its files could be pushed somewhere. */
+  gitRemote: boolean;
 }
 
 export interface ProcessInfo {
