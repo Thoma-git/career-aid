@@ -1,0 +1,552 @@
+{
+  "$id": "https://raw.githubusercontent.com/Thoma-git/career-aid/main/docs/schema/application.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "#/$defs/Id"
+    },
+    "jobId": {
+      "$ref": "#/$defs/Id"
+    },
+    "createdAt": {
+      "$ref": "#/$defs/ISODateTime"
+    },
+    "status": {
+      "$ref": "#/$defs/AppStatus"
+    },
+    "statusHistory": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/$defs/AppStatus"
+          },
+          "at": {
+            "$ref": "#/$defs/ISODateTime"
+          },
+          "note": {
+            "$ref": "#/$defs/Text"
+          },
+          "auto": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "status",
+          "at"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "checklist": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ChecklistItem"
+      }
+    },
+    "cvVariantId": {
+      "$ref": "#/$defs/Id"
+    },
+    "letterIds": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Id"
+      }
+    },
+    "submissions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Submission"
+      }
+    },
+    "rounds": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Round"
+      }
+    },
+    "processKnown": {
+      "type": "boolean"
+    },
+    "contacts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Id"
+      }
+    },
+    "reminders": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Reminder"
+      }
+    },
+    "notes": {
+      "type": "string"
+    },
+    "offer": {
+      "$ref": "#/$defs/Offer"
+    },
+    "outcome": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "accepted",
+            "rejected",
+            "withdrawn",
+            "ghosted",
+            "closed"
+          ]
+        },
+        "at": {
+          "$ref": "#/$defs/ISODateTime"
+        },
+        "stage": {
+          "$ref": "#/$defs/Id"
+        },
+        "reason": {
+          "$ref": "#/$defs/Text"
+        }
+      },
+      "required": [
+        "kind",
+        "at"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "id",
+    "jobId",
+    "createdAt",
+    "status",
+    "statusHistory",
+    "checklist",
+    "letterIds",
+    "submissions",
+    "rounds",
+    "processKnown",
+    "contacts",
+    "reminders",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "title": "career-aid application",
+  "description": "applications/<id>/application.yaml: one application (spec §5, §9).",
+  "$defs": {
+    "Id": {
+      "type": "string",
+      "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+      "description": "ULID in canonical uppercase Crockford base32."
+    },
+    "ISODateTime": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+      "description": "ISO 8601 date and time with Z or a numeric offset."
+    },
+    "AppStatus": {
+      "type": "string",
+      "enum": [
+        "interested",
+        "preparing",
+        "submitted",
+        "in-process",
+        "offer",
+        "accepted",
+        "rejected",
+        "withdrawn",
+        "ghosted",
+        "closed"
+      ]
+    },
+    "Text": {
+      "type": "string",
+      "pattern": "\\S",
+      "description": "Text with at least one non-space character."
+    },
+    "ChecklistItem": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "label": {
+          "$ref": "#/$defs/Text"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "cv",
+            "letter",
+            "transcript",
+            "reference-letter",
+            "diploma",
+            "certificate",
+            "work-sample",
+            "photo",
+            "language-proof",
+            "other"
+          ]
+        },
+        "origin": {
+          "type": "string",
+          "enum": [
+            "posting",
+            "default",
+            "user"
+          ]
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "missing",
+            "available",
+            "needs-update",
+            "ready",
+            "not-applicable"
+          ]
+        },
+        "matchedDocumentIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Id"
+          }
+        },
+        "matchedProfileItemIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Id"
+          }
+        },
+        "note": {
+          "$ref": "#/$defs/Text"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "kind",
+        "origin",
+        "required",
+        "state",
+        "matchedDocumentIds",
+        "matchedProfileItemIds"
+      ],
+      "additionalProperties": false
+    },
+    "Submission": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "at": {
+          "$ref": "#/$defs/ISODateTime"
+        },
+        "channel": {
+          "type": "string",
+          "enum": [
+            "portal",
+            "email",
+            "in-person",
+            "other"
+          ]
+        },
+        "channelNote": {
+          "$ref": "#/$defs/Text"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "$ref": "#/$defs/RelativePath"
+              },
+              "sha256": {
+                "$ref": "#/$defs/Sha256"
+              },
+              "role": {
+                "$ref": "#/$defs/Text"
+              }
+            },
+            "required": [
+              "path",
+              "sha256",
+              "role"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "id",
+        "at",
+        "channel",
+        "files"
+      ],
+      "additionalProperties": false
+    },
+    "RelativePath": {
+      "type": "string",
+      "pattern": "^(?!.*(?:^|\\/)\\.{1,2}(?:\\/|$))[^/\\\\:\\0]+(?:\\/[^/\\\\:\\0]+)*$",
+      "description": "Relative path with forward slashes; no . or .."
+    },
+    "Sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "Round": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "order": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "screening",
+            "recruiter-call",
+            "technical",
+            "take-home",
+            "case",
+            "assessment",
+            "on-site",
+            "final",
+            "reference-check",
+            "offer",
+            "other"
+          ]
+        },
+        "name": {
+          "$ref": "#/$defs/Text"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "unknown",
+            "planned",
+            "scheduled",
+            "waiting",
+            "passed",
+            "failed",
+            "cancelled"
+          ]
+        },
+        "scheduledAt": {
+          "$ref": "#/$defs/ISODateTime"
+        },
+        "durationMinutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "location": {
+          "$ref": "#/$defs/Text"
+        },
+        "interviewerContactIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Id"
+          }
+        },
+        "prepFile": {
+          "$ref": "#/$defs/RelativePath"
+        },
+        "reflection": {
+          "$ref": "#/$defs/Reflection"
+        }
+      },
+      "required": [
+        "id",
+        "order",
+        "kind",
+        "name",
+        "state",
+        "interviewerContactIds"
+      ],
+      "additionalProperties": false
+    },
+    "Reflection": {
+      "type": "object",
+      "properties": {
+        "questionsAsked": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Text"
+          }
+        },
+        "wentWell": {
+          "type": "string"
+        },
+        "improve": {
+          "type": "string"
+        },
+        "feeling": {
+          "anyOf": [
+            {
+              "type": "number",
+              "const": 1
+            },
+            {
+              "type": "number",
+              "const": 2
+            },
+            {
+              "type": "number",
+              "const": 3
+            },
+            {
+              "type": "number",
+              "const": 4
+            },
+            {
+              "type": "number",
+              "const": 5
+            }
+          ]
+        }
+      },
+      "required": [
+        "questionsAsked",
+        "wentWell",
+        "improve"
+      ],
+      "additionalProperties": false
+    },
+    "Reminder": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "dueAt": {
+          "$ref": "#/$defs/ISODateTime"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "deadline",
+            "follow-up",
+            "interview",
+            "thank-you",
+            "ghost-check",
+            "custom"
+          ]
+        },
+        "text": {
+          "$ref": "#/$defs/Text"
+        },
+        "done": {
+          "type": "boolean"
+        },
+        "auto": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "dueAt",
+        "kind",
+        "text",
+        "done",
+        "auto"
+      ],
+      "additionalProperties": false
+    },
+    "Offer": {
+      "type": "object",
+      "properties": {
+        "salary": {
+          "$ref": "#/$defs/Amount"
+        },
+        "currency": {
+          "$ref": "#/$defs/Currency"
+        },
+        "period": {
+          "$ref": "#/$defs/PayPeriod"
+        },
+        "workloadPercent": {
+          "$ref": "#/$defs/Percent"
+        },
+        "startDate": {
+          "$ref": "#/$defs/ISODate"
+        },
+        "vacationDays": {
+          "type": "number",
+          "minimum": 0
+        },
+        "contractType": {
+          "$ref": "#/$defs/Text"
+        },
+        "benefits": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Text"
+          }
+        },
+        "deadline": {
+          "$ref": "#/$defs/ISODate"
+        },
+        "notes": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "salary",
+        "currency",
+        "period",
+        "workloadPercent",
+        "benefits"
+      ],
+      "additionalProperties": false
+    },
+    "Amount": {
+      "type": "number",
+      "minimum": 0
+    },
+    "Currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "PayPeriod": {
+      "type": "string",
+      "enum": [
+        "year",
+        "month",
+        "hour"
+      ]
+    },
+    "Percent": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "ISODate": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+        },
+        {
+          "type": "string",
+          "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+        }
+      ],
+      "description": "A day (YYYY-MM-DD) or a month (YYYY-MM)."
+    }
+  }
+}

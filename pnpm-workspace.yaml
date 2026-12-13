@@ -40,6 +40,8 @@ catalog:
   globals: 17.15.0
   i18next: 27.2.11
   i18next-cli: 1.97.0
+  # Data files: read with js-yaml, write with yaml (decision 0026).
+  js-yaml: 5.5.0
   knip: 6.53.0
   lefthook: 2.3.2
   lucide-react: 1.89.0
@@ -54,6 +56,7 @@ catalog:
   typescript-eslint: 8.75.0
   vite: 8.4.1
   vitest: 5.1.2
+  yaml: 2.9.1
   zod: 4.6.7
 
 # Dependency install scripts run only for packages listed here (reviewed one by one).

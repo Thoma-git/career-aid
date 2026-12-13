@@ -30,6 +30,12 @@ const EXCEPTIONS: Exception[] = [
     'yallist',
   ].map((name) => ({ name, licence: 'BlueOak-1.0.0', reason: BUILD_TOOL })),
   { name: 'argparse', licence: 'Python-2.0', reason: `${BUILD_TOOL} (js-yaml CLI)` },
+  {
+    // js-yaml 5 is a runtime dependency of core (decision 0026); only its bin/ imports argparse.
+    name: 'argparse',
+    licence: 'PSF-2.0',
+    reason: "js-yaml's CLI only; the library entry never imports it, so it stays out of the bundle",
+  },
   { name: 'caniuse-lite', licence: 'CC-BY-4.0', reason: `${BUILD_TOOL} (browser data for Vite)` },
   {
     name: 'language-subtag-registry',

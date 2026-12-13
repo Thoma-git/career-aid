@@ -1,0 +1,170 @@
+{
+  "$id": "https://raw.githubusercontent.com/Thoma-git/career-aid/main/docs/schema/run-log.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "#/$defs/Id"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "saved-search",
+        "on-demand",
+        "watchlist"
+      ]
+    },
+    "savedSearchId": {
+      "$ref": "#/$defs/Id"
+    },
+    "startedAt": {
+      "$ref": "#/$defs/ISODateTime"
+    },
+    "finishedAt": {
+      "$ref": "#/$defs/ISODateTime"
+    },
+    "result": {
+      "type": "string",
+      "enum": [
+        "completed",
+        "stopped",
+        "failed"
+      ]
+    },
+    "stopReason": {
+      "type": "string",
+      "enum": [
+        "budget",
+        "search-quota",
+        "user",
+        "error"
+      ]
+    },
+    "queries": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Text"
+      }
+    },
+    "candidatesFound": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "recommended": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "$ref": "#/$defs/Id"
+          },
+          "reason": {
+            "$ref": "#/$defs/Text"
+          }
+        },
+        "required": [
+          "jobId",
+          "reason"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "nearMisses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "$ref": "#/$defs/Id"
+          },
+          "title": {
+            "$ref": "#/$defs/Text"
+          },
+          "company": {
+            "$ref": "#/$defs/Text"
+          },
+          "url": {
+            "$ref": "#/$defs/HttpUrl"
+          },
+          "reason": {
+            "$ref": "#/$defs/Text"
+          }
+        },
+        "required": [
+          "title",
+          "company",
+          "reason"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "rejected": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "$ref": "#/$defs/Id"
+          },
+          "title": {
+            "$ref": "#/$defs/Text"
+          },
+          "company": {
+            "$ref": "#/$defs/Text"
+          },
+          "url": {
+            "$ref": "#/$defs/HttpUrl"
+          },
+          "reason": {
+            "$ref": "#/$defs/Text"
+          }
+        },
+        "required": [
+          "title",
+          "company",
+          "reason"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "id",
+    "kind",
+    "startedAt",
+    "result",
+    "queries",
+    "candidatesFound",
+    "recommended",
+    "nearMisses",
+    "rejected"
+  ],
+  "additionalProperties": false,
+  "title": "career-aid search run log",
+  "description": "searches/runs/<yyyy-mm-dd>-<run-id>.yaml: what one search run found (spec §7).",
+  "$defs": {
+    "Id": {
+      "type": "string",
+      "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+      "description": "ULID in canonical uppercase Crockford base32."
+    },
+    "ISODateTime": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+      "description": "ISO 8601 date and time with Z or a numeric offset."
+    },
+    "Text": {
+      "type": "string",
+      "pattern": "\\S",
+      "description": "Text with at least one non-space character."
+    },
+    "HttpUrl": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https?://",
+      "description": "Absolute http(s) URL."
+    }
+  }
+}

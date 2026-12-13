@@ -1,0 +1,258 @@
+{
+  "$id": "https://raw.githubusercontent.com/Thoma-git/career-aid/main/docs/schema/letter.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "language": {
+          "$ref": "#/$defs/Lang"
+        },
+        "jobId": {
+          "$ref": "#/$defs/Id"
+        },
+        "applicationId": {
+          "$ref": "#/$defs/Id"
+        },
+        "cvVariantId": {
+          "$ref": "#/$defs/Id"
+        },
+        "recipient": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "$ref": "#/$defs/Text"
+            },
+            "organisation": {
+              "$ref": "#/$defs/Text"
+            },
+            "address": {
+              "$ref": "#/$defs/Text"
+            }
+          },
+          "additionalProperties": false
+        },
+        "subject": {
+          "$ref": "#/$defs/Text"
+        },
+        "body": {
+          "type": "string"
+        },
+        "readiness": {
+          "$ref": "#/$defs/Readiness"
+        },
+        "review": {
+          "type": "object",
+          "properties": {
+            "notes": {
+              "type": "string"
+            },
+            "approvedAt": {
+              "$ref": "#/$defs/ISODateTime"
+            }
+          },
+          "required": [
+            "notes"
+          ],
+          "additionalProperties": false
+        },
+        "generatedBy": {
+          "$ref": "#/$defs/GeneratedBy"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/ISODateTime"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/ISODateTime"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "cover-letter",
+            "application-email",
+            "recruiter-outreach",
+            "follow-up",
+            "thank-you",
+            "scheduling-reply",
+            "info-request",
+            "offer-accept",
+            "offer-decline",
+            "withdraw",
+            "negotiation",
+            "reference-request"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "language",
+        "body",
+        "readiness",
+        "review",
+        "createdAt",
+        "updatedAt",
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "language": {
+          "$ref": "#/$defs/Lang"
+        },
+        "jobId": {
+          "$ref": "#/$defs/Id"
+        },
+        "applicationId": {
+          "$ref": "#/$defs/Id"
+        },
+        "cvVariantId": {
+          "$ref": "#/$defs/Id"
+        },
+        "recipient": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "$ref": "#/$defs/Text"
+            },
+            "organisation": {
+              "$ref": "#/$defs/Text"
+            },
+            "address": {
+              "$ref": "#/$defs/Text"
+            }
+          },
+          "additionalProperties": false
+        },
+        "subject": {
+          "$ref": "#/$defs/Text"
+        },
+        "body": {
+          "type": "string"
+        },
+        "readiness": {
+          "$ref": "#/$defs/Readiness"
+        },
+        "review": {
+          "type": "object",
+          "properties": {
+            "notes": {
+              "type": "string"
+            },
+            "approvedAt": {
+              "$ref": "#/$defs/ISODateTime"
+            }
+          },
+          "required": [
+            "notes"
+          ],
+          "additionalProperties": false
+        },
+        "generatedBy": {
+          "$ref": "#/$defs/GeneratedBy"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/ISODateTime"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/ISODateTime"
+        },
+        "type": {
+          "type": "string",
+          "const": "form-answer"
+        },
+        "form": {
+          "type": "object",
+          "properties": {
+            "question": {
+              "$ref": "#/$defs/Text"
+            },
+            "charLimit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "question"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "id",
+        "language",
+        "body",
+        "readiness",
+        "review",
+        "createdAt",
+        "updatedAt",
+        "type",
+        "form"
+      ],
+      "additionalProperties": false
+    }
+  ],
+  "title": "career-aid letter",
+  "description": "letters/<id>/letter.yaml: a cover letter or message, meta and body (spec §5, §11).",
+  "$defs": {
+    "Id": {
+      "type": "string",
+      "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+      "description": "ULID in canonical uppercase Crockford base32."
+    },
+    "Lang": {
+      "type": "string",
+      "enum": [
+        "de",
+        "en"
+      ]
+    },
+    "Text": {
+      "type": "string",
+      "pattern": "\\S",
+      "description": "Text with at least one non-space character."
+    },
+    "Readiness": {
+      "type": "string",
+      "enum": [
+        "generated",
+        "needs-work",
+        "thumbs-up"
+      ]
+    },
+    "ISODateTime": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+      "description": "ISO 8601 date and time with Z or a numeric offset."
+    },
+    "GeneratedBy": {
+      "type": "object",
+      "properties": {
+        "skill": {
+          "$ref": "#/$defs/Text"
+        },
+        "skillVersion": {
+          "$ref": "#/$defs/Text"
+        },
+        "model": {
+          "$ref": "#/$defs/Text"
+        }
+      },
+      "required": [
+        "skill",
+        "skillVersion",
+        "model"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
