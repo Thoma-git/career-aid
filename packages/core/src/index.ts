@@ -16,7 +16,7 @@ export { Criteria, DEFAULT_WEIGHTS, SOFT_DIMENSIONS, SoftDimension } from './sch
 export { CV_SECTION_KINDS, CvSectionKind, CvVariant, Theme } from './schema/cv';
 export { DocumentRecord } from './schema/document';
 export { Evaluation, FitLabel, SalaryEstimate } from './schema/evaluation';
-export { DATA_FILES, type DataFileKindName } from './schema/files';
+export { DATA_FILES, type DataFileKindName, formatOf } from './schema/files';
 export { DISMISS_REASONS, DismissReason, Job, JobState } from './schema/job';
 export { LETTER_TYPES, Letter, LetterType } from './schema/letter';
 export { LOCALE_PRESETS, LocalePreset, Manifest } from './schema/manifest';
@@ -54,9 +54,12 @@ export {
   PayPeriod,
   Percent,
   Provenance,
+  Rating,
   Readiness,
   RelativePath,
+  Score,
   Sha256,
+  StoredFile,
   Tag,
   Text,
   Visibility,

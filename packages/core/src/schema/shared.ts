@@ -131,6 +131,12 @@ export type Currency = z.infer<typeof Currency>;
 /** A share of full time, 0–100. */
 export const Percent = z.number().min(0).max(100).meta({ id: 'Percent' });
 
+/** A score such as a fit score, 0–100. */
+export const Score = z.number().min(0).max(100).meta({ id: 'Score' });
+
+/** A rating on a 1–5 scale (skill level, how a round felt). */
+export const Rating = z.literal([1, 2, 3, 4, 5]).meta({ id: 'Rating' });
+
 /** An amount of money; never negative. */
 export const Amount = z.number().min(0).meta({ id: 'Amount' });
 
@@ -156,6 +162,9 @@ export const LanguageTag = z
 /** How ready a generated CV variant or letter is for sending (spec §10). */
 export const Readiness = z.enum(['generated', 'needs-work', 'thumbs-up']).meta({ id: 'Readiness' });
 export type Readiness = z.infer<typeof Readiness>;
+
+/** A stored file: its path and the hash that proves it is unchanged. */
+export const StoredFile = z.strictObject({ path: RelativePath, sha256: Sha256 });
 
 /** The skill, its version and the model that produced a generated record. */
 export const GeneratedBy = z

@@ -1,7 +1,7 @@
 // A stored document such as a diploma or transcript: `documents/<id>/meta.yaml` (spec §5, §13).
 import { z } from 'zod';
 
-import { ISODate, Id, Lang, RelativePath, Sha256, Tag, Text } from './shared';
+import { ISODate, Id, Lang, StoredFile, Tag, Text } from './shared';
 
 export const DocumentRecord = z
   .strictObject({
@@ -25,10 +25,8 @@ export const DocumentRecord = z
     issuer: Text.optional(),
     expiresAt: ISODate.optional(),
     files: z.array(
-      z.strictObject({
-        /** Relative to the document folder. */
-        path: RelativePath,
-        sha256: Sha256,
+      /** `path` is relative to the document folder. */
+      StoredFile.extend({
         pages: z.int().min(1).optional(),
         sizeBytes: z.int().min(0),
         mimeType: z.string().regex(/^[a-z]+\/[a-z0-9.+-]+$/, 'Expected a MIME type'),

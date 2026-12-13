@@ -15,7 +15,6 @@ import {
   LANGS,
   LanguageTag,
   RelativePath,
-  Sha256,
   Tag,
   Text,
 } from '../shared';
@@ -60,23 +59,23 @@ const known = new Map<z.ZodType, fc.Arbitrary<unknown>>([
   ],
   [
     I18nText,
-    fc
-      .record(Object.fromEntries(LANGS.map((lang) => [lang, text])), { requiredKeys: [] })
-      .filter((t) => Object.keys(t).length > 0),
+    fc.oneof(
+      ...LANGS.map((lang) => fc.record({ [lang]: text })),
+      fc.record(Object.fromEntries(LANGS.map((lang) => [lang, text]))),
+    ),
   ],
   [Tag, fc.array(word, { minLength: 1, maxLength: 3 }).map((words) => words.join(' '))],
   [Text, text],
   [HttpUrl, fc.webUrl({ validSchemes: ['https', 'http'], withQueryParameters: true })],
   [Email, fc.emailAddress()],
-  [Sha256, fc.stringMatching(/^[0-9a-f]{64}$/)],
   [
     RelativePath,
     fc
+      // A segment starts with no dot, so it is never "." or "..".
       .array(fc.stringMatching(/^[A-Za-z0-9_-][A-Za-z0-9 ._-]{0,11}$/), {
         minLength: 1,
         maxLength: 3,
       })
-      .filter((parts) => parts.every((p) => p !== '.' && p !== '..'))
       .map((parts) => parts.join('/')),
   ],
   [Currency, fc.constantFrom('CHF', 'EUR', 'USD', 'GBP')],

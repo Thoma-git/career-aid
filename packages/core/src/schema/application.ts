@@ -9,8 +9,9 @@ import {
   ISODateTime,
   PayPeriod,
   Percent,
+  Rating,
   RelativePath,
-  Sha256,
+  StoredFile,
   Text,
 } from './shared';
 
@@ -63,12 +64,8 @@ export const Submission = z
     channel: z.enum(['portal', 'email', 'in-person', 'other']),
     channelNote: Text.optional(),
     files: z.array(
-      z.strictObject({
-        /** Relative to snapshots/<submission-id>/. */
-        path: RelativePath,
-        sha256: Sha256,
-        role: Text,
-      }),
+      /** `path` is relative to snapshots/<submission-id>/. */
+      StoredFile.extend({ role: Text }),
     ),
   })
   .meta({ id: 'Submission' });
@@ -78,9 +75,7 @@ export const Reflection = z
     questionsAsked: z.array(Text),
     wentWell: z.string(),
     improve: z.string(),
-    feeling: z
-      .union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)])
-      .optional(),
+    feeling: Rating.optional(),
   })
   .meta({ id: 'Reflection' });
 

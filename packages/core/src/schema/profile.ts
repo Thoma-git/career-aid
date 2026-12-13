@@ -10,6 +10,7 @@ import {
   ISODate,
   Percent,
   Provenance,
+  Rating,
   RelativePath,
   Tag,
   Text,
@@ -117,9 +118,7 @@ export const SkillItem = z
     provenance: Provenance,
     name: Text,
     category: z.enum(['language', 'framework', 'tool', 'method', 'domain', 'soft', 'other']),
-    level: z
-      .union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)])
-      .optional(),
+    level: Rating.optional(),
     years: z.number().min(0).optional(),
     /** Ids of the experience, project or course items that prove it. */
     evidence: z.array(Id),

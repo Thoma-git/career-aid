@@ -21,7 +21,7 @@ Spec §5 gives the data model as TypeScript sketches and allows field names to b
    - `searches/runs/…yaml`: `{ id, kind, savedSearchId?, startedAt, finishedAt?, result, stopReason?, queries, candidatesFound, recommended: [{ jobId, reason }], nearMisses, rejected }`; a near-miss or rejection names title, company and reason, and a job id only if it became a job. `stopReason` is required when `result` is `stopped` or `failed`, and absent when it is `completed`.
    - `usage/<yyyy-mm>.jsonl`: one `{ at, provider, model, skill, tier?, local, inputTokens, outputTokens, builtInSearches, estimatedCost, currency, jobId?, applicationId?, runId? }` per line: ids, counts and cost, never prompt text.
    - `applications/contacts.yaml`: `{ contacts: Contact[] }`.
-8. **One registry.** `DATA_FILES` in `packages/core/src/schema/files.ts` lists every file kind with its path, format (`yaml`, `json`, `jsonl`) and schema. The JSON Schemas in `docs/schema/` are generated from it, one per kind, and validation on open (M1.9) will read it too.
+8. **One registry.** `DATA_FILES` in `packages/core/src/schema/files.ts` lists every file kind with its path and schema; `formatOf` reads the format (`yaml`, `json`, `jsonl`) from the extension. The JSON Schemas in `docs/schema/` are generated from it, one per kind, and validation on open (M1.9) will read it too.
 
 ## Consequences
 

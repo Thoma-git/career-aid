@@ -2,9 +2,18 @@
 import { z } from 'zod';
 
 import { SoftDimension } from './criteria';
-import { Amount, Currency, HttpUrl, Id, inOrder, ISODateTime, PayPeriod, Text } from './shared';
-
-const score = z.number().min(0).max(100);
+import {
+  Amount,
+  Currency,
+  GeneratedBy,
+  HttpUrl,
+  Id,
+  inOrder,
+  ISODateTime,
+  PayPeriod,
+  Score,
+  Text,
+} from './shared';
 
 export const FitLabel = z.enum(['strong', 'good', 'partial', 'weak']).meta({ id: 'FitLabel' });
 export type FitLabel = z.infer<typeof FitLabel>;
@@ -18,7 +27,7 @@ export const SalaryEstimate = z
     low: Amount,
     median: Amount,
     high: Amount,
-    paymentsPerYear: z.union([z.literal(12), z.literal(13)]).optional(),
+    paymentsPerYear: z.literal([12, 13]).optional(),
     confidence: z.enum(['high', 'medium', 'low', 'insufficient']),
     sources: z.array(
       z.strictObject({
@@ -38,9 +47,7 @@ export type SalaryEstimate = z.infer<typeof SalaryEstimate>;
 export const Evaluation = z
   .strictObject({
     createdAt: ISODateTime,
-    skill: Text,
-    skillVersion: Text,
-    model: Text,
+    ...GeneratedBy.shape,
     /** Compared with the current hashes to show "Re-evaluate" when stale. */
     profileHash: Text,
     criteriaHash: Text,
@@ -54,7 +61,7 @@ export const Evaluation = z
     soft: z.array(
       z.strictObject({
         dimension: SoftDimension,
-        score,
+        score: Score,
         rationale: z.string(),
         evidence: z.array(
           z.strictObject({ profileItemId: Id.optional(), postingQuote: Text.optional() }),
@@ -62,7 +69,7 @@ export const Evaluation = z
       }),
     ),
     /** Weighted soft score; capped at 40 if any hard filter fails. */
-    fitScore: score,
+    fitScore: Score,
     fitLabel: FitLabel,
     pros: z.array(Text),
     cons: z.array(Text),

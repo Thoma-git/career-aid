@@ -98,7 +98,7 @@ export const Theme = z
     /** A pattern for the locale's date formatter, e.g. "MM.yyyy". */
     dateFormat: Text,
     sectionOrder: z.array(CvSectionKind),
-    maxPages: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+    maxPages: z.literal([1, 2, 3]),
   })
   .meta({
     title: 'career-aid CV theme',

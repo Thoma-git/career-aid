@@ -3,12 +3,12 @@ import { parse as parseWithYamlPackage } from 'yaml';
 import { describe, expect, it } from 'vitest';
 
 import { parseYaml, stringifyYaml } from '../yaml';
-import { DATA_FILES } from './files';
+import { DATA_FILES, formatOf } from './files';
 import { arbitraryFor } from './testing/arbitrary';
 
 const kinds = Object.entries(DATA_FILES);
-const yamlKinds = kinds.filter(([, kind]) => kind.format === 'yaml');
-const jsonKinds = kinds.filter(([, kind]) => kind.format !== 'yaml');
+const yamlKinds = kinds.filter(([, kind]) => formatOf(kind.path) === 'yaml');
+const jsonKinds = kinds.filter(([, kind]) => formatOf(kind.path) !== 'yaml');
 
 describe('every data-file schema', () => {
   it.each(kinds)('%s accepts every generated value', (_, { schema }) => {
@@ -26,7 +26,8 @@ describe('every data-file schema', () => {
       fc.property(arbitraryFor(schema), (value) => {
         expect(schema.safeParse({ ...(value as object), unknownField: 1 }).success).toBe(false);
       }),
-      { numRuns: 20 },
+      // Strictness doesn't depend on the value; a few samples are enough.
+      { numRuns: 5 },
     );
   });
 });
