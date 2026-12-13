@@ -21,6 +21,10 @@ export interface DirEntry {
   kind: EntryKind;
 }
 
+/** Sorts entries by name, by UTF-16 code unit (the same on every OS and locale). */
+export const byName = (a: DirEntry, b: DirEntry): number =>
+  a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
+
 /**
  * Files inside one data folder. Every path is relative, with forward slashes ({@link RelativePath});
  * "" names the folder itself where a directory is expected. A path that would leave the folder,

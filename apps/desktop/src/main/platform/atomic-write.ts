@@ -3,8 +3,11 @@
 // a crash. Windows refuses a rename while another process (antivirus, indexer, sync client) has
 // the file open, so the rename is retried there on EPERM and EBUSY (and EACCES, which the same
 // case can give).
-import { open, rename, unlink } from 'node:fs/promises';
+import { open, rename, unlink, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+
+import { codeOf } from '../error-tag';
 
 /** The filesystem calls the write makes; tests swap them to check order and failures. */
 export interface AtomicWriteOps {
@@ -25,15 +28,9 @@ const RETRY_CODES = new Set(['EPERM', 'EBUSY', 'EACCES']);
 const NO_DIR_SYNC_CODES = new Set(['EINVAL', 'ENOTSUP', 'EISDIR']);
 
 const nodeOps: AtomicWriteOps = {
-  async writeAndSync(path, text) {
-    const handle = await open(path, 'wx');
-    try {
-      await handle.writeFile(text, 'utf8');
-      await handle.sync();
-    } finally {
-      await handle.close();
-    }
-  },
+  // `flush` fsyncs the file before the call resolves.
+  writeAndSync: (path, text) =>
+    writeFile(path, text, { encoding: 'utf8', flag: 'wx', flush: true }),
   rename,
   async syncDir(dir) {
     const handle = await open(dir, 'r');
@@ -44,15 +41,10 @@ const nodeOps: AtomicWriteOps = {
     }
   },
   remove: unlink,
-  sleep: (ms) =>
-    new Promise((resolve) => {
-      setTimeout(resolve, ms);
-    }),
+  sleep: async (ms) => {
+    await sleep(ms);
+  },
 };
-
-/** The Node error code (`ENOENT`, `EBUSY` …) of a thrown value, if it has one. */
-export const codeOf = (error: unknown): string | undefined =>
-  error instanceof Error && 'code' in error ? String(error.code) : undefined;
 
 /**
  * Replace `target` with `text` through the temp file `temp` (which must not exist yet). If writing

@@ -10,12 +10,15 @@ import {
   type DirEntry,
   type EntryKind,
   FileError,
+  type FileErrorCode,
   type Platform,
+  byName,
   dataPathSegments,
   newId,
 } from '@career-aid/core';
 
-import { codeOf, writeFileAtomic } from './atomic-write';
+import { codeOf } from '../error-tag';
+import { writeFileAtomic } from './atomic-write';
 
 export function createNodePlatform(): Platform {
   const platform: Platform = {
@@ -34,6 +37,9 @@ export function tempPathFor(target: string, platform: Pick<Platform, 'now' | 'ra
 const utf8 = new TextDecoder('utf-8', { fatal: true });
 
 class NodeDataFolder implements DataFolder {
+  /** The folder's real location, worked out once on first use (again if that failed). */
+  private realRoot: Promise<string> | undefined;
+
   constructor(
     readonly root: string,
     private readonly platform: Platform,
@@ -62,12 +68,7 @@ class NodeDataFolder implements DataFolder {
   async list(dir: string): Promise<DirEntry[]> {
     const abs = await this.resolve(dir, true);
     const entries = await fs(dir, () => readdir(abs, { withFileTypes: true }));
-    return entries
-      .map((e): DirEntry => ({
-        name: e.name,
-        kind: e.isFile() ? 'file' : e.isDirectory() ? 'directory' : 'other',
-      }))
-      .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+    return entries.map((e) => ({ name: e.name, kind: kindFrom(e) })).sort(byName);
   }
 
   async kindOf(path: string): Promise<EntryKind | null> {
@@ -91,10 +92,24 @@ class NodeDataFolder implements DataFolder {
    */
   private async resolve(path: string, allowRoot: boolean): Promise<string> {
     const abs = join(this.root, ...dataPathSegments(path, { allowRoot }));
-    const realRoot = await fs(path, () => realpath(this.root));
-    const real = await deepestRealPath(abs, this.root, path);
+    const [realRoot, real] = await Promise.all([
+      fs(path, () => this.resolveRoot()),
+      deepestRealPath(abs, this.root, path),
+    ]);
     if (!isInside(realRoot, real)) throw new FileError('outside-folder', path);
     return abs;
+  }
+
+  private resolveRoot(): Promise<string> {
+    if (!this.realRoot) {
+      const pending = realpath(this.root);
+      // A folder that doesn't exist yet may exist on the next call: don't keep the failure.
+      pending.catch(() => {
+        if (this.realRoot === pending) this.realRoot = undefined;
+      });
+      this.realRoot = pending;
+    }
+    return this.realRoot;
   }
 }
 
@@ -108,9 +123,7 @@ async function deepestRealPath(abs: string, stop: string, path: string): Promise
     try {
       return await realpath(p);
     } catch (error) {
-      const code = codeOf(error);
-      if (code !== 'ENOENT' && code !== 'ENOTDIR')
-        throw new FileError('io', path, { cause: error });
+      if (!isMissing(error)) throw new FileError('io', path, { cause: error });
       if (p === stop) throw new FileError('not-found', path, { cause: error });
     }
   }
@@ -123,11 +136,9 @@ function isInside(root: string, path: string): boolean {
 
 async function kindAt(abs: string, path: string): Promise<EntryKind | null> {
   try {
-    const s = await lstat(abs);
-    return s.isFile() ? 'file' : s.isDirectory() ? 'directory' : 'other';
+    return kindFrom(await lstat(abs));
   } catch (error) {
-    const code = codeOf(error);
-    if (code === 'ENOENT' || code === 'ENOTDIR') return null;
+    if (isMissing(error)) return null;
     throw toFileError(path, error);
   }
 }
@@ -140,18 +151,22 @@ async function fs<T>(path: string, work: () => Promise<T>): Promise<T> {
   }
 }
 
+const kindFrom = (s: { isFile(): boolean; isDirectory(): boolean }): EntryKind =>
+  s.isFile() ? 'file' : s.isDirectory() ? 'directory' : 'other';
+
+/** Nothing there: the path, or a folder on the way to it, doesn't exist or is a file. */
+const isMissing = (error: unknown) => {
+  const code = codeOf(error);
+  return code === 'ENOENT' || code === 'ENOTDIR';
+};
+
+const FILE_ERROR_CODES: Partial<Record<string, FileErrorCode>> = {
+  ENOENT: 'not-found',
+  ENOTDIR: 'not-a-directory',
+  EISDIR: 'not-a-file',
+};
+
 function toFileError(path: string, error: unknown): FileError {
   if (error instanceof FileError) return error;
-  const code = codeOf(error);
-  return new FileError(
-    code === 'ENOENT'
-      ? 'not-found'
-      : code === 'ENOTDIR'
-        ? 'not-a-directory'
-        : code === 'EISDIR'
-          ? 'not-a-file'
-          : 'io',
-    path,
-    { cause: error },
-  );
+  return new FileError(FILE_ERROR_CODES[codeOf(error) ?? ''] ?? 'io', path, { cause: error });
 }

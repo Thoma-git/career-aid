@@ -7,6 +7,7 @@ export {
   FileError,
   type FileErrorCode,
   type Platform,
+  byName,
   dataPathSegments,
   newId,
 } from './platform/platform';
