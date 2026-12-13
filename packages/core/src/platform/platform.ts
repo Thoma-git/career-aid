@@ -114,6 +114,34 @@ export function dataPathSegments(path: string, { allowRoot = false } = {}): stri
   return segments;
 }
 
+/** A file's text, or null if nothing is at the path. */
+export async function readTextIfExists(folder: DataFolder, path: string): Promise<string | null> {
+  try {
+    return await folder.readText(path);
+  } catch (error) {
+    if (error instanceof FileError && error.code === 'not-found') return null;
+    throw error;
+  }
+}
+
+/**
+ * A DataFolder that forwards every method to `folder`, except those in `overrides`. Methods sit on
+ * class prototypes, so a spread would drop them.
+ */
+export function wrapFolder(folder: DataFolder, overrides: Partial<DataFolder> = {}): DataFolder {
+  return {
+    root: folder.root,
+    readText: (path) => folder.readText(path),
+    writeAtomic: (path, text) => folder.writeAtomic(path, text),
+    list: (dir) => folder.list(dir),
+    kindOf: (path) => folder.kindOf(path),
+    mkdir: (dir) => folder.mkdir(dir),
+    createExclusive: (path, text) => folder.createExclusive(path, text),
+    removeIfUnchanged: (path, expected) => folder.removeIfUnchanged(path, expected),
+    ...overrides,
+  };
+}
+
 /** A new ULID from the platform's clock and randomness. */
 export function newId(platform: Pick<Platform, 'now' | 'randomBytes'>): string {
   return encodeUlid(platform.now().getTime(), platform.randomBytes(10));

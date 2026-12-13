@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:
 import { hostname, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { type DataFolder, Id, LOCK_PATH, LockFile, acquireLock } from '@career-aid/core';
+import { type DataFolder, Id, LOCK_PATH, LockFile, acquireLock, lockText } from '@career-aid/core';
 import { describeDataFolderContract } from '@career-aid/core/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -22,6 +22,14 @@ async function tempDir(): Promise<string> {
 }
 
 const platform = createNodePlatform();
+
+/** The pid of a process that has just exited. */
+async function exitedPid(): Promise<number> {
+  const child = spawn(process.execPath, ['-e', ''], { stdio: 'ignore' });
+  await once(child, 'exit');
+  if (child.pid === undefined) throw new Error('no child pid');
+  return child.pid;
+}
 
 describeDataFolderContract('NodePlatform', async () => platform.folder(await tempDir()));
 
@@ -66,11 +74,7 @@ describe('NodePlatform', () => {
 
   it('tells a running process from one that has exited', async () => {
     expect(platform.isProcessAlive(process.pid)).toBe(true);
-    const child = spawn(process.execPath, ['-e', ''], { stdio: 'ignore' });
-    const pid = child.pid;
-    if (pid === undefined) throw new Error('no child pid');
-    await once(child, 'exit');
-    expect(platform.isProcessAlive(pid)).toBe(false);
+    expect(platform.isProcessAlive(await exitedPid())).toBe(false);
   });
 
   it('counts a process of another user as alive, and never asks about pid 0 or less', () => {
@@ -101,20 +105,13 @@ describe('NodePlatform', () => {
     const root = await tempDir();
     const folder = platform.folder(root);
     const lockOf = (pid: number) =>
-      JSON.stringify({
-        app: 'career-aid',
-        pid,
-        hostname: hostname(),
-        startedAt: '2026-01-01T00:00:00Z',
-      });
+      lockText({ app: 'career-aid', pid, hostname: hostname(), startedAt: '2026-01-01T00:00:00Z' });
     await writeFile(join(root, LOCK_PATH), lockOf(process.ppid));
     expect(await acquireLock(platform, folder)).toMatchObject({
       mode: 'read-only',
       reason: { kind: 'held-here', holder: { pid: process.ppid } },
     });
-    const child = spawn(process.execPath, ['-e', ''], { stdio: 'ignore' });
-    await once(child, 'exit');
-    await writeFile(join(root, LOCK_PATH), lockOf(child.pid ?? 0));
+    await writeFile(join(root, LOCK_PATH), lockOf(await exitedPid()));
     expect(await acquireLock(platform, folder)).toMatchObject({
       mode: 'write',
       cleared: { why: 'dead-process' },

@@ -11,12 +11,14 @@ export {
   byName,
   dataPathSegments,
   newId,
+  readTextIfExists,
 } from './platform/platform';
 export {
   type ClearedLock,
   LOCK_PATH,
   LockFile,
   type LockResult,
+  lockText,
   type ReadOnlyReason,
   acquireLock,
 } from './platform/lock';

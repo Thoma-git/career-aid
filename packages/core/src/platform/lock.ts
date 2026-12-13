@@ -5,7 +5,13 @@
 import { z } from 'zod';
 
 import { ISODateTime } from '../schema/shared';
-import { type DataFolder, FileError, type Platform } from './platform';
+import {
+  type DataFolder,
+  FileError,
+  type Platform,
+  readTextIfExists,
+  wrapFolder,
+} from './platform';
 
 export const LOCK_PATH = '.lock';
 
@@ -17,6 +23,9 @@ export const LockFile = z.strictObject({
   startedAt: ISODateTime,
 });
 export type LockFile = z.infer<typeof LockFile>;
+
+/** The text of `.lock` for a holder: indented JSON, one line per field. */
+export const lockText = (lock: LockFile): string => `${JSON.stringify(lock, null, 2)}\n`;
 
 /** Why a folder opened read-only. */
 export interface ReadOnlyReason {
@@ -73,7 +82,7 @@ export async function acquireLock(platform: Platform, folder: DataFolder): Promi
     hostname: self.hostname,
     startedAt: self.startedAt.toISOString(),
   };
-  const ownText = `${JSON.stringify(own, null, 2)}\n`;
+  const ownText = lockText(own);
   let cleared: ClearedLock | undefined;
 
   for (let round = 0; round < MAX_ROUNDS; round++) {
@@ -85,35 +94,27 @@ export async function acquireLock(platform: Platform, folder: DataFolder): Promi
     }
 
     // A lock that isn't UTF-8 fails here with `not-utf8`: it is neither ours to clear nor a holder.
-    const text = await readLock(folder);
+    const text = await readTextIfExists(folder, LOCK_PATH);
     if (text === null) continue; // released between our create and our read
     const holder = parseLock(text);
-    let why: ClearedLock['why'];
-    if (holder === null) {
-      why = 'unreadable';
-    } else if (holder.hostname.toLowerCase() !== own.hostname.toLowerCase()) {
-      return readOnly(platform, folder, { kind: 'held-elsewhere', holder }, text, cleared);
-    } else if (holder.pid === own.pid && holder.startedAt !== own.startedAt) {
-      why = 'dead-process'; // an earlier run whose pid this process now has
-    } else if (holder.pid === own.pid || platform.isProcessAlive(holder.pid)) {
-      return readOnly(platform, folder, { kind: 'held-here', holder }, text, cleared);
-    } else {
-      why = 'dead-process';
+    if (holder !== null) {
+      if (holder.hostname.toLowerCase() !== own.hostname.toLowerCase()) {
+        return readOnly(platform, folder, { kind: 'held-elsewhere', holder }, text, cleared);
+      }
+      // Our own pid is alive only as this run; with another start time it's an earlier run's.
+      const alive =
+        holder.pid === own.pid
+          ? holder.startedAt === own.startedAt
+          : platform.isProcessAlive(holder.pid);
+      if (alive) return readOnly(platform, folder, { kind: 'held-here', holder }, text, cleared);
     }
-    if (await folder.removeIfUnchanged(LOCK_PATH, text)) cleared = { why, holder };
+    if (await folder.removeIfUnchanged(LOCK_PATH, text)) {
+      cleared = { why: holder === null ? 'unreadable' : 'dead-process', holder };
+    }
   }
   throw new FileError('io', LOCK_PATH, {
     cause: new Error(`The lock kept changing over ${String(MAX_ROUNDS)} attempts`),
   });
-}
-
-async function readLock(folder: DataFolder): Promise<string | null> {
-  try {
-    return await folder.readText(LOCK_PATH);
-  } catch (error) {
-    if (error instanceof FileError && error.code === 'not-found') return null;
-    throw error;
-  }
 }
 
 function parseLock(text: string): LockFile | null {
@@ -129,7 +130,7 @@ function held(folder: DataFolder, ownText: string, cleared: ClearedLock | undefi
   let holding = true;
   // Before each write: still holding, and `.lock` is still ours (not taken over by another app).
   const guarded = writeGuard(folder, async (path) => {
-    if (holding && (await readLock(folder)) === ownText) return;
+    if (holding && (await readTextIfExists(folder, LOCK_PATH)) === ownText) return;
     holding = false;
     throw new FileError('read-only', path);
   });
@@ -174,11 +175,7 @@ function readOnly(
 
 /** The folder with every write first passing `check`. Reads pass straight through. */
 function writeGuard(folder: DataFolder, check: (path: string) => Promise<void>): DataFolder {
-  return {
-    root: folder.root,
-    readText: (path) => folder.readText(path),
-    list: (dir) => folder.list(dir),
-    kindOf: (path) => folder.kindOf(path),
+  return wrapFolder(folder, {
     async writeAtomic(path, text) {
       await check(path);
       return folder.writeAtomic(path, text);
@@ -195,5 +192,5 @@ function writeGuard(folder: DataFolder, check: (path: string) => Promise<void>):
       await check(path);
       return folder.removeIfUnchanged(path, expected);
     },
-  };
+  });
 }

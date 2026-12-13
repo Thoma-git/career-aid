@@ -16,6 +16,7 @@ import {
   byName,
   dataPathSegments,
   newId,
+  readTextIfExists,
 } from '@career-aid/core';
 
 import { codeOf } from '../error-tag';
@@ -128,16 +129,10 @@ class NodeDataFolder implements DataFolder {
   }
 
   async removeIfUnchanged(path: string, expected: string): Promise<boolean> {
-    let current: string;
+    const abs = await this.resolve(path, false);
+    if ((await readTextIfExists(this, path)) !== expected) return false;
     try {
-      current = await this.readText(path);
-    } catch (error) {
-      if (error instanceof FileError && error.code === 'not-found') return false;
-      throw error;
-    }
-    if (current !== expected) return false;
-    try {
-      await unlink(join(this.root, ...dataPathSegments(path)));
+      await unlink(abs);
       return true;
     } catch (error) {
       if (isMissing(error)) return false;

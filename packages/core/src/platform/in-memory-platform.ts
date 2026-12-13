@@ -10,6 +10,7 @@ import {
   type ProcessInfo,
   byName,
   dataPathSegments,
+  readTextIfExists,
 } from './platform';
 
 type Node = { kind: 'file'; text: string } | { kind: 'directory' };
@@ -159,11 +160,7 @@ class InMemoryFolder implements DataFolder {
   }
 
   async removeIfUnchanged(path: string, expected: string): Promise<boolean> {
-    const current = await this.readText(path).catch((error: unknown) => {
-      if (error instanceof FileError && error.code === 'not-found') return null;
-      throw error;
-    });
-    if (current !== expected) return false;
+    if ((await readTextIfExists(this, path)) !== expected) return false;
     this.nodes.delete(path);
     return true;
   }
