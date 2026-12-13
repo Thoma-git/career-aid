@@ -145,4 +145,50 @@ describe('createDataFolder', () => {
     });
     expect(await platform.folder('/home/jane/career').kindOf(LOCK_PATH)).toBeNull();
   });
+
+  it('refuses a folder that already is a data folder, so the UI can offer to open it', async () => {
+    const platform = new InMemoryPlatform();
+    const first = await createDataFolder(platform, '/home/jane/career', FIELDS);
+    await first.lock.release();
+    await rejectsWith(
+      createDataFolder(platform, '/home/jane/career', FIELDS),
+      'already-data-folder',
+    );
+    expect(await platform.folder('/home/jane/career').kindOf('career-aid')).toBeNull();
+  });
+
+  it('counts a folder holding only OS metadata files as empty', async () => {
+    const platform = new InMemoryPlatform();
+    await platform.folder('/home/jane/new').writeAtomic('.DS_Store', 'x');
+    await platform.folder('/home/jane/new').writeAtomic('Thumbs.db', 'x');
+    expect((await createDataFolder(platform, '/home/jane/new', FIELDS)).root).toBe(
+      '/home/jane/new',
+    );
+  });
+
+  it("returns the subfolder's git-remote warning too", async () => {
+    const platform = new InMemoryPlatform({ gitRemoteRepos: ['/home/jane/career-aid'] });
+    await platform.folder('/home/jane').writeAtomic('notes.md', 'x');
+    expect((await createDataFolder(platform, '/home/jane', FIELDS)).warnings).toEqual([
+      'git-remote',
+    ]);
+  });
+
+  it('writes the manifest before the layout, so a failed layout leaves a folder that opens', async () => {
+    const platform = new (class extends InMemoryPlatform {
+      override folder(root: string) {
+        const inner = super.folder(root);
+        return wrapFolder(inner, {
+          mkdir: (dir) =>
+            dir === 'jobs' ? Promise.reject(new FileError('io', dir)) : inner.mkdir(dir),
+        });
+      }
+    })();
+    await expect(createDataFolder(platform, '/home/jane/career', FIELDS)).rejects.toMatchObject({
+      code: 'io',
+    });
+    const folder = platform.folder('/home/jane/career');
+    expect(await folder.kindOf('career-aid.json')).toBe('file');
+    expect(await folder.kindOf(LOCK_PATH)).toBeNull();
+  });
 });

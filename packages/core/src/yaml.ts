@@ -49,8 +49,10 @@ function merge(doc: Document, node: unknown, value: unknown): Node {
   if (isRecord(value) && isMap(node)) {
     const wanted = new Map(Object.entries(value).filter(([, v]) => v !== undefined));
     node.items = node.items.filter((pair) => {
-      const key = isScalar(pair.key) ? pair.key.value : pair.key;
-      if (typeof key !== 'string' || !wanted.has(key)) return false;
+      // Read as data, `2024:` or `true:` become the string keys "2024" and "true".
+      if (!isScalar(pair.key)) return false;
+      const key = String(pair.key.value);
+      if (!wanted.has(key)) return false;
       pair.value = merge(doc, pair.value, wanted.get(key));
       wanted.delete(key);
       return true;

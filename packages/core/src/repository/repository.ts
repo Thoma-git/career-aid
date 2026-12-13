@@ -3,7 +3,7 @@
 // with a RepositoryError that names the file and the fields, never their content.
 import type { z } from 'zod';
 
-import { type DataFolder, readTextIfExists } from '../platform/platform';
+import { type DataFolder, FileError, readTextIfExists } from '../platform/platform';
 import { DATA_FILES, type DataFileKindName, formatOf } from '../schema/files';
 import { parseYaml, stringifyYaml, updateYaml } from '../yaml';
 import { type FileKey, matchPath, pathFor, templateOf } from './paths';
@@ -70,7 +70,7 @@ export function createRepository(folder: DataFolder): Repository {
 
     async read(kind, key) {
       const path = pathFor(kind, key);
-      const text = await readTextIfExists(folder, path);
+      const text = await readText(folder, path);
       if (text === null) throw new RepositoryError('not-found', path);
       return decode(kind, path, text);
     },
@@ -87,7 +87,7 @@ export function createRepository(folder: DataFolder): Repository {
           text = (checked as unknown[]).map((line) => `${JSON.stringify(line)}\n`).join('');
           break;
         case 'yaml': {
-          const existing = await readTextIfExists(folder, path);
+          const existing = await readText(folder, path);
           text = existing === null ? stringifyYaml(checked) : mergeInto(path, existing, checked);
         }
       }
@@ -115,12 +115,22 @@ export function createRepository(folder: DataFolder): Repository {
   };
 }
 
-function mergeInto(path: string, existing: string, value: unknown): string {
+/** A file's text, or null if missing; bytes that aren't UTF-8 are a parse error. */
+async function readText(folder: DataFolder, path: string): Promise<string | null> {
   try {
-    return updateYaml(existing, value);
-  } catch (cause) {
-    throw new RepositoryError('parse', path, { line: lineOf(cause) });
+    return await readTextIfExists(folder, path);
+  } catch (error) {
+    if (error instanceof FileError && error.code === 'not-utf8') {
+      throw new RepositoryError('parse', path);
+    }
+    throw error;
   }
+}
+
+/** Only a file that fails to parse is a parse error; a failure of the merge itself is a bug. */
+function mergeInto(path: string, existing: string, value: unknown): string {
+  parse(path, () => parseYaml(existing));
+  return updateYaml(existing, value);
 }
 
 function check(kind: DataFileKindName, path: string, value: unknown): unknown {

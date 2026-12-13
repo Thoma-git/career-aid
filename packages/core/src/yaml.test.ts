@@ -125,6 +125,11 @@ describe('updateYaml', () => {
     );
   });
 
+  it('keeps the comments on keys the core schema reads as numbers or booleans', () => {
+    const text = '2024: notes # first year\ntrue: yes\n';
+    expect(updateYaml(text, { '2024': 'notes', true: 'yes' })).toBe(text);
+  });
+
   it('drops removed keys and list items', () => {
     const after = updateYaml('a: 1 # gone\nb: [1, 2, 3]\n', { b: [1] });
     expect(parseYaml(after)).toEqual({ b: [1] });

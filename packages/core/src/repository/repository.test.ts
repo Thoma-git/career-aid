@@ -2,6 +2,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { InMemoryPlatform } from '../platform/in-memory-platform';
+import { FileError, wrapFolder } from '../platform/platform';
 import { DATA_FILES, type DataFileKindName } from '../schema/files';
 import { arbitraryFor } from '../schema/testing/arbitrary';
 import { type FileKey, pathFor } from './paths';
@@ -142,5 +143,14 @@ describe('Repository', () => {
     const { repo } = open();
     await expect(repo.read('job', { 'job-id': '../profile' })).rejects.toThrow(/job-id/);
     expect(pathFor('job', keyFor('job'))).toBe(`jobs/${ID}/job.yaml`);
+  });
+
+  it('reports a file that is not UTF-8 as a parse error', async () => {
+    const { folder } = open();
+    const repo = createRepository(
+      wrapFolder(folder, { readText: (path) => Promise.reject(new FileError('not-utf8', path)) }),
+    );
+    await rejectsWith(repo.read('profile', {}), 'parse');
+    await rejectsWith(repo.write('profile', {}, valueFor('profile')), 'parse');
   });
 });

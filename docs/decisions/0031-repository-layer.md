@@ -14,10 +14,11 @@ M1.5 puts typed reads and writes on top of the file API (decision 0029). It also
 - **Typed read errors, no quarantine yet.** A failed read throws a `RepositoryError` with the path and a code: `not-found`, `parse` (with the line, if the parser gives one) or `schema` (each issue's field path, code and Zod message). The parser's own message is dropped because it can quote the file. For JSON Lines, `line` names the bad entry. Moving files to `.quarantine/` stays with validation on open (M1.9).
 - **Create flow in core.** `createDataFolder(platform, chosen, fields)`:
   - checks the manifest fields before it touches the disk;
-  - uses the chosen folder if it is missing or empty, otherwise a `career-aid` subfolder, which must itself be missing or empty (`not-empty`), and refuses a file in the way (`not-a-directory`);
-  - checks both places against the app's own folders;
+  - uses the chosen folder if it is missing or empty, otherwise a `career-aid` subfolder, which must itself be missing or empty (`not-empty`), and refuses a file in the way (`not-a-directory`). A symlink to a folder is followed. A folder that holds only OS metadata files (`.DS_Store`, `Thumbs.db`, `desktop.ini`) counts as empty, since Finder adds `.DS_Store` as soon as a new folder is viewed;
+  - refuses a chosen folder that already holds a manifest (`already-data-folder`), so the UI can offer to open it instead of nesting a second data folder inside it;
+  - checks both places against the app's own folders, and collects the git-remote warning from either;
   - takes the lock before it writes anything (`locked` if another process got there first);
-  - creates `LAYOUT_DIRS` (`ensureLayout`, which validation step 3 reuses; `.backups/` and `.quarantine/` are made by the steps that fill them) and writes the manifest with `schemaVersion` `SCHEMA_VERSION` (1);
+  - writes the manifest with `schemaVersion` `SCHEMA_VERSION` (1), then creates `LAYOUT_DIRS` (`ensureLayout`, which validation step 3 reuses; `.backups/` and `.quarantine/` are made by the steps that fill them). In that order a failed manifest write leaves the folder empty again, and a failure after it leaves a data folder whose missing folders validation on open recreates;
   - returns the root, the write lock, a repository and its warnings (`git-remote`), and releases the lock again if a later step fails.
 
   `LAYOUT_DIRS` matches `examples/jane-doe`, and a test keeps the two equal.

@@ -295,6 +295,13 @@ describe('createDataFolder on disk', () => {
     expect(await readdir(join(created.root, 'cv'))).toEqual(['templates', 'themes', 'variants']);
     await created.lock.release();
 
+    await mkdir(join(root, 'real'));
+    await symlink(join(root, 'real'), join(root, 'link'));
+    const linked = await createDataFolder(node, join(root, 'link'), fields);
+    expect(linked.root).toBe(join(root, 'link'));
+    expect(await readdir(join(root, 'real'))).toContain('career-aid.json');
+    await linked.lock.release();
+
     await writeFile(join(root, 'file'), 'x');
     await expect(createDataFolder(node, join(root, 'file'), fields)).rejects.toMatchObject({
       code: 'not-a-directory',
