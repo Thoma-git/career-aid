@@ -7,8 +7,10 @@ import {
   type EntryKind,
   FileError,
   type Platform,
+  type ProcessInfo,
   byName,
   dataPathSegments,
+  readTextIfExists,
 } from './platform';
 
 type Node = { kind: 'file'; text: string } | { kind: 'directory' };
@@ -18,16 +20,47 @@ export interface InMemoryPlatformOptions {
   now?: string | Date;
   /** Seed for randomBytes; default 1. */
   seed?: number;
+  /** This process's pid (default 1000) and host name (default "test-host"). */
+  pid?: number;
+  hostname?: string;
 }
 
 export class InMemoryPlatform implements Platform {
   private time: number;
   private state: number;
-  private readonly roots = new Map<string, Map<string, Node>>();
+  private roots = new Map<string, Map<string, Node>>();
+  private readonly self: ProcessInfo;
+  private readonly alive = new Set<number>();
 
-  constructor({ now = '2026-01-01T00:00:00Z', seed = 1 }: InMemoryPlatformOptions = {}) {
+  constructor({
+    now = '2026-01-01T00:00:00Z',
+    seed = 1,
+    pid = 1000,
+    hostname = 'test-host',
+  }: InMemoryPlatformOptions = {}) {
     this.time = new Date(now).getTime();
     this.state = seed >>> 0;
+    this.self = { pid, hostname, startedAt: new Date(this.time) };
+    this.alive.add(pid);
+  }
+
+  process(): ProcessInfo {
+    return { ...this.self, startedAt: new Date(this.self.startedAt) };
+  }
+
+  /** Whether `isProcessAlive` sees a process with this pid; this platform's own pid starts alive. */
+  isProcessAlive(pid: number): boolean {
+    return this.alive.has(pid);
+  }
+
+  setAlive(pid: number, alive: boolean): void {
+    if (alive) this.alive.add(pid);
+    else this.alive.delete(pid);
+  }
+
+  /** See the same files as `other`, like two processes on one disk. */
+  shareFilesWith(other: InMemoryPlatform): void {
+    this.roots = other.roots;
   }
 
   now(): Date {
@@ -116,6 +149,20 @@ class InMemoryFolder implements DataFolder {
       if (!node) this.nodes.set(key, { kind: 'directory' });
       else if (node.kind !== 'directory') throw new FileError('not-a-directory', dir);
     }
+  }
+
+  async createExclusive(path: string, text: string): Promise<void> {
+    const segments = dataPathSegments(path);
+    const parent = this.lookup(segments.slice(0, -1).join('/'), path);
+    if (parent.kind !== 'directory') throw new FileError('not-a-directory', path);
+    if (this.nodes.has(path)) throw new FileError('exists', path);
+    this.nodes.set(path, { kind: 'file', text: text.toWellFormed() });
+  }
+
+  async removeIfUnchanged(path: string, expected: string): Promise<boolean> {
+    if ((await readTextIfExists(this, path)) !== expected) return false;
+    this.nodes.delete(path);
+    return true;
   }
 
   /** The node at `key`; errors name `reportAs`, the path the caller asked for. */

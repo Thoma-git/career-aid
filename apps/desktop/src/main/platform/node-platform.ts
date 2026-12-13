@@ -1,8 +1,9 @@
 // NodePlatform (spec §3, decision 0029): the Platform that core, ai and render use in the main
-// process. This part covers the clock, randomness and data-folder files; later steps add the lock,
-// watcher, keychain, HTTP and the Typst CLI.
+// process. This part covers the clock, randomness, data-folder files and what the lock needs
+// (decision 0030); later steps add the watcher, keychain, HTTP and the Typst CLI.
 import { randomBytes } from 'node:crypto';
-import { lstat, mkdir, readFile, readdir, realpath, stat } from 'node:fs/promises';
+import { lstat, mkdir, open, readFile, readdir, realpath, stat, unlink } from 'node:fs/promises';
+import { hostname } from 'node:os';
 import { dirname, isAbsolute, join, relative, sep } from 'node:path';
 
 import {
@@ -15,18 +16,37 @@ import {
   byName,
   dataPathSegments,
   newId,
+  readTextIfExists,
 } from '@career-aid/core';
 
 import { codeOf } from '../error-tag';
 import { writeFileAtomic } from './atomic-write';
 
 export function createNodePlatform(): Platform {
+  // performance.timeOrigin is when this process started, in ms since the epoch.
+  const startedAt = new Date(Math.round(performance.timeOrigin));
   const platform: Platform = {
     now: () => new Date(),
     randomBytes: (length) => new Uint8Array(randomBytes(length)),
     folder: (root) => new NodeDataFolder(root, platform),
+    process: () => ({ pid: process.pid, hostname: hostname(), startedAt: new Date(startedAt) }),
+    isProcessAlive,
   };
   return platform;
+}
+
+/**
+ * Signal 0 checks that a process exists without touching it (also on Windows). EPERM means it
+ * exists but belongs to another user. Pid 0 and below name process groups, never one process.
+ */
+export function isProcessAlive(pid: number, kill = process.kill.bind(process)): boolean {
+  if (!Number.isSafeInteger(pid) || pid <= 0) return false;
+  try {
+    kill(pid, 0);
+    return true;
+  } catch (error) {
+    return codeOf(error) === 'EPERM';
+  }
 }
 
 /** The temp file a write goes through: `<file>.tmp-<ulid>` in the same folder (spec §4). */
@@ -83,6 +103,40 @@ class NodeDataFolder implements DataFolder {
       // A file in the way: EEXIST for the last segment, ENOTDIR for one in the middle.
       if (codeOf(error) === 'EEXIST') throw new FileError('not-a-directory', dir, { cause: error });
       throw toFileError(dir, error);
+    }
+  }
+
+  async createExclusive(path: string, text: string): Promise<void> {
+    const abs = await this.resolve(path, false);
+    let handle;
+    try {
+      // `wx` fails with EEXIST if anything is there, a symlink included.
+      handle = await open(abs, 'wx');
+    } catch (error) {
+      if (codeOf(error) === 'EEXIST') throw new FileError('exists', path, { cause: error });
+      throw toFileError(path, error);
+    }
+    try {
+      await handle.writeFile(text, 'utf8');
+      await handle.sync();
+    } catch (error) {
+      // The file is ours and half-written (a full disk): take it away again.
+      await handle.close().catch(() => undefined);
+      await unlink(abs).catch(() => undefined);
+      throw toFileError(path, error);
+    }
+    await fs(path, () => handle.close());
+  }
+
+  async removeIfUnchanged(path: string, expected: string): Promise<boolean> {
+    const abs = await this.resolve(path, false);
+    if ((await readTextIfExists(this, path)) !== expected) return false;
+    try {
+      await unlink(abs);
+      return true;
+    } catch (error) {
+      if (isMissing(error)) return false;
+      throw toFileError(path, error);
     }
   }
 

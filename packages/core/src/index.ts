@@ -7,10 +7,21 @@ export {
   FileError,
   type FileErrorCode,
   type Platform,
+  type ProcessInfo,
   byName,
   dataPathSegments,
   newId,
+  readTextIfExists,
 } from './platform/platform';
+export {
+  type ClearedLock,
+  LOCK_PATH,
+  LockFile,
+  type LockResult,
+  lockText,
+  type ReadOnlyReason,
+  acquireLock,
+} from './platform/lock';
 export {
   APP_STATUSES,
   AppStatus,

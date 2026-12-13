@@ -4,7 +4,7 @@ Started 2026-12-08 · Owner: Thoma-git · Decisions: [0012](decisions/0012-roadm
 
 This is the single place that tracks progress from an empty repository to a polished v1.0. The spec says **what** to build; this file says **in which order, in which steps, and how each step is checked**. Evidence (spike results, demo notes) goes to [`milestones.md`](milestones.md); decisions go to [`decisions/`](decisions/).
 
-> **▶ Current step:** M1.4 — Lock
+> **▶ Current step:** M1.5 — Repository layer
 
 ---
 
@@ -205,7 +205,7 @@ Spec §4, §5, §15 (profiles, locale presets), §17 M1. 🔒
 - [x] **M1.1** · M · Shared types and manifest schema: ULID ids, ISO dates (month precision), `I18nText`, `Provenance`, `Visibility`, `career-aid.json`; JSON Schema generation into `docs/schema/`. — 2026-12-12, PR #56
 - [x] **M1.2** · L · All §5 schemas in `packages/core/schema` (profile, criteria, job, evaluation, application, CV variant, theme, letter, document, contact, saved searches, watchlist, run log, usage line); YAML round-trip property tests; schema docs generated. — 2026-12-13, PR #57
 - [x] **M1.3** · M · `Platform` interface, `InMemoryPlatform`, and `NodePlatform` file I/O: atomic write (temp + fsync + rename + parent fsync; Windows `EPERM`/`EBUSY` retry), read, list, path safety (no traversal outside the data folder). — 2026-12-13, PR #59
-- [ ] **M1.4** · M · Lock: exclusive `.lock` with pid/host/start time, stale-lock detection and clearing with a log entry, read-only mode with the reason shown.
+- [x] **M1.4** · M · Lock: exclusive `.lock` with pid/host/start time, stale-lock detection and clearing with a log entry, read-only mode with the reason shown. — 2026-12-13, PR #60
 - [ ] **M1.5** · M · Repository layer: typed read/write per file kind, layout creation, the "refuse inside the app's source tree or install dir" rule, warning for a git repo with a remote.
 - [ ] **M1.6** · L · Backups: version history via system `git` with fixed argument lists, `.gitignore`, debounced commits with readable messages; zip backups with fflate (14 daily + 4 weekly); restore per file and whole folder; backup before migrations and restores.
 - [ ] **M1.7** · M · Migration framework: ordered migrations, backup before migrating (M1.6), a sample v1 → v2 migration with tests; newer version → read-only + "update the app".
@@ -215,9 +215,9 @@ Spec §4, §5, §15 (profiles, locale presets), §17 M1. 🔒
 - [ ] **M1.11** · M · App config in the OS config dir (known folders, display name, last opened); sync-folder detection (iCloud, Dropbox, OneDrive, Google Drive) with a one-time note; conflict-copy detection into the Repair Center.
 - [ ] **M1.12** · M · Locale presets: the preset mechanism with `de-CH` (default) and `en-international`, and `Intl` formatting helpers; the manifest's `locale` picks the preset. M8.3 adds the other three.
 - [ ] **M1.13** · M · The ten corruption fixtures in `tests/fixtures/` (missing manifest, invalid YAML, wrong field type, newer/older `schemaVersion`, missing directory, dangling reference, tampered snapshot, stale lock, sync conflict copy), each with a test of its expected outcome. No test deletes or overwrites user data.
-- [ ] **M1.14** · M · First-run UI: welcome, UI language, Create / Open / Try with example data (temp copy of Jane Doe, clearly marked demo).
+- [ ] **M1.14** · M · First-run UI: welcome, UI language, Create / Open / Try with example data (temp copy of Jane Doe, clearly marked demo). Opening takes the lock (M1.4); a held lock shows the read-only banner with its reason and **Take over** (`takeOver()`), and a cleared stale lock is logged (decision 0030).
 - [ ] **M1.15** · M · Repair Center UI: each issue with what is wrong, the file, and actions (open in system editor, restore from backup, revalidate, accept suggested fix, discard after explicit confirmation). The rest of the app stays usable.
-- [ ] **M1.16** · M · Profiles: switcher in the sidebar, clean close (lock released) and full validation on open, window title + accent stripe per profile, remove-from-list never deletes files.
+- [ ] **M1.16** · M · Profiles: switcher in the sidebar, clean close (lock released on switch and on quit) and full validation on open, window title + accent stripe per profile, remove-from-list never deletes files.
 - [ ] **M1.17** · S · Jane Doe grows: manifest, profile and criteria filled; folder validated in CI.
 - [ ] **M1.gate** · M · Spec §17 M1 criteria · E2E: create folder, refuse repo path, open demo, open a corrupted fixture → Repair Center, switch profiles · `/security-review` · 👤 demo · tag v0.2.0 · retro.
 
