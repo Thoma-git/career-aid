@@ -1,10 +1,11 @@
 // NodePlatform (spec §3, decision 0029): the Platform that core, ai and render use in the main
-// process. This part covers the clock, randomness, data-folder files and what the lock needs
-// (decision 0030); later steps add the watcher, keychain, HTTP and the Typst CLI.
+// process. This part covers the clock, randomness, data-folder files, what the lock needs
+// (decision 0030) and where a new data folder may go (decision 0031); later steps add the watcher,
+// keychain, HTTP and the Typst CLI.
 import { randomBytes } from 'node:crypto';
 import { lstat, mkdir, open, readFile, readdir, realpath, stat, unlink } from 'node:fs/promises';
 import { hostname } from 'node:os';
-import { dirname, isAbsolute, join, relative, sep } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 
 import {
   type DataFolder,
@@ -12,6 +13,7 @@ import {
   type EntryKind,
   FileError,
   type FileErrorCode,
+  type FolderLocation,
   type Platform,
   byName,
   dataPathSegments,
@@ -22,7 +24,15 @@ import {
 import { codeOf } from '../error-tag';
 import { writeFileAtomic } from './atomic-write';
 
-export function createNodePlatform(): Platform {
+export interface NodePlatformOptions {
+  /**
+   * The app's install folder and, in development, its source tree (`appDirsFor`): no data folder
+   * goes there. Required, so a forgotten value can't quietly allow them.
+   */
+  appDirs: readonly string[];
+}
+
+export function createNodePlatform({ appDirs }: NodePlatformOptions): Platform {
   // performance.timeOrigin is when this process started, in ms since the epoch.
   const startedAt = new Date(Math.round(performance.timeOrigin));
   const platform: Platform = {
@@ -31,6 +41,8 @@ export function createNodePlatform(): Platform {
     folder: (root) => new NodeDataFolder(root, platform),
     process: () => ({ pid: process.pid, hostname: hostname(), startedAt: new Date(startedAt) }),
     isProcessAlive,
+    joinPath: (base, name) => join(base, name),
+    inspectLocation: (path) => inspectLocation(path, appDirs),
   };
   return platform;
 }
@@ -148,13 +160,13 @@ class NodeDataFolder implements DataFolder {
     const abs = join(this.root, ...dataPathSegments(path, { allowRoot }));
     const [realRoot, real] = await Promise.all([
       fs(path, () => this.resolveRoot()),
-      deepestRealPath(abs, this.root, path),
+      fs(path, () => realPathAsFarAsItExists(abs)),
     ]);
     if (!isInside(realRoot, real)) throw new FileError('outside-folder', path);
     return abs;
   }
 
-  private resolveRoot(): Promise<string> {
+  private async resolveRoot(): Promise<string> {
     if (!this.realRoot) {
       const pending = realpath(this.root);
       // A folder that doesn't exist yet may exist on the next call: don't keep the failure.
@@ -163,24 +175,78 @@ class NodeDataFolder implements DataFolder {
       });
       this.realRoot = pending;
     }
-    return this.realRoot;
+    try {
+      return await this.realRoot;
+    } catch (error) {
+      // A missing folder has nothing in it that could link out: its nearest existing ancestor
+      // stands in, so kindOf("") can say it's missing and mkdir("") can create it.
+      if (!isMissing(error)) throw error;
+      return realPathAsFarAsItExists(this.root);
+    }
   }
 }
 
 /**
- * The real path of `abs` or, if it doesn't exist, of its nearest existing ancestor (the folder
- * itself at worst). Any other failure (a symlink loop, no permission) is an error:
- * a path whose real location is unknown is never let through.
+ * The real path of `abs`, or of its nearest existing ancestor with the missing rest appended: a
+ * part that doesn't exist can't be a symlink. Any other failure (a symlink loop, no permission)
+ * is an error, so a path whose real location is unknown is never let through.
  */
-async function deepestRealPath(abs: string, stop: string, path: string): Promise<string> {
+async function realPathAsFarAsItExists(abs: string): Promise<string> {
+  const missing: string[] = [];
   for (let p = abs; ; p = dirname(p)) {
     try {
-      return await realpath(p);
+      return join(await realpath(p), ...missing.reverse());
     } catch (error) {
-      if (!isMissing(error)) throw new FileError('io', path, { cause: error });
-      if (p === stop) throw new FileError('not-found', path, { cause: error });
+      if (!isMissing(error) || dirname(p) === p) throw error;
+      missing.push(relative(dirname(p), p));
     }
   }
+}
+
+/** Spec §4: refuse the app's own folders; warn about a git repository with a remote. */
+export async function inspectLocation(
+  path: string,
+  appDirs: readonly string[],
+): Promise<FolderLocation> {
+  if (!isAbsolute(path)) throw new Error('A data folder needs an absolute path');
+  const real = await realPathAsFarAsItExists(resolve(path));
+  const dirs = await Promise.all(appDirs.map((dir) => realPathAsFarAsItExists(resolve(dir))));
+  return {
+    insideApp: dirs.some((dir) => isInside(foldCase(dir), foldCase(real))),
+    gitRemote: await hasGitRemote(real),
+  };
+}
+
+// Windows and macOS file systems ignore case by default (relative() already does on Windows).
+const foldCase = (path: string) => (process.platform === 'darwin' ? path.toLowerCase() : path);
+
+/**
+ * Whether the nearest git repository around `real` has a remote, read from its config file
+ * without running git. A worktree or submodule has a `.git` file naming its git dir, which may
+ * point on to a shared one (`commondir`). A config that can't be read counts as no remote: this
+ * only decides a warning.
+ */
+async function hasGitRemote(real: string): Promise<boolean> {
+  for (let dir = real; ; dir = dirname(dir)) {
+    const dotGit = join(dir, '.git');
+    const kind = await lstat(dotGit).then(kindFrom, () => null);
+    if (kind !== null) return configHasRemote(dir, dotGit, kind).catch(() => false);
+    if (dirname(dir) === dir) return false;
+  }
+}
+
+async function configHasRemote(dir: string, dotGit: string, kind: EntryKind): Promise<boolean> {
+  let gitDir = dotGit;
+  if (kind === 'file') {
+    const pointer = /^gitdir:\s*(.+?)\s*$/m.exec(await readFile(dotGit, 'utf8'));
+    if (!pointer?.[1]) return false;
+    gitDir = resolve(dir, pointer[1]);
+  }
+  const common = await readFile(join(gitDir, 'commondir'), 'utf8').then(
+    (text) => resolve(gitDir, text.trim()),
+    () => gitDir,
+  );
+  return /^\s*\[\s*remote\s+"/im.test(await readFile(join(common, 'config'), 'utf8'));
 }
 
 function isInside(root: string, path: string): boolean {

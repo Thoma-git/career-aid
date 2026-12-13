@@ -4,11 +4,19 @@ import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:
 import { hostname, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { type DataFolder, Id, LOCK_PATH, LockFile, acquireLock, lockText } from '@career-aid/core';
+import {
+  type DataFolder,
+  Id,
+  LOCK_PATH,
+  LockFile,
+  acquireLock,
+  createDataFolder,
+  lockText,
+} from '@career-aid/core';
 import { describeDataFolderContract } from '@career-aid/core/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createNodePlatform, isProcessAlive, tempPathFor } from './node-platform';
+import { createNodePlatform, inspectLocation, isProcessAlive, tempPathFor } from './node-platform';
 
 const made: string[] = [];
 afterEach(async () => {
@@ -21,7 +29,7 @@ async function tempDir(): Promise<string> {
   return dir;
 }
 
-const platform = createNodePlatform();
+const platform = createNodePlatform({ appDirs: [] });
 
 /** The pid of a process that has just exited. */
 async function exitedPid(): Promise<number> {
@@ -202,5 +210,101 @@ describe.skipIf(process.platform === 'win32')('NodePlatform symlinks', () => {
     const folder = platform.folder(join(parent, 'link'));
     await folder.writeAtomic('a.yaml', 'a');
     expect(await readFile(join(real, 'a.yaml'), 'utf8')).toBe('a');
+  });
+});
+
+describe('NodePlatform: a folder that does not exist yet', () => {
+  it('reports it as missing and creates it with its parents', async () => {
+    const folder = platform.folder(join(await tempDir(), 'a', 'b'));
+    expect(await folder.kindOf('')).toBeNull();
+    await folder.mkdir('');
+    expect(await folder.kindOf('')).toBe('directory');
+    await folder.writeAtomic('x.yaml', 'x');
+  });
+
+  it('still refuses a path that leaves it', async () => {
+    const folder = platform.folder(join(await tempDir(), 'missing'));
+    await expect(folder.kindOf('../x')).rejects.toMatchObject({ code: 'invalid-path' });
+  });
+});
+
+describe('inspectLocation', () => {
+  it("finds a path inside the app's folders, through symlinks and before it exists", async () => {
+    const app = await tempDir();
+    const elsewhere = await tempDir();
+    await symlink(app, join(elsewhere, 'link'));
+    const at = (path: string) => inspectLocation(path, [app]);
+    expect((await at(app)).insideApp).toBe(true);
+    expect((await at(join(app, 'not', 'yet'))).insideApp).toBe(true);
+    expect((await at(join(elsewhere, 'link', 'data'))).insideApp).toBe(true);
+    expect((await at(`${app}-data`)).insideApp).toBe(false);
+    expect((await at(elsewhere)).insideApp).toBe(false);
+  });
+
+  it('warns only about the nearest git repository, and only if it has a remote', async () => {
+    const root = await tempDir();
+    await mkdir(join(root, 'repo', '.git'), { recursive: true });
+    await writeFile(join(root, 'repo', '.git', 'config'), '[core]\n\tbare = false\n');
+    const at = async (...p: string[]) => (await inspectLocation(join(root, ...p), [])).gitRemote;
+    expect(await at('repo', 'data')).toBe(false);
+
+    await writeFile(
+      join(root, 'repo', '.git', 'config'),
+      '[core]\n\tbare = false\n[remote "origin"]\n\turl = https://example.com/x.git\n',
+    );
+    expect(await at('repo', 'data', 'not-yet')).toBe(true);
+    expect(await at()).toBe(false);
+  });
+
+  it('follows the .git file of a worktree to the shared config', async () => {
+    const root = await tempDir();
+    const main = join(root, 'main', '.git');
+    await mkdir(join(main, 'worktrees', 'wt'), { recursive: true });
+    await writeFile(join(main, 'config'), '[remote "origin"]\n\turl = https://example.com/x.git\n');
+    await writeFile(join(main, 'worktrees', 'wt', 'commondir'), '../..\n');
+    await mkdir(join(root, 'wt'));
+    await writeFile(join(root, 'wt', '.git'), `gitdir: ${join(main, 'worktrees', 'wt')}\n`);
+    expect((await inspectLocation(join(root, 'wt', 'data'), [])).gitRemote).toBe(true);
+  });
+});
+
+describe('createDataFolder on disk', () => {
+  it('creates a missing folder with its layout and manifest, and refuses the app folder', async () => {
+    const root = await tempDir();
+    const app = join(root, 'app');
+    await mkdir(app);
+    const node = createNodePlatform({ appDirs: [app] });
+    const fields = {
+      createdWithAppVersion: '0.2.0',
+      profileName: 'Jane Doe',
+      defaultDocumentLanguage: 'de',
+      locale: 'de-CH',
+      defaultThemeId: '01M8R9W90068460E9K0C5E11NM',
+    } as const;
+    await expect(createDataFolder(node, join(app, 'data'), fields)).rejects.toMatchObject({
+      code: 'inside-app',
+    });
+    expect(await readdir(app)).toEqual([]);
+
+    const created = await createDataFolder(node, join(root, 'new', 'career'), fields);
+    expect(created.root).toBe(join(root, 'new', 'career'));
+    const manifest: unknown = JSON.parse(
+      await readFile(join(created.root, 'career-aid.json'), 'utf8'),
+    );
+    expect(manifest).toMatchObject(fields);
+    expect(await readdir(join(created.root, 'cv'))).toEqual(['templates', 'themes', 'variants']);
+    await created.lock.release();
+
+    await mkdir(join(root, 'real'));
+    await symlink(join(root, 'real'), join(root, 'link'));
+    const linked = await createDataFolder(node, join(root, 'link'), fields);
+    expect(linked.root).toBe(join(root, 'link'));
+    expect(await readdir(join(root, 'real'))).toContain('career-aid.json');
+    await linked.lock.release();
+
+    await writeFile(join(root, 'file'), 'x');
+    await expect(createDataFolder(node, join(root, 'file'), fields)).rejects.toMatchObject({
+      code: 'not-a-directory',
+    });
   });
 });

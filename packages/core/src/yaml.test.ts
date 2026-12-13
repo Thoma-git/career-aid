@@ -1,6 +1,7 @@
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { parseYaml, stringifyYaml } from './yaml';
+import { parseYaml, stringifyYaml, updateYaml } from './yaml';
 
 describe('parseYaml (js-yaml, core schema)', () => {
   it('keeps dates and YAML 1.1 booleans as strings, and reads 0123 as decimal', () => {
@@ -63,5 +64,85 @@ describe('stringifyYaml (yaml) read back by parseYaml', () => {
     const text = stringifyYaml({ long, other: 'x' });
     expect(text).not.toContain('\r');
     expect(text.split('\n')[0]).toBe(`long: ${long}`);
+  });
+});
+
+// Decision 0026: an edit parses the existing file and changes only what changed, so comments and
+// key order the user wrote by hand survive.
+describe('updateYaml', () => {
+  const json = fc.letrec((tie) => ({
+    value: fc.oneof(
+      { depthSize: 'small' },
+      fc.string(),
+      fc.integer(),
+      fc.double({ noNaN: true, noDefaultInfinity: true }).filter((n) => !Object.is(n, -0)),
+      fc.boolean(),
+      fc.constant(null),
+      fc.array(tie('value'), { maxLength: 4 }),
+      fc.dictionary(fc.string({ minLength: 1, maxLength: 6 }), tie('value'), { maxKeys: 4 }),
+    ),
+  })).value;
+
+  it('always reads back as the new value', () => {
+    fc.assert(
+      fc.property(json, json, (before, after) => {
+        expect(parseYaml(updateYaml(stringifyYaml(before), after))).toEqual(after);
+      }),
+      { numRuns: 300 },
+    );
+  });
+
+  it('keeps comments and key order on what did not change', () => {
+    const before = [
+      '# My profile, edited by hand',
+      'name: Jane Doe # the name on every CV',
+      'skills:',
+      '  # strongest first',
+      '  - TypeScript',
+      '  - Rust',
+      'city: London',
+      '',
+    ].join('\n');
+    const after = updateYaml(before, {
+      city: 'Bristol',
+      name: 'Jane Doe',
+      skills: ['TypeScript', 'Go', 'Zig'],
+      new: true,
+    });
+    expect(after).toBe(
+      [
+        '# My profile, edited by hand',
+        'name: Jane Doe # the name on every CV',
+        'skills:',
+        '  # strongest first',
+        '  - TypeScript',
+        '  - Go',
+        '  - Zig',
+        'city: Bristol',
+        'new: true',
+        '',
+      ].join('\n'),
+    );
+  });
+
+  it('keeps the comments on keys the core schema reads as numbers or booleans', () => {
+    const text = '2024: notes # first year\ntrue: yes\n';
+    expect(updateYaml(text, { '2024': 'notes', true: 'yes' })).toBe(text);
+  });
+
+  it('drops removed keys and list items', () => {
+    const after = updateYaml('a: 1 # gone\nb: [1, 2, 3]\n', { b: [1] });
+    expect(parseYaml(after)).toEqual({ b: [1] });
+    expect(after).not.toContain('gone');
+  });
+
+  it('writes a fresh document for an empty file', () => {
+    expect(updateYaml('', { a: 1 })).toBe('a: 1\n');
+  });
+
+  it('refuses a file that is not valid YAML instead of overwriting it', () => {
+    expect(() => updateYaml('a: [1\n', { a: 1 })).toThrow();
+    expect(() => updateYaml('a: 1\na: 2\n', { a: 1 })).toThrow();
+    expect(() => updateYaml('a: 1\n---\nb: 2\n', { a: 1 })).toThrow();
   });
 });

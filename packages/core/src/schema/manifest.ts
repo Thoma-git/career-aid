@@ -12,6 +12,9 @@ export type LocalePreset = z.infer<typeof LocalePreset>;
 const semver =
   /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$/;
 
+/** The data format this app writes. Migrations (M1.7) bring older folders up to it. */
+export const SCHEMA_VERSION = 1;
+
 export const Manifest = z
   .strictObject({
     app: z.literal('career-aid'),

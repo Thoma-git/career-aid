@@ -1,0 +1,94 @@
+// Typed paths from the DATA_FILES templates: `jobs/<job-id>/job.yaml` takes `{ 'job-id': … }`.
+// Every placeholder has a pattern, so a key can't carry a slash, ".." or anything else that would
+// lead to another file.
+import { DATA_FILES, type DataFileKindName } from '../schema/files';
+import { MONTH_PATTERN, ULID_PATTERN } from '../schema/shared';
+
+type Placeholders<S extends string> = S extends `${string}<${infer P}>${infer Rest}`
+  ? P | Placeholders<Rest>
+  : never;
+
+/** The key that names one file of a kind; `{}` for a kind with one file per folder. */
+export type FileKey<K extends DataFileKindName> = Record<
+  Placeholders<(typeof DATA_FILES)[K]['path']>,
+  string
+>;
+
+const DAY_PATTERN = `${MONTH_PATTERN}-(0[1-9]|[12]\\d|3[01])`;
+
+function patternOf(placeholder: string): string {
+  if (placeholder === 'yyyy-mm-dd') return DAY_PATTERN;
+  if (placeholder === 'yyyy-mm') return MONTH_PATTERN;
+  if (placeholder.endsWith('-id')) return ULID_PATTERN;
+  throw new Error(`No pattern for <${placeholder}>`);
+}
+
+/** One whole-string regex per placeholder, for checking key parts. */
+const partRegex = (placeholder: string) => new RegExp(`^(?:${patternOf(placeholder)})$`);
+
+const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+interface Template {
+  /** The placeholder names, in path order; `regex` has a named group `p<i>` for each. */
+  names: string[];
+  /** A check per placeholder name. */
+  parts: Map<string, RegExp>;
+  regex: RegExp;
+  /** One regex per path segment, for walking folders. */
+  segments: RegExp[];
+}
+
+/**
+ * A regex source for a template part. Each placeholder becomes a named group `p<i>`, counted
+ * from `first`, so the patterns' own groups don't shift the numbering.
+ */
+function sourceOf(part: string, first = 0): string {
+  let i = first;
+  return part
+    .split(/(<[^>]+>)/)
+    .map((piece) => {
+      const name = /^<([^>]+)>$/.exec(piece)?.[1];
+      return name === undefined ? escape(piece) : `(?<p${String(i++)}>${patternOf(name)})`;
+    })
+    .join('');
+}
+
+const TEMPLATES = Object.fromEntries(
+  Object.entries(DATA_FILES).map(([kind, { path }]) => {
+    const names = [...path.matchAll(/<([^>]+)>/g)].map(([, name]) => name ?? '');
+    return [
+      kind,
+      {
+        names,
+        parts: new Map(names.map((name) => [name, partRegex(name)])),
+        regex: new RegExp(`^${sourceOf(path)}$`),
+        segments: path.split('/').map((part) => new RegExp(`^${sourceOf(part)}$`)),
+      },
+    ];
+  }),
+) as Record<DataFileKindName, Template>;
+
+export const templateOf = (kind: DataFileKindName): Template => TEMPLATES[kind];
+
+/** The data-folder path of one file. Throws if a key part doesn't fit its placeholder. */
+export function pathFor<K extends DataFileKindName>(kind: K, key: FileKey<K>): string {
+  const parts = key as Record<string, string>;
+  const checks = TEMPLATES[kind].parts;
+  return DATA_FILES[kind].path.replace(/<([^>]+)>/g, (_, name: string) => {
+    const part = parts[name];
+    if (typeof part !== 'string' || !checks.get(name)?.test(part)) {
+      throw new Error(`Invalid <${name}> for ${kind}`);
+    }
+    return part;
+  });
+}
+
+/** The key of a path of this kind, or null if the path has another shape. */
+export function matchPath<K extends DataFileKindName>(kind: K, path: string): FileKey<K> | null {
+  const { names, regex } = templateOf(kind);
+  const match = regex.exec(path);
+  if (!match) return null;
+  return Object.fromEntries(
+    names.map((name, i) => [name, match.groups?.[`p${String(i)}`]]),
+  ) as FileKey<K>;
+}

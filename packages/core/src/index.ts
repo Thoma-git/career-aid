@@ -6,6 +6,7 @@ export {
   type EntryKind,
   FileError,
   type FileErrorCode,
+  type FolderLocation,
   type Platform,
   type ProcessInfo,
   byName,
@@ -22,6 +23,26 @@ export {
   type ReadOnlyReason,
   acquireLock,
 } from './platform/lock';
+export {
+  CreateFolderError,
+  type CreateFolderErrorCode,
+  type CreateWarning,
+  type CreatedFolder,
+  type ManifestFields,
+  SUBFOLDER,
+  createDataFolder,
+} from './repository/create';
+export { LAYOUT_DIRS, ensureLayout } from './repository/layout';
+export { type FileKey, matchPath, pathFor } from './repository/paths';
+export {
+  type FileInput,
+  type FileValue,
+  type Repository,
+  RepositoryError,
+  type RepositoryErrorCode,
+  type SchemaIssue,
+  createRepository,
+} from './repository/repository';
 export {
   APP_STATUSES,
   AppStatus,
@@ -42,7 +63,7 @@ export { Evaluation, FitLabel, SalaryEstimate } from './schema/evaluation';
 export { DATA_FILES, type DataFileKindName, formatOf } from './schema/files';
 export { DISMISS_REASONS, DismissReason, Job, JobState } from './schema/job';
 export { LETTER_TYPES, Letter, LetterType } from './schema/letter';
-export { LOCALE_PRESETS, LocalePreset, Manifest } from './schema/manifest';
+export { LOCALE_PRESETS, LocalePreset, Manifest, SCHEMA_VERSION } from './schema/manifest';
 export {
   Bullet,
   EducationItem,
@@ -88,4 +109,4 @@ export {
   Visibility,
 } from './schema/shared';
 export { UsageLine } from './schema/usage';
-export { parseYaml, stringifyYaml } from './yaml';
+export { parseYaml, stringifyYaml, updateYaml } from './yaml';
