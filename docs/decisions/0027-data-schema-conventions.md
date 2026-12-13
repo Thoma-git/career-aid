@@ -9,7 +9,7 @@ Spec §5 defines the shared types and says to write every data-file schema in Zo
 ## Decision
 
 - **Closed objects.** Data-file schemas use `z.strictObject`: a field the schema doesn't know fails validation, so a typo in a hand-edited file reaches the Repair Center instead of being silently dropped. The JSON Schemas say the same with `additionalProperties: false`, which a test checks for every object. A newer data format comes with a higher `schemaVersion`, which validation on open reads before the rest of the file.
-- **Ids** are ULIDs in canonical form: 26 characters of uppercase Crockford base32. Lowercase is refused, so one id has one spelling in folder names and references. Generating ids waits for M1.3, where `Platform` supplies the clock and randomness.
+- **Ids** are ULIDs in canonical form: 26 characters of uppercase Crockford base32. Lowercase is refused, so one id has one spelling in folder names and references. Ids are generated from `Platform`'s clock and randomness (`newId`, decision 0029).
 - **Dates.** `ISODate` is a real calendar day (`2026-12-04`) or a month (`2026-12`). `ISODateTime` has seconds (fractions allowed) and needs `Z` or a numeric offset; the app always writes seconds.
 - **`I18nText`** holds non-empty text for at least one language from `LANGS`. An empty string is not a translation: clearing it removes the key.
 - **`Tag`** is lowercase; spaces are allowed inside it, no other whitespace.

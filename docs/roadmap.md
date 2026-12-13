@@ -4,7 +4,7 @@ Started 2026-12-08 · Owner: Thoma-git · Decisions: [0012](decisions/0012-roadm
 
 This is the single place that tracks progress from an empty repository to a polished v1.0. The spec says **what** to build; this file says **in which order, in which steps, and how each step is checked**. Evidence (spike results, demo notes) goes to [`milestones.md`](milestones.md); decisions go to [`decisions/`](decisions/).
 
-> **▶ Current step:** M1.3 — Platform and file I/O
+> **▶ Current step:** M1.4 — Lock
 
 ---
 
@@ -204,7 +204,7 @@ Spec §4, §5, §15 (profiles, locale presets), §17 M1. 🔒
 - [x] **M1.0c** · S · Destructive button states, found in M1.0b: its fill is a tint (`destructive/10`, `/20` in dark) over the surface, so `pnpm design-check` doesn't yet test it. Add the tinted rest, hover and pressed fills (tint, then `extra.pressed-overlay`, over page, card and popover) as surface pairs, and the `destructive` label on each as a text pair; fix the tokens if any fail. From the M1.0b review, in the same check: the dialog footer is `muted/50` over the popover, where a hovered ghost or outline button reaches only 1.12:1 (light) and 1.09:1 (dark); the dark outline button (`input/30`, hover `input/50`) has no pairs yet; and in light the `border` almost matches a `muted` fill (1.02:1), so a hovered outline button loses its edge. — 2026-12-12, PR #55
 - [x] **M1.1** · M · Shared types and manifest schema: ULID ids, ISO dates (month precision), `I18nText`, `Provenance`, `Visibility`, `career-aid.json`; JSON Schema generation into `docs/schema/`. — 2026-12-12, PR #56
 - [x] **M1.2** · L · All §5 schemas in `packages/core/schema` (profile, criteria, job, evaluation, application, CV variant, theme, letter, document, contact, saved searches, watchlist, run log, usage line); YAML round-trip property tests; schema docs generated. — 2026-12-13, PR #57
-- [ ] **M1.3** · M · `Platform` interface, `InMemoryPlatform`, and `NodePlatform` file I/O: atomic write (temp + fsync + rename + parent fsync; Windows `EPERM`/`EBUSY` retry), read, list, path safety (no traversal outside the data folder).
+- [x] **M1.3** · M · `Platform` interface, `InMemoryPlatform`, and `NodePlatform` file I/O: atomic write (temp + fsync + rename + parent fsync; Windows `EPERM`/`EBUSY` retry), read, list, path safety (no traversal outside the data folder). — 2026-12-13, PR #59
 - [ ] **M1.4** · M · Lock: exclusive `.lock` with pid/host/start time, stale-lock detection and clearing with a log entry, read-only mode with the reason shown.
 - [ ] **M1.5** · M · Repository layer: typed read/write per file kind, layout creation, the "refuse inside the app's source tree or install dir" rule, warning for a git repo with a remote.
 - [ ] **M1.6** · L · Backups: version history via system `git` with fixed argument lists, `.gitignore`, debounced commits with readable messages; zip backups with fflate (14 daily + 4 weekly); restore per file and whole folder; backup before migrations and restores.

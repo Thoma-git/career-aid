@@ -3,7 +3,7 @@ import { extname, isAbsolute, join, normalize, relative, sep } from 'node:path';
 
 import type { CustomScheme } from 'electron';
 
-import { errorTag } from './error-tag';
+import { codeOf, errorTag } from './error-tag';
 
 export const APP_SCHEME = 'app';
 export const APP_ORIGIN = `${APP_SCHEME}://career-aid`;
@@ -140,7 +140,7 @@ export async function appResponse(
     const type = CONTENT_TYPES[extname(file)] ?? 'application/octet-stream';
     return new Response(body, { status: 200, headers: { ...headers, 'Content-Type': type } });
   } catch (error) {
-    if (NOT_FOUND.has((error as NodeJS.ErrnoException).code ?? '')) {
+    if (NOT_FOUND.has(codeOf(error) ?? '')) {
       return new Response(null, { status: 404, headers });
     }
     log(`app:// read failed: ${errorTag(error)} ${relative(root, file)}`);

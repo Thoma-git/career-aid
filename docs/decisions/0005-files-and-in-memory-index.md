@@ -1,6 +1,6 @@
 # 0005 — Files and an in-memory index; no SQLite in v1
 
-Status: accepted · 2026-12-04 · Research: [2026-12-tech-stack.md](../research/2026-12-tech-stack.md) · Amended by: [0011](0011-local-models-search-path-quotas.md), [0026](0026-yaml-read-and-write-libraries.md)
+Status: accepted · 2026-12-04 · Research: [2026-12-tech-stack.md](../research/2026-12-tech-stack.md) · Amended by: [0011](0011-local-models-search-path-quotas.md), [0026](0026-yaml-read-and-write-libraries.md), [0029](0029-platform-and-file-io.md)
 
 ## Context
 
