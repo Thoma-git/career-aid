@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { InMemoryPlatform } from '../platform/in-memory-platform';
 import { acquireLock } from '../platform/lock';
-import type { DataFolder } from '../platform/platform';
+import { type DataFolder, FileError, wrapFolder } from '../platform/platform';
 import { type Backups, createBackups, isBackedUp } from './backups';
 
 const ROOT = '/data';
@@ -45,6 +45,8 @@ describe('isBackedUp', () => {
     ['profile/profile.yaml.tmp-01J00000000000000000000000', false],
     ['jobs/x.tmp-01J00000000000000000000000/job.yaml', false],
     ['profile/profile.yaml.tmp-old', true],
+    ['.LOCK', false],
+    ['.Backups/a.zip', false],
   ])('%s → %s', (path, expected) => {
     expect(isBackedUp(path)).toBe(expected);
   });
@@ -96,7 +98,7 @@ describe('backupNow', () => {
       platform.advance(DAY);
     }
     const last = await backups.backupNow('daily');
-    expect(last.pruned).toHaveLength(1);
+    expect(last.pruned).toEqual({ removed: ['2026-03-08T050607Z-daily.zip'], failed: [] });
     expect(await backups.list()).toHaveLength(14 + 4);
   });
 
@@ -120,6 +122,64 @@ describe('backupNow', () => {
     const readOnly = createBackups(platform, lock.folder);
     await expect(readOnly.backupNow('daily')).rejects.toMatchObject({ code: 'read-only' });
     expect(await folder.kindOf('.backups')).toBeNull();
+  });
+});
+
+describe('backupNow under stress', () => {
+  it('keeps the zip it just made, even when the clock went back', async () => {
+    platform.advance(DAY);
+    for (let i = 0; i < 5; i++) await backups.backupNow('before-migration');
+    const earlier = new InMemoryPlatform({ now: '2026-03-01T00:00:00Z' });
+    earlier.shareFilesWith(platform);
+    const result = await createBackups(earlier, earlier.folder(ROOT)).backupNow('before-restore');
+    expect(result.pruned.removed).toEqual([]);
+    expect(await folder.kindOf(`.backups/${result.backup.name}`)).toBe('file');
+  });
+
+  it('reports an old zip it cannot remove instead of failing the new backup', async () => {
+    const stuck = wrapFolder(folder, {
+      removeBackup: (path) => Promise.reject(new FileError('io', path)),
+    });
+    const tight = createBackups(platform, stuck, { days: 1, weeks: 1, beforeOps: 1 });
+    await tight.backupNow('before-migration');
+    platform.advance(1000);
+    const result = await tight.backupNow('before-migration');
+    expect(result.pruned).toEqual({
+      removed: [],
+      failed: ['2026-03-04T050607Z-before-migration.zip'],
+    });
+    expect(await tight.list()).toHaveLength(2);
+  });
+
+  it('skips a folder that disappears while the backup runs', async () => {
+    await seed({ 'jobs/a/job.yaml': 'a', 'jobs/b/job.yaml': 'b' });
+    const racing = wrapFolder(folder, {
+      list: (dir) =>
+        dir === 'jobs/a' ? Promise.reject(new FileError('not-found', dir)) : folder.list(dir),
+      readBytes: (path) =>
+        path === 'jobs/b/job.yaml'
+          ? Promise.reject(new FileError('not-a-directory', path))
+          : folder.readBytes(path),
+    });
+    const result = await createBackups(platform, racing).backupNow('daily');
+    expect(result.skipped).toEqual(['jobs/a', 'jobs/b/job.yaml']);
+    expect(result.files).toEqual(['career-aid.json', 'profile/profile.yaml']);
+  });
+
+  it('runs one operation at a time, so two at once never share a name', async () => {
+    const [a, b] = await Promise.all([backups.ensureDaily(), backups.ensureDaily()]);
+    expect([a?.backup.name, b]).toEqual(['2026-03-04T050607Z-daily.zip', null]);
+    const [c, d] = await Promise.all([
+      backups.backupNow('before-restore'),
+      backups.backupNow('before-restore'),
+    ]);
+    expect(new Set([c.backup.name, d.backup.name]).size).toBe(2);
+    expect(await backups.list()).toHaveLength(3);
+  });
+
+  it('refuses a .backups that is not a folder', async () => {
+    await seed({ '.backups': 'not a folder' });
+    await expect(backups.backupNow('daily')).rejects.toMatchObject({ code: 'not-a-directory' });
   });
 });
 
@@ -218,6 +278,7 @@ describe('restoreFolder', () => {
     ['a path outside the folder', zipSync({ '../evil.yaml': strToU8('x') })],
     ['an absolute path', zipSync({ '/etc/evil': strToU8('x') })],
     ['the lock', zipSync({ '.lock': strToU8('{}') })],
+    ['the lock in other case', zipSync({ '.LOCK': strToU8('{}') })],
     ['a backup inside a backup', zipSync({ '.backups/a.zip': strToU8('x') })],
   ])('refuses a zip with %s, before anything is written', async (_, bytes) => {
     await seed({ '.backups/2026-01-01T000000Z-daily.zip': bytes });

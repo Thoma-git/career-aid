@@ -21,17 +21,22 @@ import {
 } from './names';
 import { DEFAULT_RETENTION, type RetentionPolicy, backupsToKeep } from './retention';
 
-/** Top-level entries a backup leaves out: the lock, history, backups and quarantine. */
+/**
+ * Top-level entries a backup leaves out: the lock, history, backups and quarantine. Compared
+ * without case, since Windows and macOS file systems ignore it: `.LOCK` there is the lock.
+ */
 const EXCLUDED_TOP = new Set(['.lock', '.git', BACKUPS_DIR, '.quarantine']);
 /** An atomic write's temp file (decision 0029). */
 const TEMP_FILE = /\.tmp-[0-9A-HJKMNP-TV-Z]{26}$/;
 /** Formats that are compressed already: stored as they are, which is faster and no bigger. */
-const STORED = /\.(?:pdf|jpe?g|png|gif|webp|zip|docx|xlsx|pptx|odt|gz|mhtml)$/i;
+const STORED = /\.(?:pdf|jpe?g|png|gif|webp|zip|docx|xlsx|pptx|odt|gz)$/i;
 
 /** Whether a data-folder path belongs in a backup. */
 export function isBackedUp(path: string): boolean {
   const segments = path.split('/');
-  return !EXCLUDED_TOP.has(segments[0] ?? '') && !segments.some((s) => TEMP_FILE.test(s));
+  return (
+    !EXCLUDED_TOP.has((segments[0] ?? '').toLowerCase()) && !segments.some((s) => TEMP_FILE.test(s))
+  );
 }
 
 export type BackupErrorCode =
@@ -64,8 +69,18 @@ export interface BackupResult {
    * change, a file that vanished while the backup ran). Paths only, never content.
    */
   skipped: string[];
-  /** Backups removed by retention afterwards. */
-  pruned: string[];
+  /** What retention removed afterwards. */
+  pruned: PruneResult;
+}
+
+export interface PruneResult {
+  /** Backups removed. */
+  removed: string[];
+  /**
+   * Backups retention would remove but that couldn't be (another program has the zip open, as
+   * Windows antivirus may). They stay and are tried again after the next backup.
+   */
+  failed: string[];
 }
 
 export interface FolderRestore {
@@ -89,8 +104,8 @@ export interface Backups {
   backupNow(reason: BackupReason): Promise<BackupResult>;
   /** Make the daily backup if today (UTC) has none yet; null if it has. On open and after saves. */
   ensureDaily(): Promise<BackupResult | null>;
-  /** Remove the backups retention doesn't keep; returns their names. */
-  prune(): Promise<string[]>;
+  /** Remove the backups retention doesn't keep. */
+  prune(): Promise<PruneResult>;
   /** Write one file back from a backup, after a `before-restore` backup. */
   restoreFile(backup: string, path: string): Promise<FileRestore>;
   /** Write every file back from a backup, after a `before-restore` backup. */
@@ -99,7 +114,8 @@ export interface Backups {
 
 /**
  * Backups of `folder`. Pass the folder the lock returned (decision 0030): in read-only mode every
- * backup and restore fails with the `FileError` `read-only` before anything changes.
+ * backup and restore fails with the `FileError` `read-only` before anything changes. Operations
+ * run one at a time, so two backups can't pick the same name.
  */
 export function createBackups(
   platform: Pick<Platform, 'now'>,
@@ -114,20 +130,40 @@ export function createBackups(
       .sort(newestFirst);
   }
 
-  /** `spare`: a backup being restored from, which its own pre-restore zip mustn't push out. */
-  async function prune(spare?: string): Promise<string[]> {
-    const all = await list();
-    const keep = backupsToKeep(all, policy);
-    if (spare !== undefined) keep.add(spare);
-    const removed: string[] = [];
-    for (const b of all) {
-      if (keep.has(b.name)) continue;
-      if (await folder.removeBackup(`${BACKUPS_DIR}/${b.name}`)) removed.push(b.name);
-    }
-    return removed;
+  let queue: Promise<unknown> = Promise.resolve();
+  /** Run `work` after every operation started before it, whether those succeeded or not. */
+  function serial<T>(work: () => Promise<T>): Promise<T> {
+    const run = queue.then(work, work);
+    queue = run.catch(() => undefined);
+    return run;
   }
 
-  async function backupNow(reason: BackupReason, spare?: string): Promise<BackupResult> {
+  /**
+   * `spare`: backups to keep whatever retention says: the one just made (the clock may have been
+   * set back, so it isn't always the newest) and the one being restored from.
+   */
+  async function prune(spare: readonly string[] = []): Promise<PruneResult> {
+    const all = await list();
+    const keep = backupsToKeep(all, policy);
+    for (const name of spare) keep.add(name);
+    const result: PruneResult = { removed: [], failed: [] };
+    for (const b of all) {
+      if (keep.has(b.name)) continue;
+      try {
+        if (await folder.removeBackup(`${BACKUPS_DIR}/${b.name}`)) result.removed.push(b.name);
+      } catch (error) {
+        // An old zip that can't go is no reason to fail the backup that was just written.
+        if (!(error instanceof FileError)) throw error;
+        result.failed.push(b.name);
+      }
+    }
+    return result;
+  }
+
+  async function backupNow(reason: BackupReason, restoringFrom?: string): Promise<BackupResult> {
+    // A symlink or file in its place: zips would go where list() and prune() never look.
+    const kind = await folder.kindOf(BACKUPS_DIR);
+    if (kind !== null && kind !== 'directory') throw new FileError('not-a-directory', BACKUPS_DIR);
     const { files, skipped } = await collect(folder);
     const at = platform.now();
     const entries: Zippable = {};
@@ -137,12 +173,9 @@ export function createBackups(
       try {
         bytes = await folder.readBytes(path);
       } catch (error) {
-        // Deleted or replaced by a folder since the listing: there is nothing to back up.
-        if (error instanceof FileError && ['not-found', 'not-a-file'].includes(error.code)) {
-          skipped.push(path);
-          continue;
-        }
-        throw error;
+        if (!changedMeanwhile(error)) throw error;
+        skipped.push(path);
+        continue;
       }
       entries[path] = [bytes, { level: STORED.test(path) ? 0 : 6, mtime: at }];
       read.push(path);
@@ -157,6 +190,7 @@ export function createBackups(
     await folder.writeAtomicBytes(`${BACKUPS_DIR}/${name}`, zip);
     // The name keeps whole seconds.
     const backup = { name, at: new Date(Math.floor(at.getTime() / 1000) * 1000), reason, n };
+    const spare = restoringFrom === undefined ? [name] : [name, restoringFrom];
     return { backup, files: read, skipped: skipped.sort(), pruned: await prune(spare) };
   }
 
@@ -201,35 +235,39 @@ export function createBackups(
 
   return {
     list,
-    backupNow: (reason) => backupNow(reason),
-    prune: () => prune(),
+    backupNow: (reason) => serial(() => backupNow(reason)),
+    prune: () => serial(() => prune()),
 
-    async ensureDaily() {
-      const today = utcDay(platform.now());
-      const all = await list();
-      if (all.some((b) => b.reason === 'daily' && utcDay(b.at) === today)) return null;
-      return backupNow('daily');
-    },
+    ensureDaily: () =>
+      serial(async () => {
+        const today = utcDay(platform.now());
+        const all = await list();
+        if (all.some((b) => b.reason === 'daily' && utcDay(b.at) === today)) return null;
+        return backupNow('daily');
+      }),
 
-    async restoreFile(backup, path) {
-      const files = await open(backup);
-      const bytes = files.get(path);
-      if (!bytes) throw new BackupError('not-in-backup', path);
-      const before = await backupNow('before-restore', backup);
-      await writeBack(path, bytes);
-      return { before, path };
-    },
-
-    async restoreFolder(backup) {
-      const files = await open(backup);
-      const before = await backupNow('before-restore', backup);
-      const restored = [...files.keys()].sort();
-      for (const [path, bytes] of [...files].sort(([a], [b]) => (a < b ? -1 : 1))) {
+    restoreFile: (backup, path) =>
+      serial(async () => {
+        const files = await open(backup);
+        const bytes = files.get(path);
+        if (!bytes) throw new BackupError('not-in-backup', path);
+        const before = await backupNow('before-restore', backup);
         await writeBack(path, bytes);
-      }
-      const notInBackup = before.files.filter((path) => !files.has(path));
-      return { before, restored, notInBackup };
-    },
+        return { before, path };
+      }),
+
+    restoreFolder: (backup) =>
+      serial(async () => {
+        const files = await open(backup);
+        const before = await backupNow('before-restore', backup);
+        const restored = [...files.keys()].sort();
+        for (const path of restored) {
+          const bytes = files.get(path);
+          if (bytes) await writeBack(path, bytes);
+        }
+        const notInBackup = before.files.filter((path) => !files.has(path));
+        return { before, restored, notInBackup };
+      }),
   };
 }
 
@@ -238,7 +276,15 @@ async function collect(folder: DataFolder): Promise<{ files: string[]; skipped: 
   const files: string[] = [];
   const skipped: string[] = [];
   async function walk(dir: string): Promise<void> {
-    for (const entry of await folder.list(dir)) {
+    let entries;
+    try {
+      entries = await folder.list(dir);
+    } catch (error) {
+      if (dir === '' || !changedMeanwhile(error)) throw error;
+      skipped.push(dir);
+      return;
+    }
+    for (const entry of entries) {
       const path = dir === '' ? entry.name : `${dir}/${entry.name}`;
       if (!isBackedUp(path)) continue;
       try {
@@ -254,4 +300,15 @@ async function collect(folder: DataFolder): Promise<{ files: string[]; skipped: 
   }
   await walk('');
   return { files: files.sort(), skipped };
+}
+
+/**
+ * The file or folder was deleted, replaced (by a folder, a file, or a symlink leading out) since
+ * it was listed: there is nothing left there to back up.
+ */
+function changedMeanwhile(error: unknown): boolean {
+  return (
+    error instanceof FileError &&
+    ['not-found', 'not-a-file', 'not-a-directory', 'outside-folder'].includes(error.code)
+  );
 }

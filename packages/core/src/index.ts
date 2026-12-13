@@ -6,6 +6,7 @@ export {
   type Backups,
   type FileRestore,
   type FolderRestore,
+  type PruneResult,
   createBackups,
   isBackedUp,
 } from './backup/backups';
