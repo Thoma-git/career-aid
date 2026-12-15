@@ -4,8 +4,12 @@ import { Id } from '../schema/shared';
 import { InMemoryPlatform } from './in-memory-platform';
 import { newId } from './platform';
 import { describeDataFolderContract } from './testing/data-folder-contract';
+import { describeGitRepoContract } from './testing/git-repo-contract';
 
 describeDataFolderContract('InMemoryPlatform', () =>
+  Promise.resolve(new InMemoryPlatform().folder('/data')),
+);
+describeGitRepoContract('InMemoryPlatform', () =>
   Promise.resolve(new InMemoryPlatform().folder('/data')),
 );
 

@@ -1,7 +1,8 @@
 // NodePlatform (spec §3, decision 0029): the Platform that core, ai and render use in the main
 // process. This part covers the clock, randomness, data-folder files, what the lock needs
 // (decision 0030) and where a new data folder may go (decision 0031); later steps add the watcher,
-// keychain, HTTP and the Typst CLI. Binary files and the zip-backup delete are decision 0032.
+// keychain, HTTP and the Typst CLI. Binary files and the zip-backup delete are decision 0032; git
+// and the timer for version history are decision 0033.
 import { randomBytes } from 'node:crypto';
 import { lstat, mkdir, open, readFile, readdir, realpath, stat, unlink } from 'node:fs/promises';
 import { hostname } from 'node:os';
@@ -14,6 +15,7 @@ import {
   FileError,
   type FileErrorCode,
   type FolderLocation,
+  type GitRepo,
   type Platform,
   assertBackupPath,
   byName,
@@ -24,6 +26,7 @@ import {
 
 import { codeOf } from '../error-tag';
 import { writeFileAtomic } from './atomic-write';
+import { type GitRunner, NodeGit, createGitRunner } from './node-git';
 
 export interface NodePlatformOptions {
   /**
@@ -31,19 +34,31 @@ export interface NodePlatformOptions {
    * goes there. Required, so a forgotten value can't quietly allow them.
    */
   appDirs: readonly string[];
+  /** Runs git; default: `git` from the PATH. */
+  git?: GitRunner;
 }
 
-export function createNodePlatform({ appDirs }: NodePlatformOptions): Platform {
+export function createNodePlatform({
+  appDirs,
+  git = createGitRunner(),
+}: NodePlatformOptions): Platform {
   // performance.timeOrigin is when this process started, in ms since the epoch.
   const startedAt = new Date(Math.round(performance.timeOrigin));
   const platform: Platform = {
     now: () => new Date(),
     randomBytes: (length) => new Uint8Array(randomBytes(length)),
-    folder: (root) => new NodeDataFolder(root, platform),
+    folder: (root) => new NodeDataFolder(root, platform, git),
     process: () => ({ pid: process.pid, hostname: hostname(), startedAt: new Date(startedAt) }),
     isProcessAlive,
     joinPath: (base, name) => join(base, name),
     inspectLocation: (path) => inspectLocation(path, appDirs),
+    setTimer(ms, fn) {
+      const timer = setTimeout(fn, ms);
+      timer.unref();
+      return () => {
+        clearTimeout(timer);
+      };
+    },
   };
   return platform;
 }
@@ -76,8 +91,13 @@ class NodeDataFolder implements DataFolder {
   constructor(
     readonly root: string,
     private readonly platform: Platform,
+    private readonly gitRunner: GitRunner,
   ) {
     if (!isAbsolute(root)) throw new Error('A data folder needs an absolute path');
+  }
+
+  git(): GitRepo {
+    return new NodeGit(this.root, this.gitRunner);
   }
 
   async readText(path: string): Promise<string> {

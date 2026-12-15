@@ -1,6 +1,6 @@
 # 0032 — Zip backups and restore
 
-Status: accepted · 2026-12-13 · Roadmap: M1.6a, M1.6b, M1.7, M1.11, M1.15 · Spec: §4 · Amends: [0029](0029-platform-and-file-io.md) (binary files, a delete for backups) · Builds on: [0030](0030-data-folder-lock.md), [0031](0031-repository-layer.md)
+Status: accepted · 2026-12-13 · Roadmap: M1.6a, M1.6b, M1.7, M1.11, M1.15 · Spec: §4 · Amends: [0029](0029-platform-and-file-io.md) (binary files, a delete for backups) · Builds on: [0030](0030-data-folder-lock.md), [0031](0031-repository-layer.md) · Followed by: [0033](0033-version-history.md) (version history)
 
 ## Context
 
