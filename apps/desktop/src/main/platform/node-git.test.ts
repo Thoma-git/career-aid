@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -111,6 +111,39 @@ describe('NodeGit', () => {
     );
     expect(body).toBe('Updated job\n\n# not a comment\n\n');
   });
+
+  it.skipIf(onWindows)(
+    'lists regular files only: no symlinks, no nested repositories',
+    async () => {
+      const root = await tempDir();
+      const folder = platform.folder(root);
+      await folder.git().init();
+      await folder.writeAtomic('a.md', 'a');
+      await symlink('a.md', join(root, 'link.md'));
+      await mkdir(join(root, 'documents', 'side'), { recursive: true });
+      await writeFile(join(root, 'documents', 'side', 'x.md'), 'x');
+      execFileSync('git', ['init', '--quiet'], { cwd: join(root, 'documents', 'side') });
+      execFileSync(
+        'git',
+        [
+          '-c',
+          'user.name=t',
+          '-c',
+          'user.email=t@example.com',
+          'commit',
+          '--quiet',
+          '--allow-empty',
+          '-m',
+          'x',
+        ],
+        {
+          cwd: join(root, 'documents', 'side'),
+        },
+      );
+      const commit = await folder.git().commitAll('One', AT);
+      expect(await folder.git().filesAt(commit?.id ?? '')).toEqual(['a.md']);
+    },
+  );
 
   it('takes paths literally, never as patterns', async () => {
     const root = await tempDir();

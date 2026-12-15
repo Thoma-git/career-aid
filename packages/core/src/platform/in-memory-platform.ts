@@ -2,6 +2,7 @@
 // seeded, so every run is repeatable. It follows the same DataFolder contract as NodePlatform.
 
 import {
+  type CommitMessage,
   GIT_DIR,
   type GitCommit,
   GitError,
@@ -294,7 +295,7 @@ interface FakeCommit extends GitCommit {
 
 /**
  * Git as far as history uses it. `.gitignore` is read in the form history writes it: `/name` or
- * `/name/` for a top-level entry, a `*` pattern or a plain name for any file name.
+ * `/name/` for a top-level entry, a `*` and `?` pattern or a plain name for any file name.
  */
 class FakeGit implements GitRepo {
   constructor(
@@ -330,17 +331,18 @@ class FakeGit implements GitRepo {
     return changed(commits.at(-1)?.files ?? new Map<string, Uint8Array>(), this.snapshot());
   }
 
-  async commitAll(message: string, at: Date): Promise<GitCommit | null> {
+  async commitAll(message: CommitMessage, at: Date): Promise<GitCommit | null> {
     const commits = await this.commits();
     const files = this.snapshot();
-    if (changed(commits.at(-1)?.files ?? new Map<string, Uint8Array>(), files).length === 0) {
-      return null;
-    }
+    const staged = changed(commits.at(-1)?.files ?? new Map<string, Uint8Array>(), files);
+    if (staged.length === 0) return null;
+    const text = typeof message === 'string' ? message : message(staged);
+    if (text === null) return null;
     const commit: FakeCommit = {
       // Letters in every id, like real ones, so case matters.
       id: `c0ffee${(commits.length + 1).toString(16).padStart(34, '0')}`,
       at: new Date(Math.floor(at.getTime() / 1000) * 1000),
-      subject: message.split('\n')[0] ?? '',
+      subject: text.split('\n')[0] ?? '',
       files,
     };
     commits.push(commit);
@@ -433,7 +435,10 @@ function ignoreRules(node: Node | undefined): IgnoreRule[] {
     if (line === '' || line.startsWith('#')) continue;
     if (line.startsWith('/')) rules.push({ top: line.slice(1).replace(/\/$/, '') });
     else {
-      const source = line.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*');
+      const source = line
+        .replace(/[.+^${}()|[\]\\]/g, '\\$&')
+        .replace(/\*/g, '.*')
+        .replace(/\?/g, '.');
       rules.push({ name: new RegExp(`^${source}$`) });
     }
   }

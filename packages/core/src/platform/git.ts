@@ -48,15 +48,24 @@ export interface GitRepo {
   init(): Promise<void>;
   /** Paths that differ from the last commit (new, changed or deleted), `.gitignore` applied, sorted. */
   changedPaths(): Promise<string[]>;
-  /** Stage every change and commit it; null if nothing changed. */
-  commitAll(message: string, at: Date): Promise<GitCommit | null>;
+  /**
+   * Stage every change and commit it; null if nothing changed. A message function gets the
+   * staged paths, sorted, so the message names exactly what the commit holds; null from it
+   * commits nothing.
+   */
+  commitAll(message: CommitMessage, at: Date): Promise<GitCommit | null>;
   /** Commits, newest first; with a path, only those that changed it. */
   log(path?: string): Promise<GitCommit[]>;
   /** A file's bytes as a commit holds it. */
   readAt(commit: string, path: string): Promise<Uint8Array>;
-  /** Every file a commit holds, sorted. */
+  /**
+   * Every regular file a commit holds, sorted. Symlinks and nested repositories, which git
+   * records as links rather than files, are left out: a restore can't write them back.
+   */
   filesAt(commit: string): Promise<string[]>;
 }
+
+export type CommitMessage = string | ((staged: string[]) => string | null);
 
 export type GitErrorCode =
   /** git can't run here; `reason` says why. */

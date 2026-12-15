@@ -14,8 +14,11 @@ import {
 import { createRepository } from '../repository/repository';
 import { type SavedChange, commitMessage, describePath, stamp } from './messages';
 
-/** What version history leaves out (spec §4): the lock, temp files, quarantine and zip backups. */
-const IGNORED = ['/.lock', '*.tmp-*', '/.quarantine/', '/.backups/'];
+/**
+ * What version history leaves out (spec §4): the lock, atomic-write temp files (`.tmp-` and a
+ * 26-character ULID, as zip backups leave them out), quarantine and zip backups.
+ */
+const IGNORED = ['/.lock', `*.tmp-${'?'.repeat(26)}`, '/.quarantine/', '/.backups/'];
 export const GITIGNORE = `${IGNORED.join('\n')}\n`;
 
 export type HistoryStatus =
@@ -166,11 +169,10 @@ export function createHistory(
     const noted = pending;
     pending = [];
     try {
-      const message = commitMessage(noted, await git.changedPaths(), subject);
-      if (message === null) return null;
       const at = platform.now();
-      const commit = await git.commitAll(message, at);
-      lastCommitAt = at.getTime();
+      // Built from what was staged, so a save that lands meanwhile is named too.
+      const commit = await git.commitAll((staged) => commitMessage(noted, staged, subject), at);
+      if (commit) lastCommitAt = at.getTime();
       return commit;
     } catch (error) {
       // The saves are on disk; their commit waits for the next save or flush.
@@ -200,6 +202,15 @@ export function createHistory(
     return commit;
   }
 
+  /**
+   * A restored manifest keeps history on: the commit may be from a time it was off, and turning
+   * it off is the user's choice, never a side effect of a restore.
+   */
+  async function keepWanted(): Promise<void> {
+    const manifest = await repository.read('manifest', {}).catch(() => null);
+    if (manifest && manifest.versionHistory !== true) await setWanted(true);
+  }
+
   async function restoreMessage(what: string, id: string): Promise<string> {
     return `Restored ${what} from ${stamp((await commitInfo(id)).at)}`;
   }
@@ -211,11 +222,12 @@ export function createHistory(
 
     open: () =>
       serial(async () => {
+        active = false;
         const current = await status();
-        active = current.state === 'on';
-        if (active) {
+        if (current.state === 'on') {
           await prepare();
           await commitPending();
+          active = true;
         }
         return current;
       }),
@@ -229,13 +241,20 @@ export function createHistory(
         }
         await prepare();
         await setWanted(true);
+        const first = await commitPending('Turned on version history');
         active = true;
-        return commitPending('Turned on version history');
+        return first;
       }),
 
     disable: () =>
       serial(async () => {
-        if (!active) return;
+        if (!active) {
+          // Unavailable or not opened: nothing to commit, but the choice is still saved.
+          if ((await repository.read('manifest', {})).versionHistory === true) {
+            await setWanted(false);
+          }
+          return;
+        }
         await commitPending();
         await setWanted(false);
         await commitPending('Turned off version history');
@@ -263,6 +282,7 @@ export function createHistory(
         const before = await commitPending(SUBJECTS['before-restore']);
         await mkdirParent(folder, path);
         await folder.writeAtomicBytes(path, bytes);
+        await keepWanted();
         return { before, restored: await commitPending(message) };
       }),
 
@@ -283,12 +303,21 @@ export function createHistory(
         const before = await commitPending(SUBJECTS['before-restore']);
         const head = (await git.log())[0];
         const present = head ? await git.filesAt(head.id) : [];
-        for (const [i, path] of restored.entries()) {
-          const bytes = files[i];
-          if (!bytes) continue;
-          await mkdirParent(folder, path);
-          await folder.writeAtomicBytes(path, bytes);
+        try {
+          for (const [i, path] of restored.entries()) {
+            const bytes = files[i];
+            if (!bytes) continue;
+            await mkdirParent(folder, path);
+            await folder.writeAtomicBytes(path, bytes);
+          }
+        } catch (error) {
+          // A folder where the commit has a file: record what was written, then report.
+          await commitPending(`Partly ${message.charAt(0).toLowerCase()}${message.slice(1)}`).catch(
+            () => undefined,
+          );
+          throw error;
         }
+        await keepWanted();
         const inCommit = new Set(restored);
         return {
           before,

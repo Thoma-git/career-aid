@@ -71,6 +71,31 @@ describe('status and turning history on', () => {
     expect(await h.status()).toMatchObject({ state: 'unavailable', wanted: true });
   });
 
+  it('can be turned off while git is unavailable', async () => {
+    await history.enable();
+    const noGit = new InMemoryPlatform({ gitVersion: null });
+    noGit.shareFilesWith(platform);
+    const h = createHistory(noGit, noGit.folder(ROOT));
+    expect(await h.open()).toMatchObject({ state: 'unavailable', wanted: true });
+    await h.disable();
+    expect((await manifest()).versionHistory).toBe(false);
+  });
+
+  it('is not active after an open that failed', async () => {
+    await history.enable();
+    const other = new InMemoryPlatform({ pid: 2000 });
+    other.shareFilesWith(platform);
+    other.setAlive(1000, true);
+    await acquireLock(platform, folder);
+    const lock = await acquireLock(other, other.folder(ROOT));
+    await other.folder(ROOT).writeAtomic('notes.md', 'x');
+    const h = createHistory(other, lock.folder);
+    await expect(h.open()).rejects.toMatchObject({ code: 'read-only' });
+    h.noteSave({ path: 'notes.md', action: 'updated' });
+    expect(other.pendingTimers()).toBe(0);
+    await expect(h.backupBefore('before-migration')).rejects.toMatchObject({ code: 'off' });
+  });
+
   it('is unavailable in a folder with a .git it did not make', async () => {
     await folder.mkdir('.git');
     expect(await history.status()).toMatchObject({ reason: 'foreign-repository' });
@@ -191,7 +216,7 @@ describe('commits after saves', () => {
     await folder.writeAtomic('.gitignore', 'drafts/\n/.lock\n');
     await createHistory(platform, folder).open();
     expect(await folder.readText('.gitignore')).toBe(
-      'drafts/\n/.lock\n*.tmp-*\n/.quarantine/\n/.backups/\n',
+      `drafts/\n/.lock\n*.tmp-${'?'.repeat(26)}\n/.quarantine/\n/.backups/\n`,
     );
   });
 
@@ -208,7 +233,7 @@ describe('commits after saves', () => {
 
   it('reports a failed timed commit and keeps the saves for the next one', async () => {
     const onError = vi.fn();
-    let failNext = true;
+    let failNext = false;
     const flaky = wrapFolder(folder, {
       git() {
         const repo = folder.git();
@@ -226,6 +251,7 @@ describe('commits after saves', () => {
     });
     const h = createHistory(platform, flaky, { onError });
     await h.open();
+    failNext = true;
     await folder.mkdir('jobs/01M8R9W90068460E9K0C5E11NM');
     await folder.writeAtomic(JOB, 'a\n');
     h.noteSave({ path: JOB, action: 'created', title: 'A' });
@@ -294,6 +320,37 @@ describe('history per file and restore', () => {
     expect(result.notInCommit).toEqual([NOTES]);
     expect(result.restored).toEqual(['.gitignore', 'career-aid.json', JOB]);
     expect(result.after?.subject).toBe('Restored the folder from 2026-12-15 10:00 UTC');
+  });
+
+  it('keeps history on when the restored manifest has it off', async () => {
+    await history.disable();
+    const off = (await folder.git().log())[0]?.id ?? '';
+    await history.enable();
+    await history.restoreFolder(off);
+    expect((await manifest()).versionHistory).toBe(true);
+    await history.restoreFile(off, 'career-aid.json');
+    expect((await manifest()).versionHistory).toBe(true);
+  });
+
+  it('commits what a failed folder restore wrote, then reports the failure', async () => {
+    await folder.writeAtomic(JOB, 'title: Three\n');
+    const doc = 'documents/01M8R9W90068460E9K0C5E11NP/meta.yaml';
+    await folder.mkdir(doc.slice(0, doc.lastIndexOf('/')));
+    await folder.writeAtomic(doc, 'x\n');
+    const withDoc = (await history.flush())?.id ?? '';
+    await folder.writeAtomic(doc, 'y\n');
+    // A folder where the commit has the job: the write fails after the document was restored.
+    const blocked = wrapFolder(folder, {
+      writeAtomicBytes: (path, bytes) =>
+        path === JOB
+          ? Promise.reject(new Error('a folder is in the way'))
+          : folder.writeAtomicBytes(path, bytes),
+    });
+    const h = createHistory(platform, blocked);
+    await h.open();
+    await expect(h.restoreFolder(withDoc)).rejects.toThrow('a folder is in the way');
+    expect((await subjects())[0]).toMatch(/^Partly restored the folder from /);
+    expect(await folder.readText(doc)).toBe('x\n');
   });
 
   it('needs history on to restore', async () => {

@@ -18,6 +18,7 @@ export {
 } from './backup/names';
 export { DEFAULT_RETENTION, type RetentionPolicy } from './backup/retention';
 export {
+  type CommitMessage,
   GIT_DIR,
   type GitCommit,
   GitError,

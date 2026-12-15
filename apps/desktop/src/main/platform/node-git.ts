@@ -8,6 +8,7 @@ import { devNull } from 'node:os';
 import { join } from 'node:path';
 
 import {
+  type CommitMessage,
   GIT_DIR,
   type GitCommit,
   GitError,
@@ -49,7 +50,7 @@ interface Result {
 }
 
 export interface GitRunner {
-  /** The `git --version` output, or null if git isn't installed. Asked once per runner. */
+  /** The `git --version` output, or null if git isn't installed. Kept once git has answered. */
   version(): Promise<string | null>;
   run(root: string, args: readonly string[], env?: Record<string, string>): Promise<Result>;
 }
@@ -59,14 +60,23 @@ export function createGitRunner(binary = 'git'): GitRunner {
   let version: Promise<string | null> | undefined;
   return {
     version() {
-      version ??= runFile(binary, ['--version'], baseEnv(devNull)).then(
+      const asked = (version ??= runFile(binary, ['--version'], baseEnv(devNull)).then(
         ({ code, stdout }) => (code === 0 ? stdout.toString('utf8') : null),
         (error: unknown) => {
           if (codeOf(error) === 'ENOENT') return null;
           throw error;
         },
+      ));
+      // Only an answer is kept: a git installed later, or a failed start, is asked again.
+      asked.then(
+        (found) => {
+          if (found === null && version === asked) version = undefined;
+        },
+        () => {
+          if (version === asked) version = undefined;
+        },
       );
-      return version;
+      return asked;
     },
     run: (root, args, env = {}) =>
       runFile(binary, [...FIXED_CONFIG, ...args], { ...baseEnv(root), ...env }, root),
@@ -181,16 +191,22 @@ export class NodeGit implements GitRepo {
     return [...new Set(paths)].sort(byCodeUnit);
   }
 
-  async commitAll(message: string, at: Date): Promise<GitCommit | null> {
+  async commitAll(message: CommitMessage, at: Date): Promise<GitCommit | null> {
     await this.need('ready');
     await this.git('add', ['add', '--all']);
-    const staged = await this.runner.run(this.root, ['diff', '--cached', '--quiet']);
-    if (staged.code === 0) return null;
-    if (staged.code !== 1) throw new GitError('failed', 'diff');
+    const staged = (
+      await this.git('diff', ['diff', '--cached', '--name-only', '--no-renames', '-z'])
+    )
+      .split('\0')
+      .filter((p) => p !== '')
+      .sort(byCodeUnit);
+    if (staged.length === 0) return null;
+    const text = typeof message === 'string' ? message : message(staged);
+    if (text === null) return null;
     const date = at.toISOString();
     await this.git(
       'commit',
-      ['commit', '--quiet', '--no-verify', '--cleanup=verbatim', `--message=${message}`],
+      ['commit', '--quiet', '--no-verify', '--cleanup=verbatim', `--message=${text}`],
       {
         GIT_AUTHOR_NAME: AUTHOR.name,
         GIT_AUTHOR_EMAIL: AUTHOR.email,
@@ -234,14 +250,18 @@ export class NodeGit implements GitRepo {
       'ls-tree',
       '-r',
       '-z',
-      '--name-only',
       '--full-tree',
       '--end-of-options',
       commit,
     ]);
+    // "<mode> <type> <id>\t<path>": plain and executable files only, no symlinks (120000) and
+    // no nested repositories (160000, type commit).
     return out
       .split('\0')
-      .filter((p) => p !== '')
+      .flatMap((entry) => {
+        const match = /^(100644|100755) blob [0-9a-f]+\t(.+)$/s.exec(entry);
+        return match?.[2] === undefined ? [] : [match[2]];
+      })
       .sort(byCodeUnit);
   }
 

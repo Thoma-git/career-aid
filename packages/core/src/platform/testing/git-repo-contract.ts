@@ -14,7 +14,7 @@ async function expectGitError(promise: Promise<unknown>, code: GitErrorCode): Pr
 }
 
 /** The ignore file version history writes (decision 0033), as the contract's tests need it. */
-const GITIGNORE = '/.lock\n*.tmp-*\n/.quarantine/\n/.backups/\n';
+const GITIGNORE = `/.lock\n*.tmp-${'?'.repeat(26)}\n/.quarantine/\n/.backups/\n`;
 
 /** Register the shared GitRepo tests. `open` returns an empty folder for each test. */
 export function describeGitRepoContract(name: string, open: () => Promise<DataFolder>): void {
@@ -65,11 +65,18 @@ export function describeGitRepoContract(name: string, open: () => Promise<DataFo
       await folder.writeAtomic('jobs/job.yaml', 'title: A\n');
       expect(await git.changedPaths()).toEqual(['.gitignore', 'jobs/job.yaml']);
 
-      const first = await git.commitAll('Created job\n\nBody line', AT);
+      const staged: string[][] = [];
+      const first = await git.commitAll((paths) => {
+        staged.push(paths);
+        return 'Created job\n\nBody line';
+      }, AT);
+      expect(staged).toEqual([['.gitignore', 'jobs/job.yaml']]);
       expect(first).toMatchObject({ subject: 'Created job', at: AT });
       expect(first?.id).toMatch(/^[0-9a-f]{40}$/);
       expect(await git.changedPaths()).toEqual([]);
       expect(await git.commitAll('Nothing', later(1))).toBeNull();
+      await folder.writeAtomic('jobs/job.yaml', 'title: B\n');
+      expect(await git.commitAll(() => null, later(2))).toBeNull();
       expect(await git.log()).toEqual([first]);
     });
 
@@ -82,7 +89,8 @@ export function describeGitRepoContract(name: string, open: () => Promise<DataFo
       await folder.writeAtomic('.quarantine/t/reason.json', '{}');
       await folder.writeAtomic('notes.md.tmp-01JF0000000000000000000000', 'x');
       await folder.writeAtomic('notes.md', 'x');
-      expect(await git.changedPaths()).toEqual(['.gitignore', 'notes.md']);
+      await folder.writeAtomic('offer.tmp-final.md', 'x');
+      expect(await git.changedPaths()).toEqual(['.gitignore', 'notes.md', 'offer.tmp-final.md']);
     });
 
     it('lists changed and deleted files against the last commit', async () => {
