@@ -4,7 +4,8 @@
 // what `git init` writes, so a data folder from elsewhere can't make git run a program.
 import { execFile } from 'node:child_process';
 import { lstat, readFile } from 'node:fs/promises';
-import { devNull } from 'node:os';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 import {
@@ -29,15 +30,33 @@ const TIMEOUT_MS = 60_000;
 /** Big enough for any document a data folder holds. */
 const MAX_OUTPUT = 512 * 1024 * 1024;
 
+/**
+ * An empty folder of this process's own (owner-only, removed on exit) that stands in for the
+ * user's home: git finds no user config, ignore or attributes file there, and no hooks. The null
+ * device can't stand in: git for Windows fails on `\\.\nul/.config/git/config`.
+ */
+let emptyHome: string | undefined;
+function privateHome(): string {
+  if (emptyHome === undefined) {
+    const dir = mkdtempSync(join(tmpdir(), 'career-aid-git-'));
+    process.once('exit', () => {
+      rmSync(dir, { recursive: true, force: true });
+    });
+    emptyHome = dir;
+  }
+  return emptyHome;
+}
+
 /** Settings that win over anything git would read: no hooks, no monitor, no signing. */
-const FIXED_CONFIG = [
-  `core.hooksPath=${devNull}`,
-  'core.fsmonitor=false',
-  'core.autocrlf=false',
-  'core.quotePath=false',
-  'commit.gpgSign=false',
-  'init.defaultBranch=main',
-].flatMap((setting) => ['-c', setting]);
+const fixedConfig = () =>
+  [
+    `core.hooksPath=${join(privateHome(), 'no-hooks')}`,
+    'core.fsmonitor=false',
+    'core.autocrlf=false',
+    'core.quotePath=false',
+    'commit.gpgSign=false',
+    'init.defaultBranch=main',
+  ].flatMap((setting) => ['-c', setting]);
 
 /** The author of every commit: the app, never the user's own git identity. */
 const AUTHOR = { name: 'career-aid', email: 'career-aid@localhost' };
@@ -64,7 +83,7 @@ export function createGitRunner(binary = 'git'): GitRunner {
     async version() {
       if (found !== undefined) return found;
       try {
-        const { code, stdout } = await runFile(binary, ['--version'], baseEnv(devNull));
+        const { code, stdout } = await runFile(binary, ['--version'], baseEnv(privateHome()));
         if (code !== 0) return null;
         found = stdout.toString('utf8');
         return found;
@@ -74,7 +93,7 @@ export function createGitRunner(binary = 'git'): GitRunner {
       }
     },
     run: (root, args, env = {}) =>
-      runFile(binary, ['-C', root, ...FIXED_CONFIG, ...args], { ...baseEnv(root), ...env }),
+      runFile(binary, ['-C', root, ...fixedConfig(), ...args], { ...baseEnv(root), ...env }),
   };
 }
 
@@ -90,10 +109,10 @@ function baseEnv(root: string): Record<string, string> {
     GIT_WORK_TREE: root,
     // No system or global config, also for git before 2.32 (which reads $HOME/.gitconfig).
     GIT_CONFIG_NOSYSTEM: '1',
-    GIT_CONFIG_GLOBAL: devNull,
-    HOME: devNull,
-    XDG_CONFIG_HOME: devNull,
-    USERPROFILE: devNull,
+    GIT_CONFIG_GLOBAL: join(privateHome(), 'gitconfig'),
+    HOME: privateHome(),
+    XDG_CONFIG_HOME: privateHome(),
+    USERPROFILE: privateHome(),
     GIT_ATTR_NOSYSTEM: '1',
     GIT_TERMINAL_PROMPT: '0',
     GIT_NO_REPLACE_OBJECTS: '1',
