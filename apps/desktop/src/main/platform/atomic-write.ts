@@ -11,8 +11,8 @@ import { codeOf } from '../error-tag';
 
 /** The filesystem calls the write makes; tests swap them to check order and failures. */
 export interface AtomicWriteOps {
-  /** Create the file exclusively, write the text as UTF-8 and fsync it. */
-  writeAndSync(path: string, text: string): Promise<void>;
+  /** Create the file exclusively, write the content (text as UTF-8) and fsync it. */
+  writeAndSync(path: string, content: string | Uint8Array): Promise<void>;
   rename(from: string, to: string): Promise<void>;
   syncDir(dir: string): Promise<void>;
   remove(path: string): Promise<void>;
@@ -29,8 +29,8 @@ const NO_DIR_SYNC_CODES = new Set(['EINVAL', 'ENOTSUP', 'EISDIR']);
 
 const nodeOps: AtomicWriteOps = {
   // `flush` fsyncs the file before the call resolves.
-  writeAndSync: (path, text) =>
-    writeFile(path, text, { encoding: 'utf8', flag: 'wx', flush: true }),
+  writeAndSync: (path, content) =>
+    writeFile(path, content, { encoding: 'utf8', flag: 'wx', flush: true }),
   rename,
   async syncDir(dir) {
     const handle = await open(dir, 'r');
@@ -47,18 +47,18 @@ const nodeOps: AtomicWriteOps = {
 };
 
 /**
- * Replace `target` with `text` through the temp file `temp` (which must not exist yet). If writing
+ * Replace `target` with `content` through the temp file `temp` (which must not exist yet). If writing
  * or renaming fails, the target is untouched and the temp file is removed, unless it was someone
  * else's to begin with. A failed folder sync after the rename is the one error that comes after.
  */
 export async function writeFileAtomic(
   target: string,
   temp: string,
-  text: string,
+  content: string | Uint8Array,
   { os = process.platform, ops = nodeOps }: { os?: NodeJS.Platform; ops?: AtomicWriteOps } = {},
 ): Promise<void> {
   try {
-    await ops.writeAndSync(temp, text);
+    await ops.writeAndSync(temp, content);
     await renameWithRetry(temp, target, os, ops);
   } catch (error) {
     // EEXIST comes only from the exclusive create: that file isn't ours, so leave it alone.

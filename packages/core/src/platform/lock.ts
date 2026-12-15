@@ -181,6 +181,10 @@ function writeGuard(folder: DataFolder, check: (path: string) => Promise<void>):
       await check(path);
       return folder.writeAtomic(path, text);
     },
+    async writeAtomicBytes(path, bytes) {
+      await check(path);
+      return folder.writeAtomicBytes(path, bytes);
+    },
     async mkdir(dir) {
       await check(dir);
       return folder.mkdir(dir);
@@ -192,6 +196,10 @@ function writeGuard(folder: DataFolder, check: (path: string) => Promise<void>):
     async removeIfUnchanged(path, expected) {
       await check(path);
       return folder.removeIfUnchanged(path, expected);
+    },
+    async removeBackup(path) {
+      await check(path);
+      return folder.removeBackup(path);
     },
   });
 }

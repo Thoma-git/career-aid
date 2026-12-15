@@ -1,7 +1,7 @@
 // The Platform interface (spec §3, decision 0029): the only way core, ai and render reach the
 // outside world. It grows step by step: clock, randomness and data-folder files (M1.3), and what
 // the data-folder lock needs (M1.4, decision 0030), and where a new data folder may go (M1.5,
-// decision 0031).
+// decision 0031), and binary files and pruning of zip backups (M1.6a, decision 0032).
 
 import { RelativePath } from '../schema/shared';
 import { encodeUlid } from './ulid';
@@ -52,7 +52,8 @@ export const byName = (a: DirEntry, b: DirEntry): number =>
 /**
  * Files inside one data folder. Every path is relative, with forward slashes ({@link RelativePath});
  * "" names the folder itself where a directory is expected. A path that would leave the folder,
- * also through a symlink, fails with `outside-folder`. Text is UTF-8.
+ * also through a symlink, fails with `outside-folder`. Text is UTF-8; bytes are read and written
+ * as they are (photos, PDFs, zip backups).
  */
 export interface DataFolder {
   readonly root: string;
@@ -63,6 +64,10 @@ export interface DataFolder {
    * also after a crash (spec §4 "Writing safely"). The parent folder must exist.
    */
   writeAtomic(path: string, text: string): Promise<void>;
+  /** Read a whole file as bytes. */
+  readBytes(path: string): Promise<Uint8Array>;
+  /** {@link writeAtomic} for bytes. */
+  writeAtomicBytes(path: string, bytes: Uint8Array): Promise<void>;
   /** The entries of a folder, sorted by name. */
   list(dir: string): Promise<DirEntry[]>;
   /** What is at a path, or null if nothing is. */
@@ -76,9 +81,26 @@ export interface DataFolder {
   createExclusive(path: string, text: string): Promise<void>;
   /**
    * Delete a file only if its text is still `expected`; true if it was deleted, false if it was
-   * missing or different. The only delete there is, and only the lock uses it (decision 0030).
+   * missing or different. Only the lock uses it (decision 0030).
    */
   removeIfUnchanged(path: string, expected: string): Promise<boolean>;
+  /**
+   * Delete a zip backup, `.backups/<name>.zip`; true if it was deleted, false if it was missing.
+   * Any other path fails with `invalid-path`: user files are never deleted (decision 0032).
+   */
+  removeBackup(path: string): Promise<boolean>;
+}
+
+/** Where zip backups live (spec §4 "Backups"). */
+export const BACKUPS_DIR = '.backups';
+
+/** Check that a path names a zip directly in `.backups/`, the only thing `removeBackup` deletes. */
+export function assertBackupPath(path: string): void {
+  const segments = dataPathSegments(path);
+  const [dir, name] = segments;
+  if (segments.length !== 2 || dir !== BACKUPS_DIR || !name || !/^[^.].*\.zip$/.test(name)) {
+    throw new FileError('invalid-path', path);
+  }
 }
 
 export type FileErrorCode =
@@ -136,6 +158,11 @@ export async function readTextIfExists(folder: DataFolder, path: string): Promis
   }
 }
 
+/** Create the folder a file goes in, with any missing parents. */
+export async function mkdirParent(folder: DataFolder, path: string): Promise<void> {
+  if (path.includes('/')) await folder.mkdir(path.slice(0, path.lastIndexOf('/')));
+}
+
 /**
  * A DataFolder that forwards every method to `folder`, except those in `overrides`. Methods sit on
  * class prototypes, so a spread would drop them.
@@ -145,11 +172,14 @@ export function wrapFolder(folder: DataFolder, overrides: Partial<DataFolder> = 
     root: folder.root,
     readText: (path) => folder.readText(path),
     writeAtomic: (path, text) => folder.writeAtomic(path, text),
+    readBytes: (path) => folder.readBytes(path),
+    writeAtomicBytes: (path, bytes) => folder.writeAtomicBytes(path, bytes),
     list: (dir) => folder.list(dir),
     kindOf: (path) => folder.kindOf(path),
     mkdir: (dir) => folder.mkdir(dir),
     createExclusive: (path, text) => folder.createExclusive(path, text),
     removeIfUnchanged: (path, expected) => folder.removeIfUnchanged(path, expected),
+    removeBackup: (path) => folder.removeBackup(path),
     ...overrides,
   };
 }

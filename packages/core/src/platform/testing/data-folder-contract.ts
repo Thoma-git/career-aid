@@ -111,6 +111,8 @@ export function describeDataFolderContract(name: string, open: () => Promise<Dat
         await expectCode(f.mkdir(path), 'invalid-path');
         await expectCode(f.createExclusive(path, ''), 'invalid-path');
         await expectCode(f.removeIfUnchanged(path, ''), 'invalid-path');
+        await expectCode(f.readBytes(path), 'invalid-path');
+        await expectCode(f.writeAtomicBytes(path, new Uint8Array()), 'invalid-path');
       },
     );
 
@@ -120,6 +122,8 @@ export function describeDataFolderContract(name: string, open: () => Promise<Dat
       await expectCode(f.writeAtomic('', ''), 'invalid-path');
       await expectCode(f.createExclusive('', ''), 'invalid-path');
       await expectCode(f.removeIfUnchanged('', ''), 'invalid-path');
+      await expectCode(f.readBytes(''), 'invalid-path');
+      await expectCode(f.writeAtomicBytes('', new Uint8Array()), 'invalid-path');
     });
 
     it('creates a file exclusively, once', async () => {
@@ -147,6 +151,63 @@ export function describeDataFolderContract(name: string, open: () => Promise<Dat
       expect(await f.removeIfUnchanged('.lock', 'theirs')).toBe(false);
       await f.mkdir('jobs');
       await expectCode(f.removeIfUnchanged('jobs', ''), 'not-a-file');
+    });
+
+    it('round-trips any bytes, and text and bytes are the same file', async () => {
+      const f = await open();
+      await fc.assert(
+        fc.asyncProperty(fc.uint8Array({ maxLength: 512 }), async (bytes) => {
+          await f.writeAtomicBytes('photo.jpg', bytes);
+          expect(await f.readBytes('photo.jpg')).toEqual(bytes);
+        }),
+        { numRuns: 30 },
+      );
+      await f.writeAtomic('a.md', 'ä\n');
+      expect(await f.readBytes('a.md')).toEqual(new Uint8Array([0xc3, 0xa4, 0x0a]));
+      await f.writeAtomicBytes('b.md', new Uint8Array([0x68, 0x69]));
+      expect(await f.readText('b.md')).toBe('hi');
+    });
+
+    it('reads bytes that are not UTF-8, which readText refuses', async () => {
+      const f = await open();
+      await f.writeAtomicBytes('page.pdf', new Uint8Array([0xff, 0xfe, 0x00]));
+      expect(await f.readBytes('page.pdf')).toEqual(new Uint8Array([0xff, 0xfe, 0x00]));
+      await expectCode(f.readText('page.pdf'), 'not-utf8');
+    });
+
+    it('reports the same errors for bytes as for text', async () => {
+      const f = await open();
+      await f.mkdir('jobs');
+      await expectCode(f.readBytes('missing.pdf'), 'not-found');
+      await expectCode(f.readBytes('jobs'), 'not-a-file');
+      await expectCode(f.writeAtomicBytes('nope/a.pdf', new Uint8Array()), 'not-found');
+      await expectCode(f.writeAtomicBytes('jobs', new Uint8Array()), 'not-a-file');
+      await f.writeAtomicBytes('jobs/a.pdf', new Uint8Array([1]));
+      expect(await f.list('jobs')).toEqual([{ name: 'a.pdf', kind: 'file' }]);
+    });
+
+    it('removes a backup zip, and nothing else', async () => {
+      const f = await open();
+      await f.mkdir('.backups');
+      await f.writeAtomicBytes('.backups/2026-01-01T000000Z-daily.zip', new Uint8Array([1]));
+      expect(await f.removeBackup('.backups/2026-01-01T000000Z-daily.zip')).toBe(true);
+      expect(await f.removeBackup('.backups/2026-01-01T000000Z-daily.zip')).toBe(false);
+      expect(await f.list('.backups')).toEqual([]);
+      await f.writeAtomic('profile.yaml', 'x');
+      await f.writeAtomic('.backups/notes.md', 'x');
+      await f.mkdir('.backups/sub.zip');
+      for (const path of [
+        'profile.yaml',
+        '.backups/notes.md',
+        '.backups/x/a.zip',
+        '.backups',
+        'jobs/.backups/a.zip',
+        '.backups/.zip',
+      ]) {
+        await expectCode(f.removeBackup(path), 'invalid-path');
+      }
+      await expectCode(f.removeBackup('.backups/sub.zip'), 'not-a-file');
+      expect(await f.readText('profile.yaml')).toBe('x');
     });
   });
 }

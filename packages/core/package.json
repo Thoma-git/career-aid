@@ -10,6 +10,7 @@
     "./testing": "./src/testing.ts"
   },
   "dependencies": {
+    "fflate": "catalog:",
     "js-yaml": "catalog:",
     "yaml": "catalog:",
     "zod": "catalog:"
