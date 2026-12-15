@@ -5,7 +5,7 @@
 import { execFile } from 'node:child_process';
 import { lstat, readFile } from 'node:fs/promises';
 import { devNull } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import {
   type CommitMessage,
@@ -14,6 +14,7 @@ import {
   GitError,
   type GitRepo,
   type GitState,
+  assertGitState,
   dataPathSegments,
   isCommitId,
   isOwnGitConfig,
@@ -57,29 +58,23 @@ export interface GitRunner {
 
 /** Runs `git` (or `binary`, for tests) from the PATH. */
 export function createGitRunner(binary = 'git'): GitRunner {
-  let version: Promise<string | null> | undefined;
+  /** Only an answer is kept: a git installed later, or a start that failed, is asked again. */
+  let found: string | undefined;
   return {
-    version() {
-      const asked = (version ??= runFile(binary, ['--version'], baseEnv(devNull)).then(
-        ({ code, stdout }) => (code === 0 ? stdout.toString('utf8') : null),
-        (error: unknown) => {
-          if (codeOf(error) === 'ENOENT') return null;
-          throw error;
-        },
-      ));
-      // Only an answer is kept: a git installed later, or a failed start, is asked again.
-      asked.then(
-        (found) => {
-          if (found === null && version === asked) version = undefined;
-        },
-        () => {
-          if (version === asked) version = undefined;
-        },
-      );
-      return asked;
+    async version() {
+      if (found !== undefined) return found;
+      try {
+        const { code, stdout } = await runFile(binary, ['--version'], baseEnv(devNull));
+        if (code !== 0) return null;
+        found = stdout.toString('utf8');
+        return found;
+      } catch (error) {
+        if (codeOf(error) === 'ENOENT') return null;
+        throw error;
+      }
     },
     run: (root, args, env = {}) =>
-      runFile(binary, [...FIXED_CONFIG, ...args], { ...baseEnv(root), ...env }, root),
+      runFile(binary, ['-C', root, ...FIXED_CONFIG, ...args], { ...baseEnv(root), ...env }),
   };
 }
 
@@ -108,18 +103,24 @@ function baseEnv(root: string): Record<string, string> {
   };
 }
 
+/**
+ * Where git starts: the app's own folder, never the data folder. On Windows a program is looked
+ * for in the current folder before the PATH, so a `git.exe` in a data folder would run. `-C`
+ * moves git into the data folder after it has started.
+ */
+const NEUTRAL_CWD = dirname(process.execPath);
+
 function runFile(
   binary: string,
   args: readonly string[],
   env: Record<string, string>,
-  cwd?: string,
 ): Promise<Result> {
   return new Promise((resolve, reject) => {
     execFile(
       binary,
       args,
       {
-        cwd,
+        cwd: NEUTRAL_CWD,
         env,
         encoding: 'buffer',
         maxBuffer: MAX_OUTPUT,
@@ -173,24 +174,6 @@ export class NodeGit implements GitRepo {
     }
   }
 
-  async changedPaths(): Promise<string[]> {
-    await this.need('ready');
-    const out = await this.git('status', [
-      'status',
-      '--porcelain=v1',
-      '-z',
-      '--untracked-files=all',
-      '--no-renames',
-      '--ignore-submodules=all',
-    ]);
-    // Each entry is "XY path"; with --no-renames there is no second path.
-    const paths = out
-      .split('\0')
-      .filter((entry) => entry.length > 3)
-      .map((entry) => entry.slice(3));
-    return [...new Set(paths)].sort(byCodeUnit);
-  }
-
   async commitAll(message: CommitMessage, at: Date): Promise<GitCommit | null> {
     await this.need('ready');
     await this.git('add', ['add', '--all']);
@@ -199,7 +182,7 @@ export class NodeGit implements GitRepo {
     )
       .split('\0')
       .filter((p) => p !== '')
-      .sort(byCodeUnit);
+      .sort();
     if (staged.length === 0) return null;
     const text = typeof message === 'string' ? message : message(staged);
     if (text === null) return null;
@@ -216,7 +199,7 @@ export class NodeGit implements GitRepo {
         GIT_COMMITTER_DATE: date,
       },
     );
-    const [commit] = await this.commits(['-1']);
+    const [commit] = await this.commits({ options: ['-1'] });
     if (!commit) throw new GitError('failed', 'commit');
     return commit;
   }
@@ -224,21 +207,26 @@ export class NodeGit implements GitRepo {
   async log(path?: string): Promise<GitCommit[]> {
     if (path !== undefined) dataPathSegments(path);
     await this.need('ready');
-    const head = await this.runner.run(this.root, ['rev-parse', '--verify', '--quiet', 'HEAD']);
-    if (head.code !== 0) return []; // no commits yet
-    return this.commits(path === undefined ? [] : ['--', path]);
+    try {
+      return await this.commits({ paths: path === undefined ? [] : ['--', path] });
+    } catch (error) {
+      // An unborn HEAD fails the log: no commits yet.
+      const head = await this.runner.run(this.root, ['rev-parse', '--verify', '--quiet', 'HEAD']);
+      if (head.code !== 0) return [];
+      throw error;
+    }
   }
 
   async readAt(commit: string, path: string): Promise<Uint8Array> {
     dataPathSegments(path);
     await this.need('ready');
     const spec = `${commit}:${path}`;
-    if (!isCommitId(commit) || (await this.typeOf(spec)) !== 'blob') {
-      throw new GitError('not-found', spec);
-    }
+    if (!isCommitId(commit)) throw new GitError('not-found', spec);
     const result = await this.runner.run(this.root, ['cat-file', 'blob', spec]);
-    if (result.code !== 0) throw new GitError('failed', 'cat-file');
-    return new Uint8Array(result.stdout);
+    if (result.code === 0) return new Uint8Array(result.stdout);
+    // Ask why only when it failed: a missing object, or a broken repository.
+    if ((await this.typeOf(spec)) !== 'blob') throw new GitError('not-found', spec);
+    throw new GitError('failed', 'cat-file');
   }
 
   async filesAt(commit: string): Promise<string[]> {
@@ -262,12 +250,17 @@ export class NodeGit implements GitRepo {
         const match = /^(100644|100755) blob [0-9a-f]+\t(.+)$/s.exec(entry);
         return match?.[2] === undefined ? [] : [match[2]];
       })
-      .sort(byCodeUnit);
+      .sort();
   }
 
-  /** `HEAD`'s commits, newest first; `rest` adds options and paths after the revision. */
-  private async commits(rest: string[]): Promise<GitCommit[]> {
-    const [options, paths] = rest[0] === '--' ? [[], rest] : [rest, []];
+  /** `HEAD`'s commits, newest first; `paths` (after `--`) limits them to those files. */
+  private async commits({
+    options = [],
+    paths = [],
+  }: {
+    options?: string[];
+    paths?: string[];
+  }): Promise<GitCommit[]> {
     const out = await this.git('log', [
       'log',
       '-z',
@@ -304,11 +297,7 @@ export class NodeGit implements GitRepo {
   }
 
   private async need(wanted: 'ready' | 'no-repository'): Promise<void> {
-    const state = await this.state();
-    if (state.state === 'unavailable') {
-      throw new GitError('unavailable', state.reason, { reason: state.reason });
-    }
-    if (state.state !== wanted) throw new GitError('repository-state', state.state);
+    assertGitState(await this.state(), wanted);
   }
 
   /** `.git/config` is a plain file holding only what `git init` writes, and nothing is shared. */
@@ -330,5 +319,3 @@ async function kindAt(abs: string): Promise<'file' | 'directory' | 'other' | nul
     throw error;
   }
 }
-
-const byCodeUnit = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);

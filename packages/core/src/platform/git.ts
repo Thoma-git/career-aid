@@ -4,7 +4,7 @@
 // (`describeGitRepoContract`).
 
 /** The oldest git that works: `--end-of-options` arrived in 2.24. */
-export const MIN_GIT_VERSION = [2, 24] as const;
+const MIN_GIT_VERSION = [2, 24] as const;
 
 /** Where git keeps its repository inside the data folder. */
 export const GIT_DIR = '.git';
@@ -46,8 +46,6 @@ export interface GitRepo {
   state(): Promise<GitState>;
   /** Create the repository, with no remote and no commits. */
   init(): Promise<void>;
-  /** Paths that differ from the last commit (new, changed or deleted), `.gitignore` applied, sorted. */
-  changedPaths(): Promise<string[]>;
   /**
    * Stage every change and commit it; null if nothing changed. A message function gets the
    * staged paths, sorted, so the message names exactly what the commit holds; null from it
@@ -66,6 +64,27 @@ export interface GitRepo {
 }
 
 export type CommitMessage = string | ((staged: string[]) => string | null);
+
+/** A GitRepo that forwards every method to `repo`, except those in `overrides`. */
+export function wrapRepo(repo: GitRepo, overrides: Partial<GitRepo> = {}): GitRepo {
+  return {
+    state: () => repo.state(),
+    init: () => repo.init(),
+    commitAll: (message, at) => repo.commitAll(message, at),
+    log: (path) => repo.log(path),
+    readAt: (commit, path) => repo.readAt(commit, path),
+    filesAt: (commit) => repo.filesAt(commit),
+    ...overrides,
+  };
+}
+
+/** Fail unless git is in the `wanted` state: unavailable, or the wrong repository state. */
+export function assertGitState(state: GitState, wanted: 'ready' | 'no-repository'): void {
+  if (state.state === 'unavailable') {
+    throw new GitError('unavailable', state.reason, { reason: state.reason });
+  }
+  if (state.state !== wanted) throw new GitError('repository-state', state.state);
+}
 
 export type GitErrorCode =
   /** git can't run here; `reason` says why. */

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { InMemoryPlatform } from '../platform/in-memory-platform';
 import { acquireLock } from '../platform/lock';
-import type { GitRepo } from '../platform/git';
+import { wrapRepo } from '../platform/git';
 import { type DataFolder, wrapFolder } from '../platform/platform';
 import { createRepository } from '../repository/repository';
 import { GITIGNORE, type History, createHistory } from './history';
@@ -237,8 +237,7 @@ describe('commits after saves', () => {
     const flaky = wrapFolder(folder, {
       git() {
         const repo = folder.git();
-        return {
-          ...bindAll(repo),
+        return wrapRepo(repo, {
           commitAll(message, at) {
             if (failNext) {
               failNext = false;
@@ -246,7 +245,7 @@ describe('commits after saves', () => {
             }
             return repo.commitAll(message, at);
           },
-        };
+        });
       },
     });
     const h = createHistory(platform, flaky, { onError });
@@ -261,19 +260,6 @@ describe('commits after saves', () => {
     expect((await h.flush())?.subject).toBe("Created job 'A'");
   });
 });
-
-/** A GitRepo's methods, bound, so a spread keeps them. */
-function bindAll(repo: GitRepo): GitRepo {
-  return {
-    state: () => repo.state(),
-    init: () => repo.init(),
-    changedPaths: () => repo.changedPaths(),
-    commitAll: (message, at) => repo.commitAll(message, at),
-    log: (path) => repo.log(path),
-    readAt: (commit, path) => repo.readAt(commit, path),
-    filesAt: (commit) => repo.filesAt(commit),
-  };
-}
 
 describe('history per file and restore', () => {
   let v1: string;

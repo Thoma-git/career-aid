@@ -2,16 +2,16 @@
 // without a remote. Saves are noted and committed in batches, at most one commit a minute; the
 // commit before a migration or restore is the backup; files are restored from any commit by
 // writing them back through the data folder, never by git checkout, so nothing is deleted.
-import { isBackedUp } from '../backup/backups';
+import { isRestorablePath } from '../backup/backups';
 import { GitError, type GitCommit, type GitUnavailableReason } from '../platform/git';
 import {
   type DataFolder,
   type Platform,
-  dataPathSegments,
   mkdirParent,
   readTextIfExists,
 } from '../platform/platform';
-import { createRepository } from '../repository/repository';
+import { createSerial } from '../platform/serial';
+import { RepositoryError, createRepository } from '../repository/repository';
 import { type SavedChange, commitMessage, describePath, stamp } from './messages';
 
 /**
@@ -116,12 +116,7 @@ export function createHistory(
   let lastCommitAt = Number.NEGATIVE_INFINITY;
   let cancelTimer: (() => void) | null = null;
 
-  let queue: Promise<unknown> = Promise.resolve();
-  function serial<T>(work: () => Promise<T>): Promise<T> {
-    const run = queue.then(work, work);
-    queue = run.catch(() => undefined);
-    return run;
-  }
+  const serial = createSerial();
 
   async function status(): Promise<HistoryStatus> {
     const wanted = (await repository.read('manifest', {})).versionHistory === true;
@@ -131,8 +126,10 @@ export function createHistory(
     return { state: wanted ? 'on' : 'off' };
   }
 
+  /** Save the on/off choice in the manifest, unless it holds it already. */
   async function setWanted(on: boolean): Promise<void> {
     const manifest = await repository.read('manifest', {});
+    if (manifest.versionHistory === on) return;
     await repository.write('manifest', {}, { ...manifest, versionHistory: on });
   }
 
@@ -204,15 +201,19 @@ export function createHistory(
 
   /**
    * A restored manifest keeps history on: the commit may be from a time it was off, and turning
-   * it off is the user's choice, never a side effect of a restore.
+   * it off is the user's choice, never a side effect of a restore. A restored manifest that no
+   * longer validates is left as it is, for validation on open to report.
    */
   async function keepWanted(): Promise<void> {
-    const manifest = await repository.read('manifest', {}).catch(() => null);
-    if (manifest && manifest.versionHistory !== true) await setWanted(true);
+    try {
+      await setWanted(true);
+    } catch (error) {
+      if (!(error instanceof RepositoryError)) throw error;
+    }
   }
 
-  async function restoreMessage(what: string, id: string): Promise<string> {
-    return `Restored ${what} from ${stamp((await commitInfo(id)).at)}`;
+  async function restoredFrom(id: string): Promise<string> {
+    return `from ${stamp((await commitInfo(id)).at)}`;
   }
 
   return {
@@ -278,7 +279,7 @@ export function createHistory(
       serial(async () => {
         needActive();
         const bytes = await git.readAt(commit, path);
-        const message = await restoreMessage(describePath(path), commit);
+        const message = `Restored ${describePath(path)} ${await restoredFrom(commit)}`;
         const before = await commitPending(SUBJECTS['before-restore']);
         await mkdirParent(folder, path);
         await folder.writeAtomicBytes(path, bytes);
@@ -289,41 +290,32 @@ export function createHistory(
     restoreFolder: (commit) =>
       serial(async () => {
         needActive();
-        const restored = await git.filesAt(commit);
-        for (const path of restored) {
-          try {
-            dataPathSegments(path);
-          } catch {
-            throw new HistoryError('invalid-commit', commit);
-          }
-          if (!isBackedUp(path)) throw new HistoryError('invalid-commit', commit);
-        }
-        const files = await Promise.all(restored.map((path) => git.readAt(commit, path)));
-        const message = await restoreMessage('the folder', commit);
+        const paths = await git.filesAt(commit);
+        if (!paths.every(isRestorablePath)) throw new HistoryError('invalid-commit', commit);
+        // One file at a time: each read is a git process.
+        const files: [string, Uint8Array][] = [];
+        for (const path of paths) files.push([path, await git.readAt(commit, path)]);
+        const from = await restoredFrom(commit);
         const before = await commitPending(SUBJECTS['before-restore']);
-        const head = (await git.log())[0];
+        const head = before ?? (await git.log())[0];
         const present = head ? await git.filesAt(head.id) : [];
         try {
-          for (const [i, path] of restored.entries()) {
-            const bytes = files[i];
-            if (!bytes) continue;
+          for (const [path, bytes] of files) {
             await mkdirParent(folder, path);
             await folder.writeAtomicBytes(path, bytes);
           }
         } catch (error) {
-          // A folder where the commit has a file: record what was written, then report.
-          await commitPending(`Partly ${message.charAt(0).toLowerCase()}${message.slice(1)}`).catch(
-            () => undefined,
-          );
+          // Something in the way (a folder where the commit has a file): record what was written.
+          await commitPending(`Partly restored the folder ${from}`).catch(() => undefined);
           throw error;
         }
         await keepWanted();
-        const inCommit = new Set(restored);
+        const inCommit = new Set(paths);
         return {
           before,
-          restored,
+          restored: paths,
           notInCommit: present.filter((path) => !inCommit.has(path)),
-          after: await commitPending(message),
+          after: await commitPending(`Restored the folder ${from}`),
         };
       }),
   };

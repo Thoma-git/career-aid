@@ -51,7 +51,7 @@ describe('NodeGit', () => {
     );
     const git = platform.folder(root).git();
     expect(await git.state()).toMatchObject({ state: 'unavailable', reason: 'foreign-repository' });
-    await expect(git.changedPaths()).rejects.toMatchObject({ code: 'unavailable' });
+    await expect(git.log()).rejects.toMatchObject({ code: 'unavailable' });
     await expect(git.commitAll('x', AT)).rejects.toMatchObject({ code: 'unavailable' });
     expect(await exists(marker)).toBe(false);
   });

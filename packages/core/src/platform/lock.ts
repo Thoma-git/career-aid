@@ -6,7 +6,7 @@ import { z } from 'zod';
 
 import { jsonText } from '../json';
 import { ISODateTime } from '../schema/shared';
-import { GIT_DIR } from './git';
+import { GIT_DIR, wrapRepo } from './git';
 import {
   type DataFolder,
   FileError,
@@ -204,21 +204,16 @@ function writeGuard(folder: DataFolder, check: (path: string) => Promise<void>):
     },
     git() {
       const repo = folder.git();
-      return {
-        state: () => repo.state(),
+      return wrapRepo(repo, {
         async init() {
           await check(GIT_DIR);
           return repo.init();
         },
-        changedPaths: () => repo.changedPaths(),
         async commitAll(message, at) {
           await check(GIT_DIR);
           return repo.commitAll(message, at);
         },
-        log: (path) => repo.log(path),
-        readAt: (commit, path) => repo.readAt(commit, path),
-        filesAt: (commit) => repo.filesAt(commit),
-      };
+      });
     },
   });
 }

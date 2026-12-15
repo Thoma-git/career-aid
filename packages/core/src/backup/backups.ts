@@ -12,6 +12,8 @@ import {
   dataPathSegments,
   mkdirParent,
 } from '../platform/platform';
+import { GIT_DIR } from '../platform/git';
+import { createSerial } from '../platform/serial';
 import {
   type BackupInfo,
   type BackupReason,
@@ -26,7 +28,7 @@ import { DEFAULT_RETENTION, type RetentionPolicy, backupsToKeep } from './retent
  * Top-level entries a backup leaves out: the lock, history, backups and quarantine. Compared
  * without case, since Windows and macOS file systems ignore it: `.LOCK` there is the lock.
  */
-const EXCLUDED_TOP = new Set(['.lock', '.git', BACKUPS_DIR, '.quarantine']);
+const EXCLUDED_TOP = new Set(['.lock', GIT_DIR, BACKUPS_DIR, '.quarantine']);
 /** An atomic write's temp file (decision 0029). */
 const TEMP_FILE = /\.tmp-[0-9A-HJKMNP-TV-Z]{26}$/;
 /** Formats that are compressed already: stored as they are, which is faster and no bigger. */
@@ -38,6 +40,19 @@ export function isBackedUp(path: string): boolean {
   return (
     !EXCLUDED_TOP.has((segments[0] ?? '').toLowerCase()) && !segments.some((s) => TEMP_FILE.test(s))
   );
+}
+
+/**
+ * Whether a restore may write this path: a valid data-folder path that backups and history
+ * hold, so never `../x`, `.lock` or `.backups/…`.
+ */
+export function isRestorablePath(path: string): boolean {
+  try {
+    dataPathSegments(path);
+  } catch {
+    return false;
+  }
+  return isBackedUp(path);
 }
 
 export type BackupErrorCode =
@@ -131,13 +146,7 @@ export function createBackups(
       .sort(newestFirst);
   }
 
-  let queue: Promise<unknown> = Promise.resolve();
-  /** Run `work` after every operation started before it, whether those succeeded or not. */
-  function serial<T>(work: () => Promise<T>): Promise<T> {
-    const run = queue.then(work, work);
-    queue = run.catch(() => undefined);
-    return run;
-  }
+  const serial = createSerial();
 
   /**
    * `spare`: backups to keep whatever retention says: the one just made (the clock may have been
@@ -226,12 +235,7 @@ export function createBackups(
     for (const [entry, content] of Object.entries(entries)) {
       // A folder entry (another zip tool may add them) holds nothing to restore.
       if (entry.endsWith('/')) continue;
-      try {
-        dataPathSegments(entry);
-      } catch (cause) {
-        throw new BackupError('invalid-backup', path, { cause });
-      }
-      if (!isBackedUp(entry)) throw new BackupError('invalid-backup', path);
+      if (!isRestorablePath(entry)) throw new BackupError('invalid-backup', path);
       files.set(entry, content);
     }
     return files;

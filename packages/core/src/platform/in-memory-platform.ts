@@ -8,6 +8,7 @@ import {
   GitError,
   type GitRepo,
   type GitState,
+  assertGitState,
   isCommitId,
   isSupportedGit,
   parseGitVersion,
@@ -326,11 +327,6 @@ class FakeGit implements GitRepo {
     this.repos.set(this.root, []);
   }
 
-  async changedPaths(): Promise<string[]> {
-    const commits = await this.commits();
-    return changed(commits.at(-1)?.files ?? new Map<string, Uint8Array>(), this.snapshot());
-  }
-
   async commitAll(message: CommitMessage, at: Date): Promise<GitCommit | null> {
     const commits = await this.commits();
     const files = this.snapshot();
@@ -381,11 +377,7 @@ class FakeGit implements GitRepo {
   }
 
   private async need(wanted: 'ready' | 'no-repository'): Promise<void> {
-    const state = await this.state();
-    if (state.state === 'unavailable') {
-      throw new GitError('unavailable', state.reason, { reason: state.reason });
-    }
-    if (state.state !== wanted) throw new GitError('repository-state', state.state);
+    assertGitState(await this.state(), wanted);
   }
 
   private async commits(): Promise<FakeCommit[]> {

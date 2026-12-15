@@ -2,7 +2,8 @@
 // the system git (desktop main), so the in-memory double can't drift from the real thing.
 import { describe, expect, it } from 'vitest';
 
-import type { GitErrorCode } from '../git';
+import { GITIGNORE } from '../../history/history';
+import type { GitErrorCode, GitRepo } from '../git';
 import type { DataFolder } from '../platform';
 
 const AT = new Date('2026-12-15T10:00:00Z');
@@ -13,8 +14,15 @@ async function expectGitError(promise: Promise<unknown>, code: GitErrorCode): Pr
   await expect(promise).rejects.toMatchObject({ name: 'GitError', code });
 }
 
-/** The ignore file version history writes (decision 0033), as the contract's tests need it. */
-const GITIGNORE = `/.lock\n*.tmp-${'?'.repeat(26)}\n/.quarantine/\n/.backups/\n`;
+/** What a commit would hold changes for now: the paths `commitAll` stages, without committing. */
+async function staged(git: GitRepo): Promise<string[]> {
+  let paths: string[] = [];
+  await git.commitAll((p) => {
+    paths = p;
+    return null;
+  }, AT);
+  return paths;
+}
 
 /** Register the shared GitRepo tests. `open` returns an empty folder for each test. */
 export function describeGitRepoContract(name: string, open: () => Promise<DataFolder>): void {
@@ -38,7 +46,7 @@ export function describeGitRepoContract(name: string, open: () => Promise<DataFo
 
     it('refuses a second init, and every other call before the first', async () => {
       const folder = await open();
-      await expectGitError(folder.git().changedPaths(), 'repository-state');
+      await expectGitError(folder.git().commitAll('x', AT), 'repository-state');
       await expectGitError(folder.git().log(), 'repository-state');
       await folder.git().init();
       await expectGitError(folder.git().init(), 'repository-state');
@@ -63,17 +71,14 @@ export function describeGitRepoContract(name: string, open: () => Promise<DataFo
       const { folder, git } = await repo();
       await folder.mkdir('jobs');
       await folder.writeAtomic('jobs/job.yaml', 'title: A\n');
-      expect(await git.changedPaths()).toEqual(['.gitignore', 'jobs/job.yaml']);
-
-      const staged: string[][] = [];
+      const seen: string[][] = [];
       const first = await git.commitAll((paths) => {
-        staged.push(paths);
+        seen.push(paths);
         return 'Created job\n\nBody line';
       }, AT);
-      expect(staged).toEqual([['.gitignore', 'jobs/job.yaml']]);
+      expect(seen).toEqual([['.gitignore', 'jobs/job.yaml']]);
       expect(first).toMatchObject({ subject: 'Created job', at: AT });
       expect(first?.id).toMatch(/^[0-9a-f]{40}$/);
-      expect(await git.changedPaths()).toEqual([]);
       expect(await git.commitAll('Nothing', later(1))).toBeNull();
       await folder.writeAtomic('jobs/job.yaml', 'title: B\n');
       expect(await git.commitAll(() => null, later(2))).toBeNull();
@@ -90,17 +95,17 @@ export function describeGitRepoContract(name: string, open: () => Promise<DataFo
       await folder.writeAtomic('notes.md.tmp-01JF0000000000000000000000', 'x');
       await folder.writeAtomic('notes.md', 'x');
       await folder.writeAtomic('offer.tmp-final.md', 'x');
-      expect(await git.changedPaths()).toEqual(['.gitignore', 'notes.md', 'offer.tmp-final.md']);
+      expect(await staged(git)).toEqual(['.gitignore', 'notes.md', 'offer.tmp-final.md']);
     });
 
-    it('lists changed and deleted files against the last commit', async () => {
+    it('stages changed and new files against the last commit', async () => {
       const { folder, git } = await repo();
       await folder.writeAtomic('a.md', 'a');
       await folder.writeAtomic('b.md', 'b');
       await git.commitAll('First', AT);
       await folder.writeAtomic('b.md', 'B');
       await folder.writeAtomic('c.md', 'c');
-      expect(await git.changedPaths()).toEqual(['b.md', 'c.md']);
+      expect(await staged(git)).toEqual(['b.md', 'c.md']);
     });
 
     it('keeps history per file, newest first, and reads any version back as bytes', async () => {

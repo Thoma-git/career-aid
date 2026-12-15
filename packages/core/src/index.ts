@@ -26,7 +26,7 @@ export {
   type GitRepo,
   type GitState,
   type GitUnavailableReason,
-  MIN_GIT_VERSION,
+  assertGitState,
   isCommitId,
   isOwnGitConfig,
   isSupportedGit,
@@ -43,7 +43,7 @@ export {
   type HistoryStatus,
   createHistory,
 } from './history/history';
-export { type SavedChange, commitMessage, describePath } from './history/messages';
+export { type SavedChange } from './history/messages';
 export { InMemoryPlatform, type InMemoryPlatformOptions } from './platform/in-memory-platform';
 export {
   type DataFolder,
