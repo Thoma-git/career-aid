@@ -158,6 +158,11 @@ export async function readTextIfExists(folder: DataFolder, path: string): Promis
   }
 }
 
+/** Create the folder a file goes in, with any missing parents. */
+export async function mkdirParent(folder: DataFolder, path: string): Promise<void> {
+  if (path.includes('/')) await folder.mkdir(path.slice(0, path.lastIndexOf('/')));
+}
+
 /**
  * A DataFolder that forwards every method to `folder`, except those in `overrides`. Methods sit on
  * class prototypes, so a spread would drop them.

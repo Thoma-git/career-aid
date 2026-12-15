@@ -3,7 +3,7 @@
 // with a RepositoryError that names the file and the fields, never their content.
 import type { z } from 'zod';
 
-import { type DataFolder, FileError, readTextIfExists } from '../platform/platform';
+import { type DataFolder, FileError, mkdirParent, readTextIfExists } from '../platform/platform';
 import { DATA_FILES, type DataFileKindName, formatOf } from '../schema/files';
 import { jsonText } from '../json';
 import { parseYaml, stringifyYaml, updateYaml } from '../yaml';
@@ -84,7 +84,7 @@ export function createRepository(folder: DataFolder): Repository {
           text = existing === null ? stringifyYaml(checked) : mergeInto(path, existing, checked);
         }
       }
-      if (path.includes('/')) await folder.mkdir(path.slice(0, path.lastIndexOf('/')));
+      await mkdirParent(folder, path);
       await folder.writeAtomic(path, text);
     },
 

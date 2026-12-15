@@ -10,6 +10,7 @@ import {
   FileError,
   type Platform,
   dataPathSegments,
+  mkdirParent,
 } from '../platform/platform';
 import {
   type BackupInfo,
@@ -142,8 +143,8 @@ export function createBackups(
    * `spare`: backups to keep whatever retention says: the one just made (the clock may have been
    * set back, so it isn't always the newest) and the one being restored from.
    */
-  async function prune(spare: readonly string[] = []): Promise<PruneResult> {
-    const all = await list();
+  async function prune(spare: readonly string[] = [], known?: BackupInfo[]): Promise<PruneResult> {
+    const all = known ?? (await list());
     const keep = backupsToKeep(all, policy);
     for (const name of spare) keep.add(name);
     const result: PruneResult = { removed: [], failed: [] };
@@ -166,32 +167,40 @@ export function createBackups(
     if (kind !== null && kind !== 'directory') throw new FileError('not-a-directory', BACKUPS_DIR);
     const { files, skipped } = await collect(folder);
     const at = platform.now();
+    // Reads go in parallel; the zip holds every file in memory either way.
+    const contents = await Promise.all(
+      files.map((path) =>
+        folder.readBytes(path).catch((error: unknown) => {
+          if (!changedMeanwhile(error)) throw error;
+          return null;
+        }),
+      ),
+    );
     const entries: Zippable = {};
     const read: string[] = [];
-    for (const path of files) {
-      let bytes: Uint8Array;
-      try {
-        bytes = await folder.readBytes(path);
-      } catch (error) {
-        if (!changedMeanwhile(error)) throw error;
+    files.forEach((path, i) => {
+      const bytes = contents[i];
+      if (!bytes) {
         skipped.push(path);
-        continue;
+        return;
       }
       entries[path] = [bytes, { level: STORED.test(path) ? 0 : 6, mtime: at }];
       read.push(path);
-    }
+    });
     const zip = zipSync(entries);
 
-    await folder.mkdir(BACKUPS_DIR);
-    const taken = new Set((await folder.list(BACKUPS_DIR)).map((e) => e.name));
+    const existing = await list();
+    const taken = new Set(existing.map((b) => b.name));
     let n = 1;
     while (taken.has(backupName(at, reason, n))) n++;
     const name = backupName(at, reason, n);
+    await folder.mkdir(BACKUPS_DIR);
     await folder.writeAtomicBytes(`${BACKUPS_DIR}/${name}`, zip);
     // The name keeps whole seconds.
     const backup = { name, at: new Date(Math.floor(at.getTime() / 1000) * 1000), reason, n };
     const spare = restoringFrom === undefined ? [name] : [name, restoringFrom];
-    return { backup, files: read, skipped: skipped.sort(), pruned: await prune(spare) };
+    const pruned = await prune(spare, [backup, ...existing]);
+    return { backup, files: read, skipped: skipped.sort(), pruned };
   }
 
   /** The files of a backup, checked before anything is written. */
@@ -229,7 +238,7 @@ export function createBackups(
   }
 
   async function writeBack(path: string, bytes: Uint8Array): Promise<void> {
-    if (path.includes('/')) await folder.mkdir(path.slice(0, path.lastIndexOf('/')));
+    await mkdirParent(folder, path);
     await folder.writeAtomicBytes(path, bytes);
   }
 
