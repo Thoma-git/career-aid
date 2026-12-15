@@ -17,6 +17,33 @@ export {
   parseBackupName,
 } from './backup/names';
 export { DEFAULT_RETENTION, type RetentionPolicy } from './backup/retention';
+export {
+  type CommitMessage,
+  GIT_DIR,
+  type GitCommit,
+  GitError,
+  type GitErrorCode,
+  type GitRepo,
+  type GitState,
+  type GitUnavailableReason,
+  assertGitState,
+  isCommitId,
+  isOwnGitConfig,
+  isSupportedGit,
+  parseGitVersion,
+} from './platform/git';
+export {
+  type FileRestoreResult,
+  type FolderRestoreResult,
+  GITIGNORE,
+  type History,
+  HistoryError,
+  type HistoryErrorCode,
+  type HistoryOptions,
+  type HistoryStatus,
+  createHistory,
+} from './history/history';
+export { type SavedChange } from './history/messages';
 export { InMemoryPlatform, type InMemoryPlatformOptions } from './platform/in-memory-platform';
 export {
   type DataFolder,

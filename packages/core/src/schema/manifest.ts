@@ -27,6 +27,11 @@ export const Manifest = z
     locale: LocalePreset,
     /** The theme every new CV variant starts with (decision 0015). */
     defaultThemeId: Id,
+    /**
+     * Version history (git) is on for this folder (decision 0033). Missing means off; turning it
+     * off keeps `.git/`.
+     */
+    versionHistory: z.boolean().optional(),
   })
   .meta({
     title: 'career-aid data-folder manifest',

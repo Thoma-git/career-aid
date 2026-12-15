@@ -206,7 +206,7 @@ One data folder holds everything about one person. Files are the source of truth
 ```
 
 - All ids are ULIDs. All timestamps are ISO 8601 with offset. All text files are UTF-8 with LF line endings.
-- The manifest `career-aid.json` contains: `app: "career-aid"`, `schemaVersion` (integer), `createdAt`, `createdWithAppVersion`, `profileName`, `defaultDocumentLanguage`, `locale` (e.g. `de-CH`), `defaultThemeId` (the theme new CV variants start with; decision 0015).
+- The manifest `career-aid.json` contains: `app: "career-aid"`, `schemaVersion` (integer), `createdAt`, `createdWithAppVersion`, `profileName`, `defaultDocumentLanguage`, `locale` (e.g. `de-CH`), `defaultThemeId` (the theme new CV variants start with; decision 0015), and `versionHistory` (on or off; decision 0033).
 - The `schemaVersion` of the data format is independent of the app version.
 
 ### Writing safely (MUST)

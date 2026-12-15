@@ -2,6 +2,18 @@
 // seeded, so every run is repeatable. It follows the same DataFolder contract as NodePlatform.
 
 import {
+  type CommitMessage,
+  GIT_DIR,
+  type GitCommit,
+  GitError,
+  type GitRepo,
+  type GitState,
+  assertGitState,
+  isCommitId,
+  isSupportedGit,
+  parseGitVersion,
+} from './git';
+import {
   type DataFolder,
   type DirEntry,
   type EntryKind,
@@ -33,6 +45,8 @@ export interface InMemoryPlatformOptions {
   appDirs?: string[];
   /** Roots of git repositories with a remote. */
   gitRemoteRepos?: string[];
+  /** The installed git's version, as `git --version` prints its number; null: not installed. */
+  gitVersion?: string | null;
 }
 
 const trimSlashes = (path: string) => (path.length > 1 ? path.replace(/\/+$/, '') : path);
@@ -48,6 +62,11 @@ export class InMemoryPlatform implements Platform {
   private readonly alive = new Set<number>();
   private readonly appDirs: string[];
   private readonly gitRemoteRepos: string[];
+  /** The fake git: commits per data-folder root, like the `.git` folders on one disk. */
+  private repos = new Map<string, FakeCommit[]>();
+  private readonly gitVersion: string | null;
+  private timers: { at: number; seq: number; fn: () => void }[] = [];
+  private timerSeq = 0;
 
   constructor({
     now = '2026-01-01T00:00:00Z',
@@ -56,7 +75,9 @@ export class InMemoryPlatform implements Platform {
     hostname = 'test-host',
     appDirs = [],
     gitRemoteRepos = [],
+    gitVersion = '2.53.0',
   }: InMemoryPlatformOptions = {}) {
+    this.gitVersion = gitVersion;
     this.appDirs = appDirs.map(trimSlashes);
     this.gitRemoteRepos = gitRemoteRepos.map(trimSlashes);
     this.time = new Date(now).getTime();
@@ -82,6 +103,7 @@ export class InMemoryPlatform implements Platform {
   /** See the same files as `other`, like two processes on one disk. */
   shareFilesWith(other: InMemoryPlatform): void {
     this.nodes = other.nodes;
+    this.repos = other.repos;
   }
 
   joinPath(base: string, name: string): string {
@@ -100,9 +122,32 @@ export class InMemoryPlatform implements Platform {
     return new Date(this.time);
   }
 
-  /** Move the clock forward. */
+  /** Move the clock forward, running the timers that come due on the way, in order. */
   advance(ms: number): void {
-    this.time += ms;
+    const end = this.time + ms;
+    for (;;) {
+      const next = this.timers
+        .filter((t) => t.at <= end)
+        .sort((a, b) => a.at - b.at || a.seq - b.seq)[0];
+      if (!next) break;
+      this.timers = this.timers.filter((t) => t !== next);
+      this.time = Math.max(this.time, next.at);
+      next.fn();
+    }
+    this.time = end;
+  }
+
+  setTimer(ms: number, fn: () => void): () => void {
+    const timer = { at: this.time + Math.max(0, ms), seq: this.timerSeq++, fn };
+    this.timers.push(timer);
+    return () => {
+      this.timers = this.timers.filter((t) => t !== timer);
+    };
+  }
+
+  /** How many timers are waiting. */
+  pendingTimers(): number {
+    return this.timers.length;
   }
 
   randomBytes(length: number): Uint8Array {
@@ -120,7 +165,7 @@ export class InMemoryPlatform implements Platform {
       const key = `/${segments.slice(0, i).join('/')}`;
       if (!this.nodes.has(key)) this.nodes.set(key, { kind: 'directory' });
     }
-    return new InMemoryFolder(root, this.nodes);
+    return new InMemoryFolder(root, this.nodes, this.repos, this.gitVersion);
   }
 
   // mulberry32: small, fast and good enough for repeatable test ids.
@@ -139,8 +184,14 @@ class InMemoryFolder implements DataFolder {
   constructor(
     readonly root: string,
     nodes: Map<string, Node>,
+    private readonly repos: Map<string, FakeCommit[]>,
+    private readonly gitVersion: string | null,
   ) {
     this.nodes = new RootedNodes(root, nodes);
+  }
+
+  git(): GitRepo {
+    return new FakeGit(this.root, this.nodes, this.repos, this.gitVersion);
   }
 
   async readText(path: string): Promise<string> {
@@ -237,6 +288,160 @@ class InMemoryFolder implements DataFolder {
     }
     throw new FileError('not-found', reportAs);
   }
+}
+
+interface FakeCommit extends GitCommit {
+  files: Map<string, Uint8Array>;
+}
+
+/**
+ * Git as far as history uses it. `.gitignore` is read in the form history writes it: `/name` or
+ * `/name/` for a top-level entry, a `*` and `?` pattern or a plain name for any file name.
+ */
+class FakeGit implements GitRepo {
+  constructor(
+    private readonly root: string,
+    private readonly nodes: RootedNodes,
+    private readonly repos: Map<string, FakeCommit[]>,
+    private readonly version: string | null,
+  ) {}
+
+  async state(): Promise<GitState> {
+    if (this.version === null) return { state: 'unavailable', reason: 'not-installed' };
+    const parsed = parseGitVersion(`git version ${this.version}`);
+    if (!parsed || !isSupportedGit(parsed)) {
+      return { state: 'unavailable', reason: 'too-old', version: this.version };
+    }
+    const node = this.nodes.get(GIT_DIR);
+    if (!node) return { state: 'no-repository', version: this.version };
+    // A .git this fake didn't make stands for one another program made: foreign.
+    if (node.kind !== 'directory' || !this.repos.has(this.root)) {
+      return { state: 'unavailable', reason: 'foreign-repository', version: this.version };
+    }
+    return { state: 'ready', version: this.version };
+  }
+
+  async init(): Promise<void> {
+    await this.need('no-repository');
+    this.nodes.set(GIT_DIR, { kind: 'directory' });
+    this.repos.set(this.root, []);
+  }
+
+  async commitAll(message: CommitMessage, at: Date): Promise<GitCommit | null> {
+    const commits = await this.commits();
+    const files = this.snapshot();
+    const staged = changed(commits.at(-1)?.files ?? new Map<string, Uint8Array>(), files);
+    if (staged.length === 0) return null;
+    const text = typeof message === 'string' ? message : message(staged);
+    if (text === null) return null;
+    const commit: FakeCommit = {
+      // Letters in every id, like real ones, so case matters.
+      id: `c0ffee${(commits.length + 1).toString(16).padStart(34, '0')}`,
+      at: new Date(Math.floor(at.getTime() / 1000) * 1000),
+      subject: text.split('\n')[0] ?? '',
+      files,
+    };
+    commits.push(commit);
+    return publicCommit(commit);
+  }
+
+  async log(path?: string): Promise<GitCommit[]> {
+    if (path !== undefined) dataPathSegments(path);
+    const commits = await this.commits();
+    return commits
+      .filter((c, i) => {
+        if (path === undefined) return true;
+        const before = commits[i - 1]?.files.get(path);
+        const now = c.files.get(path);
+        return !(before === undefined ? now === undefined : now && sameBytes(before, now));
+      })
+      .reverse()
+      .map(publicCommit);
+  }
+
+  async readAt(commit: string, path: string): Promise<Uint8Array> {
+    dataPathSegments(path);
+    const bytes = (await this.find(commit)).files.get(path);
+    if (!bytes) throw new GitError('not-found', `${commit}:${path}`);
+    return bytes.slice();
+  }
+
+  async filesAt(commit: string): Promise<string[]> {
+    return [...(await this.find(commit)).files.keys()].sort();
+  }
+
+  private async find(id: string): Promise<FakeCommit> {
+    const commit = isCommitId(id) ? (await this.commits()).find((c) => c.id === id) : undefined;
+    if (!commit) throw new GitError('not-found', id);
+    return commit;
+  }
+
+  private async need(wanted: 'ready' | 'no-repository'): Promise<void> {
+    assertGitState(await this.state(), wanted);
+  }
+
+  private async commits(): Promise<FakeCommit[]> {
+    await this.need('ready');
+    return this.repos.get(this.root) ?? [];
+  }
+
+  /** The files a commit would hold now. */
+  private snapshot(): Map<string, Uint8Array> {
+    const ignored = ignoreRules(this.nodes.get('.gitignore'));
+    const files = new Map<string, Uint8Array>();
+    for (const [path, node] of this.nodes.entries()) {
+      if (node.kind !== 'file' || isIgnored(path, ignored)) continue;
+      files.set(path, node.bytes.slice());
+    }
+    return files;
+  }
+}
+
+const publicCommit = ({ id, at, subject }: FakeCommit): GitCommit => ({
+  id,
+  at: new Date(at),
+  subject,
+});
+
+const sameBytes = (a: Uint8Array, b: Uint8Array) =>
+  a.length === b.length && a.every((v, i) => v === b[i]);
+
+function changed(before: Map<string, Uint8Array>, after: Map<string, Uint8Array>): string[] {
+  const paths = new Set([...before.keys(), ...after.keys()]);
+  return [...paths]
+    .filter((p) => {
+      const a = before.get(p);
+      const b = after.get(p);
+      return !a || !b || !sameBytes(a, b);
+    })
+    .sort();
+}
+
+type IgnoreRule = { top: string } | { name: RegExp };
+
+function ignoreRules(node: Node | undefined): IgnoreRule[] {
+  const rules: IgnoreRule[] = [{ top: GIT_DIR }];
+  if (node?.kind !== 'file') return rules;
+  for (const raw of decoder.decode(node.bytes).split('\n')) {
+    const line = raw.trim();
+    if (line === '' || line.startsWith('#')) continue;
+    if (line.startsWith('/')) rules.push({ top: line.slice(1).replace(/\/$/, '') });
+    else {
+      const source = line
+        .replace(/[.+^${}()|[\]\\]/g, '\\$&')
+        .replace(/\*/g, '.*')
+        .replace(/\?/g, '.');
+      rules.push({ name: new RegExp(`^${source}$`) });
+    }
+  }
+  return rules;
+}
+
+function isIgnored(path: string, rules: IgnoreRule[]): boolean {
+  const segments = path.split('/');
+  return rules.some((rule) =>
+    'top' in rule ? segments[0] === rule.top : segments.some((s) => rule.name.test(s)),
+  );
 }
 
 /** A view of the shared nodes with keys relative to `root` ("" is the root itself). */

@@ -30,6 +30,9 @@
     },
     "defaultThemeId": {
       "$ref": "#/$defs/Id"
+    },
+    "versionHistory": {
+      "type": "boolean"
     }
   },
   "required": [

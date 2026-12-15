@@ -6,6 +6,7 @@ import { z } from 'zod';
 
 import { jsonText } from '../json';
 import { ISODateTime } from '../schema/shared';
+import { GIT_DIR, wrapRepo } from './git';
 import {
   type DataFolder,
   FileError,
@@ -174,7 +175,7 @@ function readOnly(
   };
 }
 
-/** The folder with every write first passing `check`. Reads pass straight through. */
+/** The folder with every write, git's included, first passing `check`. Reads pass straight through. */
 function writeGuard(folder: DataFolder, check: (path: string) => Promise<void>): DataFolder {
   return wrapFolder(folder, {
     async writeAtomic(path, text) {
@@ -200,6 +201,19 @@ function writeGuard(folder: DataFolder, check: (path: string) => Promise<void>):
     async removeBackup(path) {
       await check(path);
       return folder.removeBackup(path);
+    },
+    git() {
+      const repo = folder.git();
+      return wrapRepo(repo, {
+        async init() {
+          await check(GIT_DIR);
+          return repo.init();
+        },
+        async commitAll(message, at) {
+          await check(GIT_DIR);
+          return repo.commitAll(message, at);
+        },
+      });
     },
   });
 }

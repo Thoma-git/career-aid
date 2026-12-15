@@ -14,7 +14,7 @@ import {
   createDataFolder,
   lockText,
 } from '@career-aid/core';
-import { describeDataFolderContract } from '@career-aid/core/testing';
+import { describeDataFolderContract, describeGitRepoContract } from '@career-aid/core/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createNodePlatform, inspectLocation, isProcessAlive, tempPathFor } from './node-platform';
@@ -41,6 +41,7 @@ async function exitedPid(): Promise<number> {
 }
 
 describeDataFolderContract('NodePlatform', async () => platform.folder(await tempDir()));
+describeGitRepoContract('NodePlatform', async () => platform.folder(await tempDir()));
 
 describe('NodePlatform', () => {
   it('gives real time and fresh random bytes', () => {

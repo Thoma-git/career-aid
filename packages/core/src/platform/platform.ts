@@ -1,9 +1,11 @@
 // The Platform interface (spec §3, decision 0029): the only way core, ai and render reach the
 // outside world. It grows step by step: clock, randomness and data-folder files (M1.3), and what
 // the data-folder lock needs (M1.4, decision 0030), and where a new data folder may go (M1.5,
-// decision 0031), and binary files and pruning of zip backups (M1.6a, decision 0032).
+// decision 0031), and binary files and pruning of zip backups (M1.6a, decision 0032), and git
+// and a timer for version history (M1.6b, decision 0033).
 
 import { RelativePath } from '../schema/shared';
+import type { GitRepo } from './git';
 import { encodeUlid } from './ulid';
 
 export interface Platform {
@@ -21,6 +23,11 @@ export interface Platform {
   joinPath(base: string, name: string): string;
   /** Where an absolute path lies, symlinks resolved; the path need not exist yet. */
   inspectLocation(path: string): Promise<FolderLocation>;
+  /**
+   * Run `fn` once after `ms` milliseconds; the returned function cancels it. A pending timer
+   * doesn't keep the app from quitting.
+   */
+  setTimer(ms: number, fn: () => void): () => void;
 }
 
 export interface FolderLocation {
@@ -89,6 +96,8 @@ export interface DataFolder {
    * Any other path fails with `invalid-path`: user files are never deleted (decision 0032).
    */
   removeBackup(path: string): Promise<boolean>;
+  /** The folder's git repository, `.git/` at its root (decision 0033). */
+  git(): GitRepo;
 }
 
 /** Where zip backups live (spec §4 "Backups"). */
@@ -180,6 +189,7 @@ export function wrapFolder(folder: DataFolder, overrides: Partial<DataFolder> = 
     createExclusive: (path, text) => folder.createExclusive(path, text),
     removeIfUnchanged: (path, expected) => folder.removeIfUnchanged(path, expected),
     removeBackup: (path) => folder.removeBackup(path),
+    git: () => folder.git(),
     ...overrides,
   };
 }
