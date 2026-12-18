@@ -5,7 +5,7 @@ export default defineConfig({
     projects: ['apps/*', 'packages/*', 'scripts'],
     // Timing budgets (such as roadmap M1.8's "500 jobs < 2 s") hold for plain code; coverage
     // instrumentation slows it down, so `pnpm coverage` records the times without asserting them.
-    provide: { timeBudgets: !process.argv.includes('--coverage') },
+    provide: { timeBudgets: !process.argv.some((arg) => arg.startsWith('--coverage')) },
     coverage: {
       include: ['{apps,packages}/*/src/**/*.{ts,tsx}', 'scripts/**/*.ts'],
       reporter: ['text', 'html'],

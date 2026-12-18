@@ -8,8 +8,8 @@ import type { Repository } from '../../repository/repository';
 import { DATA_FILES } from '../../schema/files';
 import type { Job } from '../../schema/job';
 import { arbitraryFor } from '../../schema/testing/arbitrary';
-import { postingTextPath } from '../load';
-import { sampleValue } from './sample-value';
+import { postingTextPath } from '../../repository/paths';
+import { sampleValue } from '../../schema/testing/sample';
 
 export interface ScaleCounts {
   jobs: number;

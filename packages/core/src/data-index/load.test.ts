@@ -3,10 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { InMemoryPlatform } from '../platform/in-memory-platform';
 import { FileError, wrapFolder } from '../platform/platform';
 import { createRepository } from '../repository/repository';
-import { loadIndex, postingTextPath } from './load';
-import { sampleValue } from './testing/sample-value';
+import { SAMPLE_ID } from '../repository/testing/sample-key';
+import { postingTextPath } from '../repository/paths';
+import { loadIndex } from './load';
+import { sampleValue } from '../schema/testing/sample';
 
-const JOB = '01JF0000000000000000000000';
+const JOB = SAMPLE_ID;
 const JOB2 = '01JF0000000000000000000001';
 const APP = '01JF00000000000000000000A0';
 

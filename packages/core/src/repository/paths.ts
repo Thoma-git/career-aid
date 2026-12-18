@@ -92,3 +92,11 @@ export function matchPath<K extends DataFileKindName>(kind: K, path: string): Fi
     names.map((name, i) => [name, match.groups?.[`p${String(i)}`]]),
   ) as FileKey<K>;
 }
+
+/**
+ * `jobs/<job-id>/posting/text.md`, a job's posting text (spec §4). It is Markdown, not a data
+ * file, so it has no kind; the id is checked as for the job.
+ */
+export function postingTextPath(jobId: string): string {
+  return pathFor('job', { 'job-id': jobId }).replace(/job\.yaml$/, 'posting/text.md');
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { sampleKey } from '../repository/testing/sample-key';
+import { SAMPLE_ID, sampleKey } from '../repository/testing/sample-key';
 import {
   type DataIndex,
   INDEXED_KINDS,
@@ -8,9 +8,10 @@ import {
   createDataIndex,
   normalizeTerm,
 } from './data-index';
-import { sampleContact, sampleValue } from './testing/sample-value';
+import { Contact } from '../schema/contact';
+import { sampleOf, sampleValue } from '../schema/testing/sample';
 
-const JOB = '01JF0000000000000000000000';
+const JOB = SAMPLE_ID;
 const JOB2 = '01JF0000000000000000000001';
 const APP = '01JF00000000000000000000A0';
 const COMPANY = '01JF00000000000000000000C0';
@@ -171,7 +172,7 @@ describe('DataIndex', () => {
         aliases: ['ExA'],
       }),
     });
-    const contact = sampleContact({ id: COMPANY, name: 'Max Muster' });
+    const contact = sampleOf(Contact, { id: COMPANY, name: 'Max Muster' });
     index.put({ kind: 'contacts', key: {}, value: { contacts: [contact] } });
     index.put({
       kind: 'letter',
@@ -198,7 +199,9 @@ describe('DataIndex', () => {
 
   it('replaces all contacts when the contacts file changes', () => {
     const index = createDataIndex();
-    const contacts = (id: string, name: string) => ({ contacts: [sampleContact({ id, name })] });
+    const contacts = (id: string, name: string) => ({
+      contacts: [sampleOf(Contact, { id, name })],
+    });
     index.put({ kind: 'contacts', key: {}, value: contacts(JOB, 'Ana') });
     index.put({ kind: 'contacts', key: {}, value: contacts(JOB2, 'Ben') });
     expect([...index.contacts.keys()]).toEqual([JOB2]);
@@ -246,7 +249,7 @@ describe('DataIndex', () => {
     // Files that hold one record carry its id; the others (profile, criteria …) have none.
     const value =
       kind === 'contacts'
-        ? { contacts: [sampleContact()] }
+        ? { contacts: [sampleOf(Contact)] }
         : 'id' in sampleValue(kind)
           ? sampleValue(kind, { id: JOB })
           : sampleValue(kind);

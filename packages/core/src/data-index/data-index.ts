@@ -4,7 +4,6 @@
 // watcher.
 import MiniSearch from 'minisearch';
 
-import { assertNever } from '../assert-never';
 import type { FileKey } from '../repository/paths';
 import type { FileValue } from '../repository/repository';
 import type { Application } from '../schema/application';
@@ -129,25 +128,20 @@ const lines = (...parts: (string | readonly string[] | undefined)[]) =>
     .filter((part) => part !== undefined && part !== '')
     .join('\n');
 
+type DocFields = Omit<SearchDoc, 'id' | 'kind' | 'ref'>;
+
+/** How one file kind enters the index and leaves it again. */
+interface Handler<K extends IndexedKind> {
+  put(key: FileKey<K>, value: FileValue<K>): void;
+  remove(key: FileKey<K>): void;
+}
+
 /** An empty index; fill it with `put` and `setPostingText`, or use `loadIndex`. */
 export function createDataIndex(): DataIndex {
   const jobs = new Map<string, Job>();
-  const evaluations = new Map<string, Evaluation>();
-  const companies = new Map<string, Company>();
   const applications = new Map<string, Application>();
   const contacts = new Map<string, Contact>();
-  const letters = new Map<string, Letter>();
-  const cvVariants = new Map<string, CvVariant>();
-  const themes = new Map<string, Theme>();
-  const documents = new Map<string, DocumentRecord>();
-  const runLogs = new Map<string, RunLog>();
   const postingTexts = new Map<string, string>();
-  const singles: {
-    profile?: MasterProfile | undefined;
-    criteria?: Criteria | undefined;
-    savedSearches?: SavedSearchesFile | undefined;
-    watchlist?: WatchlistFile | undefined;
-  } = {};
 
   const mini = new MiniSearch<SearchDoc>({
     fields: ['title', 'company', 'text'],
@@ -161,7 +155,7 @@ export function createDataIndex(): DataIndex {
     },
   });
 
-  function setDoc(kind: SearchKind, ref: string, fields: Omit<SearchDoc, 'id' | 'kind' | 'ref'>) {
+  function setDoc(kind: SearchKind, ref: string, fields: DocFields) {
     const doc = { id: `${kind}:${ref}`, kind, ref, ...fields };
     if (mini.has(doc.id)) mini.replace(doc);
     else mini.add(doc);
@@ -225,171 +219,56 @@ export function createDataIndex(): DataIndex {
     }
   }
 
-  return {
+  /** A map keyed by one part of the file key, optionally with a search entry per file. */
+  function keyed<K extends IndexedKind>(
+    map: Map<string, FileValue<K>>,
+    idOf: (key: FileKey<K>) => string,
+    search?: { kind: SearchKind; fields: (value: FileValue<K>) => DocFields },
+  ): Handler<K> {
+    return {
+      put: (key, value) => {
+        map.set(idOf(key), value);
+        if (search) setDoc(search.kind, idOf(key), search.fields(value));
+      },
+      remove: (key) => {
+        map.delete(idOf(key));
+        if (search) dropDoc(search.kind, idOf(key));
+      },
+    };
+  }
+
+  const index = {
     jobs,
-    evaluations,
-    companies,
+    evaluations: new Map<string, Evaluation>(),
+    companies: new Map<string, Company>(),
     applications,
     contacts,
-    letters,
-    cvVariants,
-    themes,
-    documents,
-    runLogs,
-    get profile() {
-      return singles.profile;
-    },
-    get criteria() {
-      return singles.criteria;
-    },
-    get savedSearches() {
-      return singles.savedSearches;
-    },
-    get watchlist() {
-      return singles.watchlist;
+    letters: new Map<string, Letter>(),
+    cvVariants: new Map<string, CvVariant>(),
+    themes: new Map<string, Theme>(),
+    documents: new Map<string, DocumentRecord>(),
+    runLogs: new Map<string, RunLog>(),
+    profile: undefined as MasterProfile | undefined,
+    criteria: undefined as Criteria | undefined,
+    savedSearches: undefined as SavedSearchesFile | undefined,
+    watchlist: undefined as WatchlistFile | undefined,
+
+    put(entry: IndexEntry) {
+      // The table holds one handler per kind; TypeScript can't pair the union's key and value.
+      (handlers[entry.kind].put as (key: unknown, value: unknown) => void)(entry.key, entry.value);
     },
 
-    put(entry) {
-      switch (entry.kind) {
-        case 'job': {
-          const id = entry.key['job-id'];
-          jobs.set(id, entry.value);
-          indexJob(id);
-          indexApplicationsOf(id);
-          return;
-        }
-        case 'evaluation':
-          evaluations.set(entry.key['job-id'], entry.value);
-          return;
-        case 'application': {
-          const id = entry.key['app-id'];
-          applications.set(id, entry.value);
-          indexApplication(id);
-          return;
-        }
-        case 'company': {
-          const id = entry.key['company-id'];
-          companies.set(id, entry.value);
-          setDoc('company', id, {
-            title: entry.value.name,
-            company: '',
-            text: lines(entry.value.aliases),
-          });
-          return;
-        }
-        case 'contacts':
-          setContacts(entry.value.contacts);
-          return;
-        case 'letter': {
-          const id = entry.key['letter-id'];
-          letters.set(id, entry.value);
-          setDoc('letter', id, {
-            title: entry.value.subject ?? '',
-            company: entry.value.recipient?.organisation ?? '',
-            text: entry.value.recipient?.name ?? '',
-          });
-          return;
-        }
-        case 'cv-variant': {
-          const id = entry.key['variant-id'];
-          cvVariants.set(id, entry.value);
-          setDoc('cv-variant', id, { title: entry.value.name, company: '', text: '' });
-          return;
-        }
-        case 'document': {
-          const id = entry.key['doc-id'];
-          documents.set(id, entry.value);
-          setDoc('document', id, { title: entry.value.title, company: '', text: '' });
-          return;
-        }
-        case 'theme':
-          themes.set(entry.key['theme-id'], entry.value);
-          return;
-        case 'run-log':
-          runLogs.set(entry.key['run-id'], entry.value);
-          return;
-        case 'profile':
-          singles.profile = entry.value;
-          return;
-        case 'criteria':
-          singles.criteria = entry.value;
-          return;
-        case 'saved-searches':
-          singles.savedSearches = entry.value;
-          return;
-        case 'watchlist':
-          singles.watchlist = entry.value;
-          return;
-        default:
-          assertNever(entry);
-      }
+    remove(entry: IndexKey) {
+      (handlers[entry.kind].remove as (key: unknown) => void)(entry.key);
     },
 
-    remove(entry) {
-      switch (entry.kind) {
-        case 'job': {
-          const id = entry.key['job-id'];
-          jobs.delete(id);
-          dropDoc('job', id);
-          indexApplicationsOf(id);
-          return;
-        }
-        case 'evaluation':
-          evaluations.delete(entry.key['job-id']);
-          return;
-        case 'application':
-          applications.delete(entry.key['app-id']);
-          dropDoc('application', entry.key['app-id']);
-          return;
-        case 'company':
-          companies.delete(entry.key['company-id']);
-          dropDoc('company', entry.key['company-id']);
-          return;
-        case 'contacts':
-          setContacts([]);
-          return;
-        case 'letter':
-          letters.delete(entry.key['letter-id']);
-          dropDoc('letter', entry.key['letter-id']);
-          return;
-        case 'cv-variant':
-          cvVariants.delete(entry.key['variant-id']);
-          dropDoc('cv-variant', entry.key['variant-id']);
-          return;
-        case 'document':
-          documents.delete(entry.key['doc-id']);
-          dropDoc('document', entry.key['doc-id']);
-          return;
-        case 'theme':
-          themes.delete(entry.key['theme-id']);
-          return;
-        case 'run-log':
-          runLogs.delete(entry.key['run-id']);
-          return;
-        case 'profile':
-          singles.profile = undefined;
-          return;
-        case 'criteria':
-          singles.criteria = undefined;
-          return;
-        case 'saved-searches':
-          singles.savedSearches = undefined;
-          return;
-        case 'watchlist':
-          singles.watchlist = undefined;
-          return;
-        default:
-          assertNever(entry);
-      }
-    },
-
-    setPostingText(jobId, text) {
+    setPostingText(jobId: string, text: string | undefined) {
       if (text === undefined) postingTexts.delete(jobId);
       else postingTexts.set(jobId, text);
       indexJob(jobId);
     },
 
-    search(query, { kinds, limit } = {}) {
+    search(query: string, { kinds, limit }: SearchOptions = {}): SearchHit[] {
       const wanted = kinds === undefined ? undefined : new Set<unknown>(kinds);
       const hits = mini.search(
         query,
@@ -401,6 +280,88 @@ export function createDataIndex(): DataIndex {
         id: hit['ref'] as string,
         score: hit.score,
       }));
+    },
+  };
+
+  const handlers: { [K in IndexedKind]: Handler<K> } = {
+    job: {
+      put: (key, value) => {
+        jobs.set(key['job-id'], value);
+        indexJob(key['job-id']);
+        indexApplicationsOf(key['job-id']);
+      },
+      remove: (key) => {
+        jobs.delete(key['job-id']);
+        dropDoc('job', key['job-id']);
+        indexApplicationsOf(key['job-id']);
+      },
+    },
+    application: {
+      put: (key, value) => {
+        applications.set(key['app-id'], value);
+        indexApplication(key['app-id']);
+      },
+      remove: (key) => {
+        applications.delete(key['app-id']);
+        dropDoc('application', key['app-id']);
+      },
+    },
+    contacts: {
+      put: (_key, value) => {
+        setContacts(value.contacts);
+      },
+      remove: () => {
+        setContacts([]);
+      },
+    },
+    evaluation: keyed(index.evaluations, (key) => key['job-id']),
+    theme: keyed(index.themes, (key) => key['theme-id']),
+    'run-log': keyed(index.runLogs, (key) => key['run-id']),
+    company: keyed(index.companies, (key) => key['company-id'], {
+      kind: 'company',
+      fields: (company) => ({ title: company.name, company: '', text: lines(company.aliases) }),
+    }),
+    letter: keyed(index.letters, (key) => key['letter-id'], {
+      kind: 'letter',
+      fields: (letter) => ({
+        title: letter.subject ?? '',
+        company: letter.recipient?.organisation ?? '',
+        text: letter.recipient?.name ?? '',
+      }),
+    }),
+    'cv-variant': keyed(index.cvVariants, (key) => key['variant-id'], {
+      kind: 'cv-variant',
+      fields: (variant) => ({ title: variant.name, company: '', text: '' }),
+    }),
+    document: keyed(index.documents, (key) => key['doc-id'], {
+      kind: 'document',
+      fields: (document) => ({ title: document.title, company: '', text: '' }),
+    }),
+    profile: single((value) => {
+      index.profile = value;
+    }),
+    criteria: single((value) => {
+      index.criteria = value;
+    }),
+    'saved-searches': single((value) => {
+      index.savedSearches = value;
+    }),
+    watchlist: single((value) => {
+      index.watchlist = value;
+    }),
+  };
+
+  return index;
+}
+
+/** A kind with one file per folder, held as a plain field. */
+function single<K extends IndexedKind>(set: (value: FileValue<K> | undefined) => void): Handler<K> {
+  return {
+    put: (_key, value) => {
+      set(value);
+    },
+    remove: () => {
+      set(undefined);
     },
   };
 }

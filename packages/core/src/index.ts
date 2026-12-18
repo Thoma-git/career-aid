@@ -30,7 +30,7 @@ export {
   createDataIndex,
   normalizeTerm,
 } from './data-index/data-index';
-export { type LoadedIndex, loadIndex, postingTextPath } from './data-index/load';
+export { type LoadedIndex, loadIndex } from './data-index/load';
 export {
   type CommitMessage,
   GIT_DIR,
@@ -112,7 +112,7 @@ export {
   createDataFolder,
 } from './repository/create';
 export { LAYOUT_DIRS, ensureLayout } from './repository/layout';
-export { type FileKey, matchPath, pathFor } from './repository/paths';
+export { type FileKey, matchPath, pathFor, postingTextPath } from './repository/paths';
 export {
   type FileInput,
   type FileValue,

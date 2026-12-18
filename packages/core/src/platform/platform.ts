@@ -52,9 +52,11 @@ export interface DirEntry {
   kind: EntryKind;
 }
 
+/** Orders strings by UTF-16 code unit: the same on every OS and locale. */
+export const compareCodeUnits = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
 /** Sorts entries by name, by UTF-16 code unit (the same on every OS and locale). */
-export const byName = (a: DirEntry, b: DirEntry): number =>
-  a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
+export const byName = (a: DirEntry, b: DirEntry): number => compareCodeUnits(a.name, b.name);
 
 /**
  * Files inside one data folder. Every path is relative, with forward slashes ({@link RelativePath});

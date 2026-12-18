@@ -1,8 +1,8 @@
 // Build the index from a data folder's files (spec §4 "Validation on open", step 6; decision 0035).
 // A file that is unreadable as data (not UTF-8, bad YAML or JSON, wrong shape) is left out and
 // reported; validation on open (M1.9) quarantines it. Any other error, such as a disk error, is thrown.
-import { FileError } from '../platform/platform';
-import type { FileKey } from '../repository/paths';
+import { FileError, compareCodeUnits } from '../platform/platform';
+import { type FileKey, postingTextPath } from '../repository/paths';
 import { type Repository, RepositoryError, readText } from '../repository/repository';
 import { type DataIndex, INDEXED_KINDS, type IndexEntry, createDataIndex } from './data-index';
 
@@ -12,15 +12,12 @@ export interface LoadedIndex {
   skipped: RepositoryError[];
 }
 
-/** `jobs/<id>/posting/text.md`: Markdown, not a data file, so only its encoding is checked. */
-export const postingTextPath = (jobId: string) => `jobs/${jobId}/posting/text.md`;
-
-/** A job's posting text, or null if there is none; a folder in its place is ignored, like `list` does. */
-async function readPostingText(repository: Repository, jobId: string): Promise<string | null> {
+/** A job's posting text, if any; a folder in its place is ignored, as `list` ignores one. */
+async function readPostingText(repository: Repository, jobId: string): Promise<string | undefined> {
   try {
-    return await readText(repository.folder, postingTextPath(jobId));
+    return (await readText(repository.folder, postingTextPath(jobId))) ?? undefined;
   } catch (error) {
-    if (error instanceof FileError && error.code === 'not-a-file') return null;
+    if (error instanceof FileError && error.code === 'not-a-file') return undefined;
     throw error;
   }
 }
@@ -38,31 +35,27 @@ export async function loadIndex(repository: Repository): Promise<LoadedIndex> {
     }
   };
 
+  const index = createDataIndex();
   const perKind = await Promise.all(
     INDEXED_KINDS.map(async (kind) => {
       const keys: FileKey<typeof kind>[] = await repository.list(kind);
       const read = await Promise.all(
         keys.map(async (key) => {
-          const value = await keep(() => repository.read(kind, key));
+          // A job's posting text is read together with its file, not in a second pass.
+          const jobId = kind === 'job' && 'job-id' in key ? key['job-id'] : undefined;
+          const [value, text] = await Promise.all([
+            keep(() => repository.read(kind, key)),
+            jobId === undefined ? undefined : keep(() => readPostingText(repository, jobId)),
+          ]);
+          if (jobId !== undefined && text !== undefined) index.setPostingText(jobId, text);
           return value === undefined ? undefined : ({ kind, key, value } as IndexEntry);
         }),
       );
       return read.filter((entry) => entry !== undefined);
     }),
   );
-  const entries = perKind.flat();
+  for (const entry of perKind.flat()) index.put(entry);
 
-  const jobIds = entries.flatMap((entry) => (entry.kind === 'job' ? [entry.key['job-id']] : []));
-  const postingTexts = await Promise.all(
-    jobIds.map(async (id) => [id, await keep(() => readPostingText(repository, id))] as const),
-  );
-
-  const index = createDataIndex();
-  for (const [id, text] of postingTexts) {
-    if (text !== undefined && text !== null) index.setPostingText(id, text);
-  }
-  for (const entry of entries) index.put(entry);
-
-  skipped.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  skipped.sort((a, b) => compareCodeUnits(a.path, b.path));
   return { index, skipped };
 }
