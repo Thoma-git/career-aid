@@ -65,11 +65,29 @@ export {
   type ClearedLock,
   LOCK_PATH,
   LockFile,
+  type LockHeldReason,
   type LockResult,
+  type NewerSchemaReason,
   lockText,
   type ReadOnlyReason,
   acquireLock,
+  readOnlyFolder,
 } from './platform/lock';
+export {
+  type MigrateOptions,
+  type MigrationBackup,
+  type MigrationResult,
+  type StepResult,
+  migrateFolder,
+} from './migration/migrate';
+export {
+  MIGRATIONS,
+  type MigratedKind,
+  type Migration,
+  MigrationError,
+  type MigrationErrorCode,
+  type Transform,
+} from './migration/migration';
 export {
   CreateFolderError,
   type CreateFolderErrorCode,
