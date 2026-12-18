@@ -1,6 +1,6 @@
 import { unzipSync } from 'fflate';
 import fc from 'fast-check';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { type Backups, createBackups } from '../backup/backups';
 import { type History, createHistory } from '../history/history';
@@ -9,9 +9,15 @@ import { readOnlyFolder } from '../platform/lock';
 import { type DataFolder, FileError } from '../platform/platform';
 import { SCHEMA_VERSION } from '../schema/manifest';
 import { jsonText } from '../json';
+import { updateYaml } from '../yaml';
 import { deepEqual, migrateFolder } from './migrate';
 import { MIGRATIONS, type Migration, MigrationError, migrationsFor } from './migration';
 import { SAMPLE_V2 } from './testing/sample-v2';
+
+vi.mock('../yaml', async (original) => {
+  const real = await original<typeof import('../yaml')>();
+  return { ...real, updateYaml: vi.fn(real.updateYaml) };
+});
 
 const ROOT = '/data';
 const JOB = 'jobs/01M8R9W90068460E9K0C5E11NM/job.yaml';
@@ -202,13 +208,13 @@ location:
 
   it('leaves a file that does not parse as it is, and lists it', async () => {
     const broken = 'title: [unclosed\n';
-    await seed({ [OTHER_JOB]: broken, [USAGE]: `${USAGE_V1}{ not json\n` });
+    await seed({ [OTHER_JOB]: broken, [USAGE]: '{ not json\n' });
     const result = await migrate();
     expect(result).toMatchObject({
       steps: [{ changed: [JOB, 'career-aid.json'], unreadable: [OTHER_JOB, USAGE] }],
     });
     expect(await folder.readText(OTHER_JOB)).toBe(broken);
-    expect(await folder.readText(USAGE)).toBe(`${USAGE_V1}{ not json\n`);
+    expect(await folder.readText(USAGE)).toBe('{ not json\n');
   });
 
   it('lists a file that is not UTF-8 as unreadable', async () => {
@@ -220,6 +226,62 @@ location:
   it('refuses a manifest transform that returns no object', async () => {
     const broken: Migration = { to: 2, description: 'broken', manifest: () => null };
     await expect(migrate([broken])).rejects.toThrow('Migration to 2 broke the manifest');
+  });
+
+  it('migrates the lines of a JSON Lines file that parse, and keeps the others', async () => {
+    await seed({ [USAGE]: `${USAGE_V1}{ "at": "half-writ` });
+    const result = await migrate();
+    expect(result).toMatchObject({
+      steps: [{ changed: [JOB, USAGE, 'career-aid.json'], unreadable: [USAGE] }],
+    });
+    const lines = (await folder.readText(USAGE)).split('\n');
+    expect(lines[0]).toContain('"runsOn":"local"');
+    expect(lines[1]).toContain('"runsOn":"cloud"');
+    expect(lines[2]).toBe('{ "at": "half-writ');
+  });
+
+  it('refuses a transform that returns nothing, before writing that file', async () => {
+    const dropping: Migration = { to: 2, description: 'drops', files: { usage: () => undefined } };
+    await expect(migrate([dropping])).rejects.toThrow(
+      `Migration to 2 returned nothing for ${USAGE}`,
+    );
+    expect(await folder.readText(USAGE)).toBe(USAGE_V1);
+    expect(await manifest()).toEqual(MANIFEST_V1);
+  });
+
+  it('lists a YAML file the writer refuses though the reader took it', async () => {
+    // No input is known where the two libraries disagree; the guard stands in case one turns up.
+    vi.mocked(updateYaml).mockImplementationOnce(() => {
+      throw Object.assign(new Error('refused'), { name: 'YAMLParseError' });
+    });
+    const result = await migrate();
+    expect(result).toMatchObject({
+      steps: [{ changed: [USAGE, 'career-aid.json'], unreadable: [JOB] }],
+    });
+    expect(await folder.readText(JOB)).toBe(JOB_V1);
+  });
+
+  it('rewrites a JSON file as indented JSON, and leaves an unparsable one', async () => {
+    const STATE = 'searches/watchlist-state.json';
+    const rename: Migration = {
+      to: 2,
+      description: 'checked → lastChecked',
+      files: {
+        'watchlist-state': (v) => {
+          const { checked, ...rest } = v as Record<string, unknown>;
+          return checked === undefined ? v : { ...rest, lastChecked: checked };
+        },
+      },
+    };
+    await seed({ [STATE]: '{"checked":"2026-12-01"}' });
+    expect(await migrate([rename])).toMatchObject({
+      steps: [{ changed: [STATE, 'career-aid.json'] }],
+    });
+    expect(await folder.readText(STATE)).toBe(jsonText({ lastChecked: '2026-12-01' }));
+
+    await seed({ 'career-aid.json': jsonText(MANIFEST_V1), [STATE]: '{ broken' });
+    expect(await migrate([rename])).toMatchObject({ steps: [{ unreadable: [STATE] }] });
+    expect(await folder.readText(STATE)).toBe('{ broken');
   });
 
   it('runs several steps in order, raising the version after each', async () => {
@@ -288,6 +350,25 @@ describe('migrating with version history', () => {
       'Turned on version history',
     ]);
     expect(text(await folder.git().readAt(log[1]?.id ?? '', JOB))).toBe(JOB_V1);
+  });
+
+  it('reports a failed commit after migrating, with the data migrated', async () => {
+    const failing: History = {
+      ...history,
+      afterMigration: () => Promise.reject(new Error('index.lock')),
+    };
+    const result = await migrateFolder(folder, {
+      history: failing,
+      backups,
+      migrations: [SAMPLE_V2],
+      target: 2,
+    });
+    expect(result).toMatchObject({
+      outcome: 'migrated',
+      after: null,
+      commitError: new Error('index.lock'),
+    });
+    expect(await manifest()).toMatchObject({ schemaVersion: 2 });
   });
 
   it('uses the last commit as the backup if nothing changed', async () => {

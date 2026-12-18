@@ -39,7 +39,11 @@ export interface StepResult {
   to: number;
   /** Files the step rewrote, sorted; the manifest last. */
   changed: string[];
-  /** Files that didn't parse and were left as they are, for validation on open to quarantine. */
+  /**
+   * Files that didn't parse and were left as they are, for validation on open to quarantine with
+   * the version they are at. A JSON Lines file is listed when some of its lines didn't parse; the
+   * others were migrated, so it can be in `changed` too.
+   */
   unreadable: string[];
 }
 
@@ -55,6 +59,11 @@ export type MigrationResult =
       steps: StepResult[];
       /** With history on, the commit of the migrated files. */
       after: GitCommit | null;
+      /**
+       * Why that commit failed (git's own error, such as a stale `index.lock`); log its class only.
+       * The data is migrated; the next commit takes the changes.
+       */
+      commitError?: unknown;
     };
 
 /**
@@ -82,8 +91,14 @@ export async function migrateFolder(
 
   const results: StepResult[] = [];
   for (const step of steps) results.push(await runStep(folder, step));
-  const after = status.state === 'on' ? await history.afterMigration(from, target) : null;
-  return { outcome: 'migrated', from, to: target, backup, steps: results, after };
+  const migrated = { outcome: 'migrated', from, to: target, backup, steps: results } as const;
+  if (status.state !== 'on') return { ...migrated, after: null };
+  try {
+    return { ...migrated, after: await history.afterMigration(from, target) };
+  } catch (commitError) {
+    // The files are migrated: a failed commit must not report the migration as failed.
+    return { ...migrated, after: null, commitError };
+  }
 }
 
 async function readVersion(folder: DataFolder): Promise<number> {
@@ -101,9 +116,16 @@ async function runStep(folder: DataFolder, step: Migration): Promise<StepResult>
   for (const [kind, transform] of Object.entries(step.files ?? {}) as [MigratedKind, Transform][]) {
     for (const key of await repository.list(kind)) {
       const path = pathFor(kind, key);
-      const outcome = await migrateFile(folder, path, transform);
-      if (outcome === 'changed') result.changed.push(path);
-      if (outcome === 'unreadable') result.unreadable.push(path);
+      const outcome = await migrateFile(folder, path, (value) => {
+        const next = transform(value);
+        // `undefined` has no text: a JSON Lines line would read "undefined", a JSON file nothing.
+        if (next === undefined && value !== undefined) {
+          throw new Error(`Migration to ${String(step.to)} returned nothing for ${path}`);
+        }
+        return next;
+      });
+      if (outcome.changed) result.changed.push(path);
+      if (outcome.unreadable) result.unreadable.push(path);
     }
   }
   result.changed.sort();
@@ -120,55 +142,85 @@ async function runStep(folder: DataFolder, step: Migration): Promise<StepResult>
   return result;
 }
 
+interface FileOutcome {
+  changed: boolean;
+  /** The file, or some lines of a JSON Lines file, didn't parse and were left as they are. */
+  unreadable: boolean;
+}
+
 async function migrateFile(
   folder: DataFolder,
   path: string,
-  transform: Transform,
-): Promise<'changed' | 'unchanged' | 'unreadable'> {
+  migrate: (value: unknown) => unknown,
+): Promise<FileOutcome> {
   let text: string | null;
   try {
     text = await readTextIfExists(folder, path);
   } catch (error) {
-    if (error instanceof FileError && error.code === 'not-utf8') return 'unreadable';
+    if (error instanceof FileError && error.code === 'not-utf8') {
+      return { changed: false, unreadable: true };
+    }
     throw error;
   }
-  if (text === null) return 'unchanged';
-  const next = rewrite(path, text, transform);
-  if (next === null) return 'unreadable';
-  if (next === text) return 'unchanged';
+  if (text === null) return { changed: false, unreadable: false };
+  const { next, unreadable } = rewrite(path, text, migrate);
+  if (next === text) return { changed: false, unreadable };
   await folder.writeAtomic(path, next);
-  return 'changed';
+  return { changed: true, unreadable };
 }
 
-/** The file's new text (the same text if nothing changed), or null if it doesn't parse. */
-function rewrite(path: string, text: string, transform: Transform): string | null {
-  const format = formatOf(path);
-  const values = parseFile(format, text);
-  if (values === null) return null;
-  const next = values.map(transform);
-  // Unchanged data keeps its text byte for byte, comments and all.
-  if (values.every((v, i) => deepEqual(v, next[i]))) return text;
-  switch (format) {
-    case 'yaml':
-      return updateYaml(text, next[0]);
-    case 'json':
-      return jsonText(next[0]);
-    case 'jsonl':
-      return next.map((v) => `${JSON.stringify(v)}\n`).join('');
+/** The file's new text (the same text if nothing changed or nothing parsed). */
+function rewrite(
+  path: string,
+  text: string,
+  migrate: (value: unknown) => unknown,
+): { next: string; unreadable: boolean } {
+  const unread = { next: text, unreadable: true };
+  switch (formatOf(path)) {
+    case 'yaml': {
+      const value = tryParse(() => parseYaml(text));
+      if (!value.ok) return unread;
+      const next = migrate(value.value);
+      // Unchanged data keeps its text byte for byte, comments and all.
+      if (deepEqual(value.value, next)) return { next: text, unreadable: false };
+      try {
+        return { next: updateYaml(text, next), unreadable: false };
+      } catch (error) {
+        // The writer's parser refuses what the reader took: leave the file for validation.
+        if (error instanceof Error && error.name === 'YAMLParseError') return unread;
+        throw error;
+      }
+    }
+    case 'json': {
+      const value = tryParse(() => JSON.parse(text) as unknown);
+      if (!value.ok) return unread;
+      const next = migrate(value.value);
+      return { next: deepEqual(value.value, next) ? text : jsonText(next), unreadable: false };
+    }
+    case 'jsonl': {
+      // Line by line: a half-written last line must not keep the others in the old shape.
+      const lines = text
+        .split('\n')
+        .filter((line) => line.trim() !== '')
+        .map((line) => {
+          const value = tryParse(() => JSON.parse(line) as unknown);
+          if (!value.ok) return { line, unreadable: true, changed: false };
+          const next = migrate(value.value);
+          if (deepEqual(value.value, next)) return { line, unreadable: false, changed: false };
+          return { line: JSON.stringify(next), unreadable: false, changed: true };
+        });
+      const unreadable = lines.some((l) => l.unreadable);
+      if (!lines.some((l) => l.changed)) return { next: text, unreadable };
+      return { next: lines.map((l) => `${l.line}\n`).join(''), unreadable };
+    }
   }
 }
 
-/** One value, or one per line for JSON Lines; null if the text doesn't parse. */
-function parseFile(format: ReturnType<typeof formatOf>, text: string): unknown[] | null {
+function tryParse(parse: () => unknown): { ok: true; value: unknown } | { ok: false } {
   try {
-    if (format === 'yaml') return [parseYaml(text)];
-    if (format === 'json') return [JSON.parse(text) as unknown];
-    return text
-      .split('\n')
-      .filter((line) => line.trim() !== '')
-      .map((line) => JSON.parse(line) as unknown);
+    return { ok: true, value: parse() };
   } catch {
-    return null;
+    return { ok: false };
   }
 }
 
