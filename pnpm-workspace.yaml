@@ -92,3 +92,5 @@ permissions:
 overrides:
   # i18next-cli 1.97.0 and its glob 14.0.6 pin minimatch 11.0.9 (GHSA-3924-r96c-gp9w); 11.0.11 is the same minor.
   'minimatch@11.0.9': 11.0.11
+  # electron-builder 26.18.0's app-builder-lib pins semver ~7.7.3 (GHSA-rfgr-cjwv-66j6); 7.8.6 is the same major.
+  'semver@7.7.4': 7.8.6
