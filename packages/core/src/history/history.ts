@@ -11,6 +11,7 @@ import {
   readTextIfExists,
 } from '../platform/platform';
 import { createSerial } from '../platform/serial';
+import { readManifestHead } from '../repository/manifest-head';
 import { RepositoryError, createRepository } from '../repository/repository';
 import { type SavedChange, commitMessage, describePath, stamp } from './messages';
 
@@ -91,6 +92,8 @@ export interface History {
   fileHistory(path: string): Promise<GitCommit[]>;
   /** The backup before a migration or restore: a commit, or the last one if nothing changed. */
   backupBefore(reason: 'before-migration' | 'before-restore'): Promise<GitCommit>;
+  /** Commit what a migration changed, as "Migrated data folder from version 1 to 2". */
+  afterMigration(from: number, to: number): Promise<GitCommit | null>;
   restoreFile(commit: string, path: string): Promise<FileRestoreResult>;
   restoreFolder(commit: string): Promise<FolderRestoreResult>;
 }
@@ -119,7 +122,8 @@ export function createHistory(
   const serial = createSerial();
 
   async function status(): Promise<HistoryStatus> {
-    const wanted = (await repository.read('manifest', {})).versionHistory === true;
+    // Read loosely: before a migration the manifest may not fit today's schema (decision 0034).
+    const wanted = (await readManifestHead(folder)).raw['versionHistory'] === true;
     const state = await git.state();
     if (state.state === 'unavailable')
       return { state: 'unavailable', reason: state.reason, wanted };
@@ -274,6 +278,12 @@ export function createHistory(
     },
 
     backupBefore: (reason) => serial(() => backupBefore(reason)),
+
+    afterMigration: (from, to) =>
+      serial(async () => {
+        needActive();
+        return commitPending(`Migrated data folder from version ${String(from)} to ${String(to)}`);
+      }),
 
     restoreFile: (commit, path) =>
       serial(async () => {

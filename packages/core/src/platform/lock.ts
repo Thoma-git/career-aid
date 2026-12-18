@@ -29,8 +29,8 @@ export type LockFile = z.infer<typeof LockFile>;
 /** The text of `.lock` for a holder: indented JSON, one line per field. */
 export const lockText = (lock: LockFile): string => jsonText(lock);
 
-/** Why a folder opened read-only. */
-export interface ReadOnlyReason {
+/** Another process holds the lock. */
+export interface LockHeldReason {
   /**
    * `held-here`: a running process on this computer (this one included, if it opened the folder
    * already); `held-elsewhere`: another computer.
@@ -38,6 +38,18 @@ export interface ReadOnlyReason {
   kind: 'held-here' | 'held-elsewhere';
   holder: LockFile;
 }
+
+/** The folder's data format is newer than this app's: "update the app" (decision 0034). */
+export interface NewerSchemaReason {
+  kind: 'newer-schema';
+  /** The folder's `schemaVersion`. */
+  found: number;
+  /** The newest version this app reads (`SCHEMA_VERSION`). */
+  supported: number;
+}
+
+/** Why a folder opened read-only. */
+export type ReadOnlyReason = LockHeldReason | NewerSchemaReason;
 
 /** A lock that was removed on the way: the caller writes a log entry for it. */
 export interface ClearedLock {
@@ -62,7 +74,7 @@ export type LockResult =
       mode: 'read-only';
       /** The data folder; every write fails with `read-only`. */
       folder: DataFolder;
-      reason: ReadOnlyReason;
+      reason: LockHeldReason;
       cleared?: ClearedLock;
       /**
        * Remove the lock this result was made with and take it (the banner's Take over). If the
@@ -156,13 +168,13 @@ function held(folder: DataFolder, ownText: string, cleared: ClearedLock | undefi
 function readOnly(
   platform: Platform,
   folder: DataFolder,
-  reason: ReadOnlyReason,
+  reason: LockHeldReason,
   text: string,
   cleared: ClearedLock | undefined,
 ): LockResult {
   return {
     mode: 'read-only',
-    folder: writeGuard(folder, (path) => Promise.reject(new FileError('read-only', path))),
+    folder: readOnlyFolder(folder),
     reason,
     ...(cleared && { cleared }),
     async takeOver() {
@@ -173,6 +185,11 @@ function readOnly(
         : next;
     },
   };
+}
+
+/** The folder with every write, git's included, failing with `read-only`. Reads pass through. */
+export function readOnlyFolder(folder: DataFolder): DataFolder {
+  return writeGuard(folder, (path) => Promise.reject(new FileError('read-only', path)));
 }
 
 /** The folder with every write, git's included, first passing `check`. Reads pass straight through. */

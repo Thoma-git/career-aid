@@ -71,6 +71,13 @@ describe('status and turning history on', () => {
     expect(await h.status()).toMatchObject({ state: 'unavailable', wanted: true });
   });
 
+  it('reads an older manifest that no longer fits today’s schema', async () => {
+    const old: Partial<Record<keyof typeof MANIFEST, unknown>> = { ...MANIFEST };
+    delete old.locale;
+    await folder.writeAtomic('career-aid.json', JSON.stringify({ ...old, versionHistory: true }));
+    expect(await history.status()).toEqual({ state: 'on' });
+  });
+
   it('can be turned off while git is unavailable', async () => {
     await history.enable();
     const noGit = new InMemoryPlatform({ gitVersion: null });

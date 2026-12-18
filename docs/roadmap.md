@@ -4,7 +4,7 @@ Started 2026-12-08 · Owner: Thoma-git · Decisions: [0012](decisions/0012-roadm
 
 This is the single place that tracks progress from an empty repository to a polished v1.0. The spec says **what** to build; this file says **in which order, in which steps, and how each step is checked**. Evidence (spike results, demo notes) goes to [`milestones.md`](milestones.md); decisions go to [`decisions/`](decisions/).
 
-> **▶ Current step:** M1.7 — Migration framework
+> **▶ Current step:** M1.8 — In-memory index
 
 ---
 
@@ -209,7 +209,7 @@ Spec §4, §5, §15 (profiles, locale presets), §17 M1. 🔒
 - [x] **M1.5** · M · Repository layer: typed read/write per file kind, layout creation, the "refuse inside the app's source tree or install dir" rule, warning for a git repo with a remote. — 2026-12-13, PR #61
 - [x] **M1.6a** · L · Zip backups (split from M1.6 on 2026-12-13, decision 0032): binary file I/O, daily zips with fflate in `.backups/` (14 daily + 4 weekly, the newest 5 pre-migration and pre-restore zips kept apart), restore per file and whole folder, `backupNow` before migrations and restores. 🔒 — 2026-12-15, PR #62
 - [x] **M1.6b** · L · Version history: system `git` with fixed argument lists through `Platform`, local repository without a remote, `.gitignore`, commits debounced to one a minute with readable messages, history per file and restore from a commit; with history on, the backup before migrations and restores is a commit. 🔒 — 2026-12-15, PR #64
-- [ ] **M1.7** · M · Migration framework: ordered migrations, backup before migrating (M1.6a), a sample v1 → v2 migration with tests; newer version → read-only + "update the app".
+- [x] **M1.7** · M · Migration framework: ordered migrations, backup before migrating (M1.6a), a sample v1 → v2 migration with tests; newer version → read-only + "update the app". — 2026-12-18, PR #65
 - [ ] **M1.8** · M · In-memory index: typed maps and a MiniSearch index built from validated files. Scale test: 500 jobs < 2 s.
 - [ ] **M1.9** · L · Validation on open (steps 1–7): manifest, version (migrations from M1.7), structure, file validation with quarantine + `reason.json` (never delete), reference checks with suggested fixes, index build (M1.8), stale locks.
 - [ ] **M1.10** · M · Watcher (chokidar): ignores own writes by hash, temp files, `.lock`, `.git/`, `.backups/`, `.quarantine/`; external edits are revalidated and reindexed.
