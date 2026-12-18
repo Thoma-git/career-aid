@@ -47,6 +47,8 @@ catalog:
   knip: 6.53.0
   lefthook: 2.3.2
   lucide-react: 1.89.0
+  # Full-text index over the data folder, rebuilt on every open (decisions 0005, 0035).
+  minisearch: 7.2.0
   prettier: 3.10.2
   react: 19.3.1
   react-dom: 19.3.1

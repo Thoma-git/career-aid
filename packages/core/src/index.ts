@@ -18,6 +18,20 @@ export {
 } from './backup/names';
 export { DEFAULT_RETENTION, type RetentionPolicy } from './backup/retention';
 export {
+  type DataIndex,
+  INDEXED_KINDS,
+  type IndexEntry,
+  type IndexKey,
+  type IndexedKind,
+  SEARCH_KINDS,
+  type SearchHit,
+  type SearchKind,
+  type SearchOptions,
+  createDataIndex,
+  normalizeTerm,
+} from './data-index/data-index';
+export { type LoadedIndex, loadIndex, postingTextPath } from './data-index/load';
+export {
   type CommitMessage,
   GIT_DIR,
   type GitCommit,

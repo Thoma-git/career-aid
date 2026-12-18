@@ -12,6 +12,7 @@
   "dependencies": {
     "fflate": "catalog:",
     "js-yaml": "catalog:",
+    "minisearch": "catalog:",
     "yaml": "catalog:",
     "zod": "catalog:"
   },

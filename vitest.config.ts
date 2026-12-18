@@ -3,6 +3,9 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     projects: ['apps/*', 'packages/*', 'scripts'],
+    // Timing budgets (such as roadmap M1.8's "500 jobs < 2 s") hold for plain code; coverage
+    // instrumentation slows it down, so `pnpm coverage` records the times without asserting them.
+    provide: { timeBudgets: !process.argv.includes('--coverage') },
     coverage: {
       include: ['{apps,packages}/*/src/**/*.{ts,tsx}', 'scripts/**/*.ts'],
       reporter: ['text', 'html'],
