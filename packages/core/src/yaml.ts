@@ -13,6 +13,8 @@ import {
   type ToStringOptions,
 } from 'yaml';
 
+import { isRecord } from './json';
+
 const WRITE: ToStringOptions = { lineWidth: 0 };
 
 /** Parses one YAML document. Throws on invalid YAML, duplicate keys or a second document. */
@@ -40,9 +42,6 @@ export function updateYaml(text: string, value: unknown): string {
   (doc as Document).contents = merge(doc, doc.contents, value);
   return doc.toString(WRITE);
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 function merge(doc: Document, node: unknown, value: unknown): Node {
   if (isRecord(value) && isMap(node)) {

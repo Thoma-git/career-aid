@@ -284,6 +284,16 @@ location:
     expect(await folder.readText(STATE)).toBe('{ broken');
   });
 
+  it('leaves a JSON Lines file with blank lines alone when no line changes', async () => {
+    const migrated = `${JSON.stringify({ runsOn: 'local' })}\n\n${JSON.stringify({ runsOn: 'cloud' })}`;
+    await seed({ [USAGE]: migrated });
+    const result = await migrate();
+    expect(result).toMatchObject({
+      steps: [{ changed: [JOB, 'career-aid.json'], unreadable: [] }],
+    });
+    expect(await folder.readText(USAGE)).toBe(migrated);
+  });
+
   it('runs several steps in order, raising the version after each', async () => {
     const result = await migrate([SAMPLE_V3, SAMPLE_V2], 3);
     expect(result).toMatchObject({

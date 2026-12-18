@@ -111,7 +111,7 @@ export function createRepository(folder: DataFolder): Repository {
 }
 
 /** A file's text, or null if missing; bytes that aren't UTF-8 are a parse error. */
-async function readText(folder: DataFolder, path: string): Promise<string | null> {
+export async function readText(folder: DataFolder, path: string): Promise<string | null> {
   try {
     return await readTextIfExists(folder, path);
   } catch (error) {
@@ -148,7 +148,10 @@ function validate(schema: z.ZodType, path: string, value: unknown, line?: number
 }
 
 function decode<K extends DataFileKindName>(kind: K, path: string, text: string): FileValue<K> {
-  const schema: z.ZodType = DATA_FILES[kind].schema;
+  return decodeWith(DATA_FILES[kind].schema, path, text) as FileValue<K>;
+}
+
+function decodeWith(schema: z.ZodType, path: string, text: string): unknown {
   const format = formatOf(path);
   if (format !== 'jsonl') {
     const parser = format === 'yaml' ? parseYaml : (t: string): unknown => JSON.parse(t);
@@ -156,13 +159,27 @@ function decode<K extends DataFileKindName>(kind: K, path: string, text: string)
       schema,
       path,
       parse(path, () => parser(text)),
-    ) as FileValue<K>;
+    );
   }
   return text.split('\n').flatMap((line, i) => {
     if (line.trim() === '') return [];
     const value = parse(path, () => JSON.parse(line) as unknown, i + 1);
     return [validate(schema, path, value, i + 1)];
-  }) as FileValue<K>;
+  });
+}
+
+/**
+ * Read a data file and check it against `schema` instead of its kind's, with the same errors as
+ * `read`: the manifest's loose head before a migration (decision 0034).
+ */
+export async function readWith(
+  folder: DataFolder,
+  path: string,
+  schema: z.ZodType,
+): Promise<unknown> {
+  const text = await readText(folder, path);
+  if (text === null) throw new RepositoryError('not-found', path);
+  return decodeWith(schema, path, text);
 }
 
 /** Run a parser; its error (which may quote the file) is reduced to the line it names. */
