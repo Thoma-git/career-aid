@@ -18,6 +18,20 @@ export {
 } from './backup/names';
 export { DEFAULT_RETENTION, type RetentionPolicy } from './backup/retention';
 export {
+  type DataIndex,
+  INDEXED_KINDS,
+  type IndexEntry,
+  type IndexKey,
+  type IndexedKind,
+  SEARCH_KINDS,
+  type SearchHit,
+  type SearchKind,
+  type SearchOptions,
+  createDataIndex,
+  normalizeTerm,
+} from './data-index/data-index';
+export { type LoadedIndex, loadIndex } from './data-index/load';
+export {
   type CommitMessage,
   GIT_DIR,
   type GitCommit,
@@ -98,7 +112,7 @@ export {
   createDataFolder,
 } from './repository/create';
 export { LAYOUT_DIRS, ensureLayout } from './repository/layout';
-export { type FileKey, matchPath, pathFor } from './repository/paths';
+export { type FileKey, matchPath, pathFor, postingTextPath } from './repository/paths';
 export {
   type FileInput,
   type FileValue,
