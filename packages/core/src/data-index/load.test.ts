@@ -72,6 +72,15 @@ describe('loadIndex', () => {
     expect(index.criteria).toBeUndefined();
   });
 
+  it('ignores a folder where the posting text should be', async () => {
+    const { folder, repo } = open();
+    await repo.write('job', { 'job-id': JOB }, job(JOB));
+    await folder.mkdir(postingTextPath(JOB));
+    const { index, skipped } = await loadIndex(repo);
+    expect(skipped).toEqual([]);
+    expect(index.jobs.has(JOB)).toBe(true);
+  });
+
   it('throws a disk error instead of skipping the file', async () => {
     const { folder } = open();
     await createRepository(folder).write('job', { 'job-id': JOB }, job(JOB));

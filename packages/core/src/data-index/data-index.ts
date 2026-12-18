@@ -98,7 +98,11 @@ export interface DataIndex {
   put(entry: IndexEntry): void;
   /** Drop one file's entries; a file the index doesn't hold is ignored. */
   remove(entry: IndexKey): void;
-  /** Set or clear a job's posting text (`jobs/<id>/posting/text.md`), searched with the job. */
+  /**
+   * Set or clear a job's posting text (`jobs/<id>/posting/text.md`), searched with the job. The
+   * texts mirror those files: removing a job keeps its text, which the watcher clears when the
+   * file itself goes, so a job written again finds its text.
+   */
   setPostingText(jobId: string, text: string | undefined): void;
   /** Full-text search, best first; case, accents and "ß"/"ss" don't matter. */
   search(query: string, options?: SearchOptions): SearchHit[];
