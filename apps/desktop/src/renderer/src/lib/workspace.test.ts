@@ -50,23 +50,11 @@ describe('bannerFor', () => {
     expect(bannerFor(open({ demo: true }))).toEqual({ kind: 'demo' });
   });
 
-  it('names the computer that holds the lock, before the demo banner', () => {
-    expect(bannerFor(open({ demo: true, readOnly: { kind: 'held-elsewhere', holder } }))).toEqual({
-      kind: 'held',
-      elsewhere: true,
-      host: 'laptop',
-    });
-    expect(bannerFor(open({ readOnly: { kind: 'held-here', holder } }))).toEqual({
-      kind: 'held',
-      elsewhere: false,
-      host: 'laptop',
-    });
-  });
-
-  it('asks for an update when the folder is newer', () => {
-    expect(bannerFor(open({ readOnly: { kind: 'newer-schema', found: 3, supported: 1 } }))).toEqual(
-      { kind: 'newer-schema' },
-    );
+  it('gives the read-only reason, before the demo banner', () => {
+    const held = { kind: 'held-elsewhere', holder } as const;
+    expect(bannerFor(open({ demo: true, readOnly: held }))).toEqual(held);
+    const newer = { kind: 'newer-schema', found: 3, supported: 1 } as const;
+    expect(bannerFor(open({ readOnly: newer }))).toEqual(newer);
   });
 });
 

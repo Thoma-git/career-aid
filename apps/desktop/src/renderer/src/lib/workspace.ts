@@ -28,21 +28,10 @@ export async function applyResult(client: QueryClient, result: ActionResult): Pr
   }
 }
 
-/** The one banner at the top of the shell (IA §5): read-only before demo. */
-export type Banner =
-  { kind: 'held'; elsewhere: boolean; host: string } | { kind: 'newer-schema' } | { kind: 'demo' };
+/** What the one banner at the top of the shell is about (IA §5): read-only before demo. */
+export type Banner = ReadOnlyReason | { kind: 'demo' };
 
 export function bannerFor(state: SessionState | undefined): Banner | null {
   if (state?.status !== 'open') return null;
-  if (state.readOnly) return readOnlyBanner(state.readOnly);
-  return state.demo ? { kind: 'demo' } : null;
-}
-
-function readOnlyBanner(reason: ReadOnlyReason): Banner {
-  if (reason.kind === 'newer-schema') return { kind: 'newer-schema' };
-  return {
-    kind: 'held',
-    elsewhere: reason.kind === 'held-elsewhere',
-    host: reason.holder.hostname,
-  };
+  return state.readOnly ?? (state.demo ? { kind: 'demo' } : null);
 }

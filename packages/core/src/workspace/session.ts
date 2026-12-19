@@ -341,7 +341,7 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
         log(`manifest recreate: ${result.outcome}`);
         if (result.outcome === 'locked') {
           pending = null;
-          return { outcome: 'still-locked', reason: result.reason };
+          return { outcome: 'in-use', reason: result.reason };
         }
         const reopened = await openAt(root);
         // An older manifest is left for the migration; if that still gives no usable manifest,

@@ -309,6 +309,19 @@ describe('workspace session: recreate manifest', () => {
     await expect(session.recreateManifest('en')).resolves.toEqual({ outcome: 'nothing-to-do' });
   });
 
+  it('says the folder is in use, with nothing to take over, when another process locked it', async () => {
+    const { session, platform } = await setup({ picks: ['/d'] });
+    await existing(platform, '/d');
+    platform.removeTree('/d/career-aid.json');
+    await session.open();
+    await lockByOther(platform, '/d');
+    await expect(session.recreateManifest('en')).resolves.toMatchObject({
+      outcome: 'in-use',
+      reason: { kind: 'held-here', holder: { pid: 4242 } },
+    });
+    await expect(session.takeOver()).resolves.toEqual({ outcome: 'nothing-to-do' });
+  });
+
   it('has nothing to recreate without such an open first', async () => {
     const { session } = await setup();
     await expect(session.recreateManifest('en')).resolves.toEqual({ outcome: 'nothing-to-do' });

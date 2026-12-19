@@ -5,8 +5,8 @@ import { useNavigate } from '@tanstack/react-router';
 import { FlaskConicalIcon, LockIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
+import { ActionButton, type NoticeAction } from './action-button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
 import {
   applyResult,
   type Banner,
@@ -51,42 +51,37 @@ function BannerAlert({ banner }: { banner: Banner }) {
 
   const readOnly = banner.kind !== 'demo';
   const Icon = readOnly ? LockIcon : FlaskConicalIcon;
+  const takeOverAction: NoticeAction = {
+    label: t('banner.takeOver'),
+    run: () => {
+      takeOver.mutate();
+    },
+    busy: takeOver.isPending,
+  };
   let text: string;
-  let action: React.ReactNode = null;
-  if (banner.kind === 'held') {
-    text = banner.elsewhere
-      ? t('banner.heldElsewhere', { host: banner.host })
-      : t('banner.heldHere');
-    action = (
-      <Button
-        size="sm"
-        variant="outline"
-        focusableWhenDisabled
-        disabled={takeOver.isPending}
-        onClick={() => {
-          takeOver.mutate();
-        }}
-      >
-        {t('banner.takeOver')}
-      </Button>
-    );
-  } else if (banner.kind === 'newer-schema') {
-    text = t('banner.newerSchema');
-  } else {
-    text = t('banner.demo');
-    action = (
-      <Button
-        size="sm"
-        variant="outline"
-        focusableWhenDisabled
-        disabled={leaveDemo.isPending}
-        onClick={() => {
+  let action: NoticeAction | null = null;
+  switch (banner.kind) {
+    case 'held-elsewhere':
+      text = t('banner.heldElsewhere', { host: banner.holder.hostname });
+      action = takeOverAction;
+      break;
+    case 'held-here':
+      text = t('banner.heldHere');
+      action = takeOverAction;
+      break;
+    case 'newer-schema':
+      text = t('banner.newerSchema');
+      break;
+    case 'demo':
+      text = t('banner.demo');
+      action = {
+        label: t('banner.createOwn'),
+        run: () => {
           leaveDemo.mutate();
-        }}
-      >
-        {t('banner.createOwn')}
-      </Button>
-    );
+        },
+        busy: leaveDemo.isPending,
+      };
+      break;
   }
 
   return (
@@ -105,7 +100,7 @@ function BannerAlert({ banner }: { banner: Banner }) {
         {stillLocked && <span className="block">{t('banner.stillLocked')}</span>}
         {failed && <span className="block">{t('workspace.failed')}</span>}
       </AlertDescription>
-      {action}
+      {action && <ActionButton action={action} />}
     </Alert>
   );
 }
