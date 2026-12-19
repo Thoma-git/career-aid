@@ -1,7 +1,7 @@
 // Validation on open (spec §4, decision 0036): every time a data folder opens, check the manifest,
 // take the lock (clearing a stale one), bring the version up to date, recreate missing folders,
 // check every data file and quarantine those that fail, build the index from the rest, and find
-// the references that point nowhere.
+// the references that point nowhere and the conflict copies sync clients left.
 import { type Backups, createBackups } from '../backup/backups';
 import { DEFAULT_RETENTION, type RetentionPolicy } from '../backup/retention';
 import { type DataIndex, NOT_INDEXED_KINDS } from '../data-index/data-index';
@@ -28,6 +28,7 @@ import {
   describeFailure,
   quarantineFiles,
 } from './quarantine';
+import { type ConflictCopy, findConflictCopies } from './conflict-copies';
 import { type ReferenceIssue, checkReferences } from './references';
 
 export interface OpenOptions {
@@ -69,6 +70,8 @@ export interface OpenedFolder {
   issues: FileIssue[];
   /** Step 5: dangling references with a suggested fix each, sorted by path (decision 0037). */
   references: ReferenceIssue[];
+  /** Sync clients' conflict copies, sorted by path and left in place (decision 0039). */
+  conflicts: ConflictCopy[];
   quarantine: QuarantineResult | null;
   /** For the caller to `open()` once the folder is shown, and for the daily backup. */
   history: History;
@@ -197,7 +200,7 @@ async function validate(
   const failed = [...skipped, ...notIndexed].sort((a, b) => compareCodeUnits(a.path, b.path));
   // Step 5 needs the parsed values, so it runs on the index (decision 0036); it reads only
   // snapshot files, which the quarantine never moves, so the two run side by side.
-  const [quarantine, references] = await Promise.all([
+  const [quarantine, references, conflicts] = await Promise.all([
     writable
       ? quarantineFiles(
           platform,
@@ -211,6 +214,8 @@ async function validate(
         )
       : null,
     checkReferences(index, folder),
+    // Conflict copies have no data-file path, so the quarantine never moves them.
+    findConflictCopies(folder),
   ]);
   const moved = new Set(quarantine?.moved);
   const issues = failed.map((error): FileIssue => ({
@@ -231,6 +236,7 @@ async function validate(
     missingDirs,
     issues,
     references,
+    conflicts,
     quarantine,
     history,
     backups,

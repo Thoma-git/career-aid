@@ -1,3 +1,14 @@
+export {
+  APP_CONFIG_FILE,
+  APP_CONFIG_VERSION,
+  AppConfig,
+  type AppConfigIssue,
+  type AppConfigStore,
+  KnownFolder,
+  type LoadAppConfigOptions,
+  loadAppConfig,
+} from './app-config/app-config';
+export { SYNC_SERVICES, type SyncService, syncServiceOf } from './app-config/sync';
 export { assertNever } from './assert-never';
 export {
   BackupError,
@@ -201,6 +212,11 @@ export {
   type OpenedFolder,
   openDataFolder,
 } from './validation/open-folder';
+export {
+  type ConflictCopy,
+  conflictOriginalOf,
+  findConflictCopies,
+} from './validation/conflict-copies';
 export {
   QuarantineReason,
   type QuarantineEntry,

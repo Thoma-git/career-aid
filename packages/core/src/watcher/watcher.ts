@@ -30,6 +30,7 @@ import {
   readText,
 } from '../repository/repository';
 import { DATA_FILES, type DataFileKindName } from '../schema/files';
+import { conflictOriginalOf } from '../validation/conflict-copies';
 import type { FileIssue } from '../validation/open-folder';
 import { describeFailure } from '../validation/quarantine';
 
@@ -46,6 +47,11 @@ export type WatcherUpdate =
    * run validation on open again.
    */
   | { type: 'reopen-needed'; path: string }
+  /**
+   * A sync client left a conflict copy of `original` (decision 0039); it stays where it is. Sent
+   * once while the copy is there.
+   */
+  | { type: 'conflict-copy'; path: string; original: string }
   /** A file couldn't be checked, or the watch itself failed (`path` ""). */
   | { type: 'error'; path: string; code: FileErrorCode };
 
@@ -116,6 +122,8 @@ export async function watchDataFolder({
   const known = new Map<string, string>();
   /** Data files the index doesn't hold that were there at the start, for a folder removed by hand. */
   const others = new Set<string>();
+  /** Conflict copies already reported, so a change to one isn't sent again. */
+  const conflicts = new Set<string>();
   const pending = new Map<string, () => void>();
   const serial = createSerial();
   let closed = false;
@@ -171,7 +179,7 @@ export async function watchDataFolder({
   /** An event's check: skip it if the hash is the one the index reflects, else sync and report. */
   async function check(path: string): Promise<void> {
     const target = targetOf(path);
-    if (target === null) return;
+    if (target === null) return checkConflictCopy(path);
     try {
       const hash = await hashOf(path);
       if (hash !== null && hash === known.get(path)) return;
@@ -181,6 +189,21 @@ export async function watchDataFolder({
       else known.set(path, hash);
       if (target.type === 'reopen') emit({ type: 'reopen-needed', path });
       else emit(hash === null ? drop(path, target) : await sync(path, target));
+    } catch (error) {
+      emit({ type: 'error', path, code: error instanceof FileError ? error.code : 'io' });
+    }
+  }
+
+  /** A conflict copy that appeared is reported once; one that went may be reported again later. */
+  async function checkConflictCopy(path: string): Promise<void> {
+    const original = conflictOriginalOf(path);
+    if (original === null) return;
+    try {
+      if ((await hashOf(path)) === null) conflicts.delete(path);
+      else if (!conflicts.has(path)) {
+        conflicts.add(path);
+        emit({ type: 'conflict-copy', path, original });
+      }
     } catch (error) {
       emit({ type: 'error', path, code: error instanceof FileError ? error.code : 'io' });
     }

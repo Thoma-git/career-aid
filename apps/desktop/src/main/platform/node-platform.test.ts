@@ -22,7 +22,16 @@ import {
 } from '@career-aid/core/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createNodePlatform, inspectLocation, isProcessAlive, tempPathFor } from './node-platform';
+import {
+  createNodePlatform,
+  inspectLocation,
+  isProcessAlive,
+  oneDriveRootsFrom,
+  tempPathFor,
+} from './node-platform';
+
+/** These tests never use the app's config folder. */
+const UNUSED_CONFIG_DIR = '/nonexistent/career-aid-config';
 
 const made: string[] = [];
 afterEach(async () => {
@@ -35,7 +44,7 @@ async function tempDir(): Promise<string> {
   return dir;
 }
 
-const platform = createNodePlatform({ appDirs: [] });
+const platform = createNodePlatform({ appDirs: [], appConfigDir: UNUSED_CONFIG_DIR });
 
 /** The pid of a process that has just exited. */
 async function exitedPid(): Promise<number> {
@@ -291,6 +300,36 @@ describe('inspectLocation', () => {
     await writeFile(join(root, 'wt', '.git'), `gitdir: ${join(main, 'worktrees', 'wt')}\n`);
     expect((await inspectLocation(join(root, 'wt', 'data'), [])).gitRemote).toBe(true);
   });
+
+  it('finds a sync folder through symlinks, and a OneDrive root from the environment', async () => {
+    const root = await tempDir();
+    await mkdir(join(root, 'Dropbox'));
+    await mkdir(join(root, 'Work Files'));
+    await symlink(join(root, 'Dropbox'), join(root, 'link'));
+    const at = async (path: string, oneDrive: string[] = []) =>
+      (await inspectLocation(path, [], oneDrive)).sync;
+    expect(await at(join(root, 'link', 'career-aid'))).toBe('dropbox');
+    expect(await at(join(root, 'Work Files', 'career-aid'))).toBeNull();
+    expect(await at(join(root, 'Work Files', 'career-aid'), [join(root, 'Work Files')])).toBe(
+      'onedrive',
+    );
+  });
+});
+
+describe('oneDriveRootsFrom', () => {
+  it('takes the absolute OneDrive folders from the environment', () => {
+    const abs = join(tmpdir(), 'OneDrive - Example');
+    expect(oneDriveRootsFrom({ OneDrive: abs, OneDriveCommercial: 'relative', Path: abs })).toEqual(
+      [abs],
+    );
+  });
+});
+
+describe('appConfigDir', () => {
+  it('is the folder it was given', () => {
+    const node = createNodePlatform({ appDirs: [], appConfigDir: '/config/x' });
+    expect(node.appConfigDir()).toBe('/config/x');
+  });
 });
 
 describe('createDataFolder on disk', () => {
@@ -298,7 +337,7 @@ describe('createDataFolder on disk', () => {
     const root = await tempDir();
     const app = join(root, 'app');
     await mkdir(app);
-    const node = createNodePlatform({ appDirs: [app] });
+    const node = createNodePlatform({ appDirs: [app], appConfigDir: UNUSED_CONFIG_DIR });
     const fields = {
       createdWithAppVersion: '0.2.0',
       profileName: 'Jane Doe',

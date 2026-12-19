@@ -3,7 +3,7 @@
 // (decision 0030) and where a new data folder may go (decision 0031); later steps add the watcher,
 // keychain, HTTP and the Typst CLI. Binary files and the zip-backup delete are decision 0032; git
 // and the timer for version history are decision 0033; file hashes are decision 0037; the watch
-// is decision 0038.
+// is decision 0038; the app's config folder and sync-folder detection are decision 0039.
 import { createHash, randomBytes } from 'node:crypto';
 import { lstat, mkdir, open, readFile, readdir, realpath, stat, unlink } from 'node:fs/promises';
 import { hostname } from 'node:os';
@@ -26,6 +26,7 @@ import {
   dataPathSegments,
   newId,
   readTextIfExists,
+  syncServiceOf,
 } from '@career-aid/core';
 
 import { codeOf } from '../error-tag';
@@ -39,12 +40,27 @@ export interface NodePlatformOptions {
    * goes there. Required, so a forgotten value can't quietly allow them.
    */
   appDirs: readonly string[];
+  /**
+   * The app's config folder, Electron's `userData` (decision 0039). Required, so a forgotten value
+   * can't send the config somewhere else.
+   */
+  appConfigDir: string;
+  /** OneDrive folders with any name; default: from the Windows environment (`OneDrive*`). */
+  oneDriveRoots?: readonly string[];
   /** Runs git; default: `git` from the PATH. */
   git?: GitRunner;
 }
 
+/** The OneDrive folders Windows names in its environment, which may have any name. */
+export const oneDriveRootsFrom = (env: NodeJS.ProcessEnv): string[] =>
+  ['OneDrive', 'OneDriveCommercial', 'OneDriveConsumer']
+    .map((name) => env[name])
+    .filter((value): value is string => typeof value === 'string' && isAbsolute(value));
+
 export function createNodePlatform({
   appDirs,
+  appConfigDir,
+  oneDriveRoots = oneDriveRootsFrom(process.env),
   git = createGitRunner(),
 }: NodePlatformOptions): Platform {
   // performance.timeOrigin is when this process started, in ms since the epoch.
@@ -56,7 +72,8 @@ export function createNodePlatform({
     process: () => ({ pid: process.pid, hostname: hostname(), startedAt: new Date(startedAt) }),
     isProcessAlive,
     joinPath: (base, name) => join(base, name),
-    inspectLocation: (path) => inspectLocation(path, appDirs),
+    inspectLocation: (path) => inspectLocation(path, appDirs, oneDriveRoots),
+    appConfigDir: () => appConfigDir,
     setTimer(ms, fn) {
       const timer = setTimeout(fn, ms);
       timer.unref();
@@ -299,13 +316,17 @@ async function realPathAsFarAsItExists(abs: string): Promise<string> {
 export async function inspectLocation(
   path: string,
   appDirs: readonly string[],
+  oneDriveRoots: readonly string[] = [],
 ): Promise<FolderLocation> {
   if (!isAbsolute(path)) throw new Error('A data folder needs an absolute path');
   const real = await realPathAsFarAsItExists(resolve(path));
-  const dirs = await Promise.all(appDirs.map((dir) => realPathAsFarAsItExists(resolve(dir))));
+  const resolveAll = (dirs: readonly string[]) =>
+    Promise.all(dirs.map((dir) => realPathAsFarAsItExists(resolve(dir))));
+  const [dirs, oneDrive] = await Promise.all([resolveAll(appDirs), resolveAll(oneDriveRoots)]);
   return {
     insideApp: dirs.some((dir) => isInside(foldCase(dir), foldCase(real))),
     gitRemote: await hasGitRemote(real),
+    sync: syncServiceOf(real, oneDrive),
   };
 }
 

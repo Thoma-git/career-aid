@@ -11,6 +11,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { createNodePlatform } from './node-platform';
 
+/** These tests never use the app's config folder. */
+const UNUSED_CONFIG_DIR = '/nonexistent/career-aid-config';
+
 const EXAMPLE = join(import.meta.dirname, '../../../../../examples/jane-doe');
 
 let dir = '';
@@ -24,7 +27,10 @@ afterEach(async () => {
 
 describe('openDataFolder on NodePlatform', () => {
   it('opens the Jane Doe example clean, and releases the lock', async () => {
-    const result = await openDataFolder(createNodePlatform({ appDirs: [] }), dir);
+    const result = await openDataFolder(
+      createNodePlatform({ appDirs: [], appConfigDir: UNUSED_CONFIG_DIR }),
+      dir,
+    );
     expect(result).toMatchObject({ outcome: 'opened', issues: [], quarantine: null });
     if (result.outcome !== 'opened' || result.lock.mode !== 'write')
       throw new Error(result.outcome);
@@ -35,7 +41,10 @@ describe('openDataFolder on NodePlatform', () => {
 
   it('moves a broken file to quarantine with reason.json', async () => {
     await writeFile(join(dir, 'profile', 'criteria.yaml'), 'weights: [\n');
-    const result = await openDataFolder(createNodePlatform({ appDirs: [] }), dir);
+    const result = await openDataFolder(
+      createNodePlatform({ appDirs: [], appConfigDir: UNUSED_CONFIG_DIR }),
+      dir,
+    );
     if (result.outcome !== 'opened' || result.lock.mode !== 'write')
       throw new Error(result.outcome);
     await result.lock.release();
@@ -77,7 +86,10 @@ describe('openDataFolder on NodePlatform', () => {
     );
     await writeFile(join(snapshot, 'cv.pdf'), 'abd');
 
-    const result = await openDataFolder(createNodePlatform({ appDirs: [] }), dir);
+    const result = await openDataFolder(
+      createNodePlatform({ appDirs: [], appConfigDir: UNUSED_CONFIG_DIR }),
+      dir,
+    );
     if (result.outcome !== 'opened' || result.lock.mode !== 'write')
       throw new Error(result.outcome);
     await result.lock.release();

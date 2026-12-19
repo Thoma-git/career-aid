@@ -1,0 +1,28 @@
+# 0039 — App config, sync folders and conflict copies
+
+Status: accepted · 2026-12-19 · Roadmap: M1.11, M1.13, M1.14, M1.15, M1.16 · Spec: §4 "First run" step 5, §4 "Sync clients", §15 "Multiple profiles" · Amends: [0029](0029-platform-and-file-io.md) (Platform members), [0036](0036-validation-on-open.md) (open result), [0038](0038-watcher.md) (watcher updates) · Builds on: [0013](0013-workspaces-and-search-sources-in-inbox.md), [0031](0031-repository-layer.md)
+
+## Context
+
+Spec §4 says the app remembers its known data folders in its own config file, in the OS's app-config folder and never in a data folder, with a display name and the last-opened time. It also says the app shows a one-time note when a data folder lies inside iCloud Drive, Dropbox, OneDrive or Google Drive, and lists the sync clients' conflict copies in the Repair Center. The spec doesn't say where the file is, what it holds, what happens when it is broken, how a sync folder is recognised, or what counts as a conflict copy. The owner chose all eight recommendations in the M1.11 question round on 2026-12-19.
+
+## Decision
+
+- **Where.** `Platform.appConfigDir()` names the folder. In the app it is Electron's `userData` (`~/.config/career-aid`, `%APPDATA%\career-aid`, `~/Library/Application Support/career-aid`), passed to `createNodePlatform` as a required option, so E2E runs can point it elsewhere. Core reaches it through `platform.folder(dir)`, with the same atomic writes and path checks as a data folder, and creates the folder on the first save.
+- **What.** `app-config.json`, app-written JSON with its own `schemaVersion` (1), independent of the data format: `{ app, schemaVersion, folders: [{ path, displayName, lastOpenedAt, syncNoteShownAt? }] }` (`AppConfig`, `KnownFolder`). "Last opened" is the entry with the newest `lastOpenedAt`. `displayName` is the manifest's `profileName` at each open. Paths are absolute and compared exactly, without case folding. The file is not a data file, so it has no JSON Schema in `docs/schema/`.
+- **The service.** `loadAppConfig(platform)` returns a store: `folders()` (newest first), `lastOpened()`, `recordOpen(path, displayName)`, `remove(path)` (the list only; files are never touched), `syncNote(path)` and `markSyncNoteShown(path)`. Changes run one after another; a failed save leaves the list as it was.
+- **A broken file** (not UTF-8, not JSON, the wrong shape) is moved to `.quarantine/<yyyy-mm-ddThhmmssZ>/app-config.json` inside the config folder with `moveToQuarantine`, and the list starts empty with a `config-quarantined` issue. No `reason.json` is written: the issue says why, and the app logs it. If the move fails, the file stays, nothing is saved this run (`saves: false`), and the changes hold in memory only. It is never written over.
+- **A newer file** (`schemaVersion` above the app's) is read as far as it fits, folder by folder, with unknown fields dropped, and is never written: `config-newer`, `saves: false`.
+- **UI language and appearance** stay in the renderer's localStorage until Settings moves them.
+- **Sync folders by path only.** `syncServiceOf(path, oneDriveRoots)` (core) looks at the resolved path's folder names, case-insensitively: `Library/Mobile Documents` and `iCloud Drive`/`iCloudDrive` (iCloud), `Dropbox` and `Dropbox (…)`, `OneDrive` and `OneDrive - …`, `My Drive`, `Meine Ablage` and `Google Drive`, and macOS's `Library/CloudStorage/<Service>-…`. A folder under a OneDrive root that Windows names in `OneDrive`, `OneDriveCommercial` or `OneDriveConsumer` counts too, whatever its name. `inspectLocation` returns it as `sync`, symlinks resolved. No sync client's settings are read. A miss only means the note isn't shown.
+- **The one-time note.** `syncNote(path)` returns the service while `syncNoteShownAt` is unset for that folder; `markSyncNoteShown` sets it. Showing the note is M1.14's and M1.16's work.
+- **Conflict copies.** `conflictOriginalOf(path)` maps a file that has no data-file path, but ends in a sync client's suffix, to the data file it copies: ` (…)` (Dropbox, Google Drive, Nextcloud, in any language), ` <n>` (iCloud), `-<NAME>` in capitals with an optional `-<n>` (OneDrive's computer name), and `.sync-conflict-<date>-<time>-<device>` (Syncthing). Posting texts and the manifest count as data files. `findConflictCopies(folder)` searches only folders a data-file path runs through, so snapshots, images, `.git/`, `.backups/`, `.quarantine/` and copies of whole folders are skipped.
+- **Reported, never touched.** `openDataFolder` returns them in `conflicts`, sorted by path, also for a read-only folder. The watcher sends a `conflict-copy` update once when one appears while the folder is open, and again if it goes and comes back.
+
+## Consequences
+
+- Nothing in the app calls `loadAppConfig` yet. M1.14 (first run) records each open and offers the last folder; M1.16 (profiles) lists, switches and removes folders and shows the sync note; Settings → Workspaces uses the same store.
+- M1.13's "sync conflict copy" fixture expects a `conflicts` entry and an unchanged file. M1.15 lists the copies in the Repair Center; keeping one side or discarding the copy needs an explicit confirmation there.
+- A user file whose name happens to look like a copy, such as `profile/profile (old).yaml`, is reported as a conflict copy. The Repair Center lets the user dismiss it.
+- A lowercase OneDrive computer name isn't recognised, and a folder named "Dropbox" that isn't one shows a needless note once. Both are accepted for a check that reads no client settings.
+- Two app instances can't race on the config: Electron's single-instance lock keeps one.

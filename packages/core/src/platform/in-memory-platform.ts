@@ -1,6 +1,7 @@
 // A Platform for tests: files live in memory, the clock moves only when told and randomness is
 // seeded, so every run is repeatable. It follows the same DataFolder contract as NodePlatform.
 
+import { syncServiceOf } from '../app-config/sync';
 import {
   type CommitMessage,
   GIT_DIR,
@@ -52,6 +53,8 @@ export interface InMemoryPlatformOptions {
   gitRemoteRepos?: string[];
   /** The installed git's version, as `git --version` prints its number; null: not installed. */
   gitVersion?: string | null;
+  /** What `appConfigDir` returns; default "/config/career-aid". */
+  appConfigDir?: string;
 }
 
 const trimSlashes = (path: string) => (path.length > 1 ? path.replace(/\/+$/, '') : path);
@@ -106,6 +109,7 @@ export class InMemoryPlatform implements Platform {
   /** The fake git: commits per data-folder root, like the `.git` folders on one disk. */
   private repos = new Map<string, FakeCommit[]>();
   private readonly gitVersion: string | null;
+  private readonly configDir: string;
   private timers: { at: number; seq: number; fn: () => void }[] = [];
   private timerSeq = 0;
 
@@ -117,7 +121,9 @@ export class InMemoryPlatform implements Platform {
     appDirs = [],
     gitRemoteRepos = [],
     gitVersion = '2.53.0',
+    appConfigDir = '/config/career-aid',
   }: InMemoryPlatformOptions = {}) {
+    this.configDir = trimSlashes(appConfigDir);
     this.gitVersion = gitVersion;
     this.appDirs = appDirs.map(trimSlashes);
     this.gitRemoteRepos = gitRemoteRepos.map(trimSlashes);
@@ -169,7 +175,12 @@ export class InMemoryPlatform implements Platform {
     return Promise.resolve({
       insideApp: this.appDirs.some((dir) => isWithin(path, dir)),
       gitRemote: this.gitRemoteRepos.some((dir) => isWithin(path, dir)),
+      sync: syncServiceOf(path),
     });
+  }
+
+  appConfigDir(): string {
+    return this.configDir;
   }
 
   now(): Date {
