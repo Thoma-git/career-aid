@@ -4,7 +4,7 @@ Started 2026-12-08 · Owner: Thoma-git · Decisions: [0012](decisions/0012-roadm
 
 This is the single place that tracks progress from an empty repository to a polished v1.0. The spec says **what** to build; this file says **in which order, in which steps, and how each step is checked**. Evidence (spike results, demo notes) goes to [`milestones.md`](milestones.md); decisions go to [`decisions/`](decisions/).
 
-> **▶ Current step:** M1.12 — Locale presets
+> **▶ Current step:** M1.13 — Corruption fixtures
 
 ---
 
@@ -215,7 +215,7 @@ Spec §4, §5, §15 (profiles, locale presets), §17 M1. 🔒
 - [x] **M1.9b** · M · Validation on open, step 5: reference checks with suggested fixes (application whose job is missing, variant pointing to a deleted profile item, snapshot with missing files or a changed hash, file `id` differing from its folder), with `DataFolder.sha256` (decision 0037). 🔒 — 2026-12-19, PR #70
 - [x] **M1.10** · M · Watcher (chokidar): ignores own writes by hash, temp files, `.lock`, `.git/`, `.backups/`, `.quarantine/`; external edits are revalidated and reindexed. — 2026-12-19, PR #71
 - [x] **M1.11** · M · App config in the OS config dir (known folders, display name, last opened); sync-folder detection (iCloud, Dropbox, OneDrive, Google Drive) with a one-time note; conflict-copy detection into the Repair Center. — 2026-12-19, PR #72
-- [ ] **M1.12** · M · Locale presets: the preset mechanism with `de-CH` (default) and `en-international`, and `Intl` formatting helpers; the manifest's `locale` picks the preset. M8.3 adds the other three.
+- [x] **M1.12** · M · Locale presets: the preset mechanism with `de-CH` (default) and `en-international`, and `Intl` formatting helpers; the manifest's `locale` picks the preset. M8.3 adds the other three. — 2026-12-19, PR #73
 - [ ] **M1.13** · M · The ten corruption fixtures in `tests/fixtures/` (missing manifest, invalid YAML, wrong field type, newer/older `schemaVersion`, missing directory, dangling reference, tampered snapshot, stale lock, sync conflict copy), each with a test of its expected outcome. No test deletes or overwrites user data.
 - [ ] **M1.14** · M · First-run UI: welcome, UI language, Create / Open / Try with example data (temp copy of Jane Doe, clearly marked demo). Opening takes the lock (M1.4); a held lock shows the read-only banner with its reason and **Take over** (`takeOver()`), and a cleared stale lock is logged (decision 0030).
 - [ ] **M1.15a** · M · Apply suggested fixes (added on 2026-12-19, decision 0037), in core: `restore-file` from a backup or the version history, `remove-reference` from a CV variant, `set-id` to the folder or file name; each re-reads the file first and writes under the lock. 🔒
