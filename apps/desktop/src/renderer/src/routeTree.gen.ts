@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as RepairRouteImport } from './routes/repair'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as StatisticsRouteImport } from './routes/statistics'
+import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as CvsIndexRouteImport } from './routes/cvs.index'
 import { Route as DocumentsIndexRouteImport } from './routes/documents.index'
 import { Route as InboxIndexRouteImport } from './routes/inbox.index'
@@ -42,6 +43,11 @@ const SettingsRoute = SettingsRouteImport.update({
 const StatisticsRoute = StatisticsRouteImport.update({
   id: '/statistics',
   path: '/statistics',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WelcomeRoute = WelcomeRouteImport.update({
+  id: '/welcome',
+  path: '/welcome',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CvsIndexRoute = CvsIndexRouteImport.update({
@@ -100,6 +106,7 @@ export interface FileRoutesByFullPath {
   '/repair': typeof RepairRoute
   '/settings': typeof SettingsRouteWithChildren
   '/statistics': typeof StatisticsRoute
+  '/welcome': typeof WelcomeRoute
   '/settings/about': typeof SettingsAboutRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
   '/settings/language': typeof SettingsLanguageRoute
@@ -115,6 +122,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/repair': typeof RepairRoute
   '/statistics': typeof StatisticsRoute
+  '/welcome': typeof WelcomeRoute
   '/settings/about': typeof SettingsAboutRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
   '/settings/language': typeof SettingsLanguageRoute
@@ -132,6 +140,7 @@ export interface FileRoutesById {
   '/repair': typeof RepairRoute
   '/settings': typeof SettingsRouteWithChildren
   '/statistics': typeof StatisticsRoute
+  '/welcome': typeof WelcomeRoute
   '/settings/about': typeof SettingsAboutRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
   '/settings/language': typeof SettingsLanguageRoute
@@ -150,6 +159,7 @@ export interface FileRouteTypes {
     | '/repair'
     | '/settings'
     | '/statistics'
+    | '/welcome'
     | '/settings/about'
     | '/settings/appearance'
     | '/settings/language'
@@ -165,6 +175,7 @@ export interface FileRouteTypes {
     | '/'
     | '/repair'
     | '/statistics'
+    | '/welcome'
     | '/settings/about'
     | '/settings/appearance'
     | '/settings/language'
@@ -181,6 +192,7 @@ export interface FileRouteTypes {
     | '/repair'
     | '/settings'
     | '/statistics'
+    | '/welcome'
     | '/settings/about'
     | '/settings/appearance'
     | '/settings/language'
@@ -198,6 +210,7 @@ export interface RootRouteChildren {
   RepairRoute: typeof RepairRoute
   SettingsRoute: typeof SettingsRouteWithChildren
   StatisticsRoute: typeof StatisticsRoute
+  WelcomeRoute: typeof WelcomeRoute
   CvsIndexRoute: typeof CvsIndexRoute
   DocumentsIndexRoute: typeof DocumentsIndexRoute
   InboxIndexRoute: typeof InboxIndexRoute
@@ -234,6 +247,13 @@ declare module '@tanstack/react-router' {
       path: '/statistics'
       fullPath: '/statistics'
       preLoaderRoute: typeof StatisticsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/welcome': {
+      id: '/welcome'
+      path: '/welcome'
+      fullPath: '/welcome'
+      preLoaderRoute: typeof WelcomeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/cvs/': {
@@ -332,6 +352,7 @@ const rootRouteChildren: RootRouteChildren = {
   RepairRoute: RepairRoute,
   SettingsRoute: SettingsRouteWithChildren,
   StatisticsRoute: StatisticsRoute,
+  WelcomeRoute: WelcomeRoute,
   CvsIndexRoute: CvsIndexRoute,
   DocumentsIndexRoute: DocumentsIndexRoute,
   InboxIndexRoute: InboxIndexRoute,

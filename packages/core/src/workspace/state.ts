@@ -75,6 +75,11 @@ export const ActionResult = z.union([
   }),
   /** `takeOver()` found the lock changed since it was shown: still held, with the new holder. */
   z.strictObject({ outcome: z.literal('still-locked'), reason: LockHeldReason }),
+  /**
+   * `recreateManifest()` found another process holding the folder's lock: there is no take-over
+   * to offer, so the person closes it there and opens it again.
+   */
+  z.strictObject({ outcome: z.literal('in-use'), reason: LockHeldReason }),
   /** `recreateManifest()` or `takeOver()` with nothing to act on. */
   z.strictObject({ outcome: z.literal('nothing-to-do') }),
   z.strictObject({

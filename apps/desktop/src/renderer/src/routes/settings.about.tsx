@@ -4,18 +4,13 @@ import { useTranslation } from 'react-i18next';
 
 import { Skeleton } from '@/components/ui/skeleton';
 import { APP_NAME } from '@/lib/app-name';
-import { trpc } from '@/trpc';
+import { systemInfoQuery } from '@/lib/system';
 
 export const Route = createFileRoute('/settings/about')({ component: About });
 
 function About() {
   const { t } = useTranslation();
-  const info = useQuery({
-    queryKey: ['system', 'info'],
-    queryFn: () => trpc.system.info.query(),
-    // The version doesn't change while the app runs.
-    staleTime: Infinity,
-  });
+  const info = useQuery(systemInfoQuery);
   return (
     <section aria-labelledby="settings-about" className="flex flex-col gap-3">
       <h2 id="settings-about" className="text-section-title">

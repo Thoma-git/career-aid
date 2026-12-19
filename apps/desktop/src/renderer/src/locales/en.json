@@ -3,6 +3,15 @@
     "unreadable": "career-aid couldn't read its version.",
     "version": "Version {{version}}"
   },
+  "banner": {
+    "createOwn": "Create your own workspace",
+    "demo": "Example data. Changes are thrown away when you close the app.",
+    "heldElsewhere": "Opened read-only: career-aid on {{host}} has this folder open.",
+    "heldHere": "Opened read-only: another career-aid on this computer has this folder open.",
+    "newerSchema": "Opened read-only: a newer version of career-aid saved this folder. Update the app to make changes.",
+    "stillLocked": "It's still in use there. Close it in the other career-aid, then try again.",
+    "takeOver": "Take over"
+  },
   "cvs": {
     "empty": {
       "description": "Create a General CV from your master profile, then tailor copies for applications.",
@@ -126,5 +135,86 @@
       "description": "Start one from a job in the Inbox.",
       "title": "No applications yet"
     }
+  },
+  "welcome": {
+    "create": {
+      "action": "Choose folder…",
+      "hint": "An empty folder, for example ~/Documents/career-aid",
+      "title": "Create a new data folder"
+    },
+    "demo": "Try with example data (Jane Doe)",
+    "footer": "Local · open source · version {{version}}",
+    "footerNoVersion": "Local · open source",
+    "intro": "Everything stays in one folder on this computer. You choose it; you can back it up, move it or sync it at any time.",
+    "lastFolder": {
+      "failed": "career-aid couldn't read it. Open it again, or choose another folder.",
+      "lockedNeedsMigration": "Another career-aid has it open, and it needs an update first. Open it again to take over.",
+      "manifestInvalid": "Its career-aid.json can't be read. Open it again to write a new one.",
+      "manifestMissing": "Its career-aid.json is missing. Open it again to write a new one.",
+      "notADataFolder": "It isn't a data folder any more. Open another folder, or create a new one.",
+      "title": "career-aid couldn't open «{{name}}» this time."
+    },
+    "notice": {
+      "gitRemote": {
+        "action": "Continue",
+        "description": "Anything you push goes to that remote too. Keep personal data out of shared repositories.",
+        "title": "This folder is inside a git repository with a remote."
+      },
+      "inUse": {
+        "description": "Close it there, then open the folder again.",
+        "title": "Another career-aid has this folder open."
+      },
+      "locked": {
+        "description": "Taking over lets this window write; the other one then can't save. Your data is unchanged.",
+        "elsewhere": "career-aid on {{host}} has this folder open, and it needs an update first.",
+        "here": "Another career-aid on this computer has this folder open, and it needs an update first."
+      },
+      "manifest": {
+        "action": "Write a new career-aid.json",
+        "description": "Your other files stay as they are."
+      },
+      "manifestInvalid": {
+        "title": "This folder's career-aid.json can't be read."
+      },
+      "manifestMissing": {
+        "title": "This folder has no career-aid.json."
+      },
+      "notADataFolder": {
+        "description": "Choose the folder that holds career-aid.json, or create a new data folder.",
+        "title": "This isn't a career-aid data folder."
+      },
+      "nothingToDo": "Nothing to do here any more. Choose a folder again.",
+      "refused": {
+        "alreadyDataFolder": {
+          "description": "Open it with Open folder… instead.",
+          "title": "This folder is already a data folder."
+        },
+        "insideApp": {
+          "description": "Choose a folder outside the app, for example in Documents.",
+          "title": "This folder belongs to career-aid itself."
+        },
+        "locked": {
+          "description": "Another career-aid started using it a moment ago. Choose another folder.",
+          "title": "This folder is in use."
+        },
+        "notADirectory": {
+          "description": "Choose a folder instead.",
+          "title": "That's a file, not a folder."
+        },
+        "notEmpty": {
+          "description": "Pick an empty folder, or open an existing data folder instead.",
+          "title": "This folder isn't empty."
+        }
+      }
+    },
+    "open": {
+      "action": "Open folder…",
+      "hint": "From another computer or a backup, for example",
+      "title": "Open an existing data folder"
+    },
+    "title": "Your job search, in one place"
+  },
+  "workspace": {
+    "failed": "career-aid couldn't do that. Your data is unchanged; try again."
   }
 }
