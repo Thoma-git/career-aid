@@ -175,7 +175,8 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
     log(`${what} failed: ${error instanceof Error ? error.name : typeof error}${codeOf(error)}`);
   };
 
-  async function closeCurrent(): Promise<void> {
+  /** Close the open folder; `next` is the folder replacing it, which a demo discard must spare. */
+  async function closeCurrent(next?: string): Promise<void> {
     const closing = current;
     current = null;
     if (!closing) return;
@@ -184,7 +185,9 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
       if (!closing.demo) await closing.opened.history.flush().catch(failed('history flush'));
       await lock.release().catch(failed('lock release'));
     }
-    if (closing.demo) await deps.demo.discard(closing.root).catch(failed('demo discard'));
+    if (closing.demo && closing.root !== next) {
+      await deps.demo.discard(closing.root).catch(failed('demo discard'));
+    }
     log(`data folder closed${closing.demo ? ' (demo)' : ''}`);
   }
 
@@ -237,6 +240,8 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
           readOnly: result.reason,
           issues: { files: 0, references: 0, conflicts: 0 },
         };
+        // The folder open until now closes only once this one has opened.
+        await closeCurrent(root);
         current = { root, demo, opened: null, state };
         lastFolder = null;
         return { outcome: 'opened', state, warnings };
@@ -267,6 +272,8 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
       readOnly: lock.mode === 'read-only' ? lock.reason : null,
       issues,
     };
+    // The folder open until now closes only once this one has opened.
+    await closeCurrent(root);
     current = { root, demo, opened: result, state };
     lastFolder = null;
     log(
@@ -316,8 +323,7 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
     }
     log('lock taken over');
     logCleared(taken.cleared);
-    // Nothing to release: the read-only folder held no lock, and the new one goes into the open.
-    current = null;
+    // The read-only folder held no lock; it is replaced once the new open succeeds.
     return openAt(root, { demo, lock: taken });
   }
 
@@ -341,25 +347,27 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
     state: () =>
       serial(() => Promise.resolve<SessionState>(current?.state ?? { status: 'none', lastFolder })),
 
-    create: (language) =>
-      serial(async () => {
-        const root = await deps.pickFolder('create');
-        if (root === null) return { outcome: 'cancelled' };
-        await closeCurrent();
-        return createAt(root, language);
-      }),
+    // The picker runs outside the queue, so a dialog left open never holds up `close` on quit.
+    // The open folder stays open until the picked one has opened.
+    create: async (language) => {
+      const root = await deps.pickFolder('create');
+      if (root === null) return { outcome: 'cancelled' };
+      return serial(() => createAt(root, language));
+    },
 
-    open: () =>
-      serial(async () => {
-        const root = await deps.pickFolder('open');
-        if (root === null) return { outcome: 'cancelled' };
-        await closeCurrent();
+    open: async () => {
+      const root = await deps.pickFolder('open');
+      if (root === null) return { outcome: 'cancelled' };
+      return serial(async () => {
+        // Its own lock would make it read-only: it is open already.
+        if (current?.root === root)
+          return { outcome: 'opened', state: current.state, warnings: [] };
         return openAt(root);
-      }),
+      });
+    },
 
     openDemo: () =>
       serial(async () => {
-        await closeCurrent();
         pending = null;
         return openAt(await deps.demo.create(), { demo: true });
       }),
@@ -374,7 +382,17 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
         if (result.outcome === 'locked') {
           return { outcome: 'still-locked', reason: result.reason };
         }
-        return openAt(root);
+        const reopened = await openAt(root);
+        // An older manifest is left for the migration; if that still gives no usable manifest,
+        // recreating again would change nothing.
+        if (
+          result.outcome === 'not-needed' &&
+          (reopened.outcome === 'manifest-missing' || reopened.outcome === 'manifest-invalid')
+        ) {
+          pending = null;
+          return { outcome: 'nothing-to-do' };
+        }
+        return reopened;
       }),
 
     takeOver: () =>

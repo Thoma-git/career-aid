@@ -199,6 +199,48 @@ describe('workspace session: open', () => {
     await expect(session.state()).resolves.toMatchObject({ root: '/b', name: 'Other' });
   });
 
+  it('keeps the open folder when create refuses the picked one', async () => {
+    const { session, platform } = await setup({ picks: ['/a', '/a'] });
+    await existing(platform, '/a');
+    await session.open();
+    await expect(session.create('en')).resolves.toMatchObject({ outcome: 'refused' });
+    await expect(session.state()).resolves.toMatchObject({ root: '/a', readOnly: null });
+    expect(await platform.folder('/a').kindOf(LOCK_PATH)).toBe('file');
+  });
+
+  it('keeps the open folder when the picked one does not open', async () => {
+    const { session, platform } = await setup({ picks: ['/a', '/empty'] });
+    await existing(platform, '/a');
+    await platform.folder('/empty').mkdir('');
+    await session.open();
+    await expect(session.open()).resolves.toMatchObject({ outcome: 'not-a-data-folder' });
+    await expect(session.state()).resolves.toMatchObject({ root: '/a', readOnly: null });
+  });
+
+  it('opening the open folder again keeps it writable', async () => {
+    const { session, platform } = await setup({ picks: ['/a', '/a'] });
+    await existing(platform, '/a');
+    await session.open();
+    await expect(session.open()).resolves.toMatchObject({
+      outcome: 'opened',
+      state: { root: '/a', readOnly: null },
+    });
+  });
+
+  it('closes while the folder picker is still open', async () => {
+    const platform = new InMemoryPlatform({ now: NOW });
+    await existing(platform, '/a');
+    const { session, pickFolder } = await setup({ platform, picks: ['/a'] });
+    await session.open();
+    let answer: (path: string | null) => void = () => undefined;
+    pickFolder.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+    const picking = session.open();
+    await session.close();
+    expect(await platform.folder('/a').kindOf(LOCK_PATH)).toBeNull();
+    answer(null);
+    await expect(picking).resolves.toEqual({ outcome: 'cancelled' });
+  });
+
   it('logs a cleared stale lock with why, pid, host and start time', async () => {
     const { session, platform, log } = await setup({ picks: ['/d'] });
     const folder = await existing(platform, '/d');
@@ -240,6 +282,27 @@ describe('workspace session: recreate manifest', () => {
       state: { root: '/d', name: 'jane' },
     });
     expect(await folder.kindOf('career-aid.json')).toBe('file');
+  });
+
+  it('recreates a manifest a migration broke, then opens the folder', async () => {
+    const { session, platform } = await setup({
+      picks: ['/d'],
+      openOptions: {
+        target: SCHEMA_VERSION + 1,
+        migrations: [
+          {
+            to: SCHEMA_VERSION + 1,
+            description: 'test',
+            manifest: (m) => ({ ...(m as object), locale: 'xx' }),
+          },
+        ],
+      },
+    });
+    await existing(platform, '/d');
+    await expect(session.open()).resolves.toMatchObject({ outcome: 'manifest-invalid' });
+    // The migration wrote the broken manifest at the new version, so recreating replaces it.
+    await expect(session.recreateManifest('en')).resolves.toMatchObject({ outcome: 'opened' });
+    await expect(session.recreateManifest('en')).resolves.toEqual({ outcome: 'nothing-to-do' });
   });
 
   it('has nothing to recreate without such an open first', async () => {
