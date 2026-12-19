@@ -37,15 +37,27 @@ interface Setup {
   settle: () => Promise<void>;
 }
 
+interface SetupOptions {
+  jobs?: string[];
+  /** Files written before the folder is opened, by path. */
+  files?: Record<string, string>;
+  folder?: (f: DataFolder) => DataFolder;
+}
+
 async function setup({
-  jobs = [] as string[],
-  folder = (f: DataFolder) => f,
-} = {}): Promise<Setup> {
+  jobs = [],
+  files = {},
+  folder = (f) => f,
+}: SetupOptions = {}): Promise<Setup> {
   const platform = new InMemoryPlatform({ now: '2026-12-19T10:15:03Z' });
   const made = await createDataFolder(platform, ROOT, FIELDS);
   for (const id of jobs) {
     await made.lock.folder.mkdir(`jobs/${id}`);
     await made.lock.folder.writeAtomic(jobPath(id), jobYaml(id));
+  }
+  for (const [path, text] of Object.entries(files)) {
+    await made.lock.folder.mkdir(path.slice(0, path.lastIndexOf('/')));
+    await made.lock.folder.writeAtomic(path, text);
   }
   await made.lock.release();
   const result = await openDataFolder(platform, ROOT);
@@ -124,6 +136,57 @@ describe('watchDataFolder', () => {
     await settle();
     expect(index.jobs.get(JOB)?.title).toBe('Edited by hand');
     expect(updates).toEqual([{ type: 'updated', path: jobPath(JOB) }]);
+  });
+
+  it('updates the index on a posting text written through its folder', async () => {
+    const { watcher, updates, index, settle } = await setup({ jobs: [JOB] });
+    await watcher.repository.folder.mkdir(`jobs/${JOB}/posting`);
+    await watcher.repository.folder.writeAtomic(postingTextPath(JOB), 'Terraform\n');
+    expect(index.search('terraform').map((h) => h.id)).toEqual([JOB]);
+    await settle();
+    expect(updates).toEqual([]);
+  });
+
+  it('forgets the hash of an own write that failed', async () => {
+    let failing = true;
+    const { watcher, outside, updates, index, settle } = await setup({
+      jobs: [JOB],
+      folder: (f) =>
+        wrapFolder(f, {
+          writeAtomic: (path, text) =>
+            failing ? Promise.reject(new FileError('io', path)) : f.writeAtomic(path, text),
+        }),
+    });
+    const text = jobYaml(JOB, 'Same text');
+    await expect(watcher.repository.folder.writeAtomic(jobPath(JOB), text)).rejects.toThrow();
+    failing = false;
+    // Another program then writes exactly what the failed write would have.
+    await outside.writeAtomic(jobPath(JOB), text);
+    await settle();
+    expect(index.jobs.get(JOB)?.title).toBe('Same text');
+    expect(updates).toEqual([{ type: 'updated', path: jobPath(JOB) }]);
+  });
+
+  it('asks for a reopen when the folder itself goes', async () => {
+    const { platform, updates, settle } = await setup();
+    platform.removeTree(ROOT);
+    await settle();
+    expect(updates).toEqual([{ type: 'reopen-needed', path: '' }]);
+  });
+
+  it('asks for a reopen when another app replaces the lock within the debounce', async () => {
+    const { platform, outside, updates, settle } = await setup();
+    platform.removeTree(`${ROOT}/${LOCK_PATH}`);
+    await outside.createExclusive(LOCK_PATH, '{"pid": 2}\n');
+    await settle();
+    expect(updates).toEqual([{ type: 'reopen-needed', path: LOCK_PATH }]);
+  });
+
+  it('drops a usage log that was there at open when its folder is removed by hand', async () => {
+    const { platform, updates, settle } = await setup({ files: { 'usage/2026-12.jsonl': '' } });
+    platform.removeTree(`${ROOT}/usage`);
+    await settle();
+    expect(updates).toEqual([{ type: 'removed', path: 'usage/2026-12.jsonl' }]);
   });
 
   it('ignores an outside write that leaves the content as the index has it', async () => {
@@ -208,9 +271,9 @@ describe('watchDataFolder', () => {
     expect(updates).toEqual([{ type: 'reopen-needed', path: 'career-aid.json' }]);
   });
 
-  it('asks for a reopen when the lock file goes, and ignores it otherwise', async () => {
+  it('asks for a reopen when the lock file goes, not when it is rewritten unchanged', async () => {
     const { platform, outside, updates, settle } = await setup();
-    await outside.writeAtomic(LOCK_PATH, '{}\n');
+    await outside.writeAtomic(LOCK_PATH, await outside.readText(LOCK_PATH));
     await settle();
     expect(updates).toEqual([]);
     platform.removeTree(`${ROOT}/${LOCK_PATH}`);

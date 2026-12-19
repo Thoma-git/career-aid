@@ -82,8 +82,11 @@ class Watchers {
   /** Report a change at an absolute path, after the current task, like a real watch. */
   emit(type: WatchEvent['type'], abs: string): void {
     for (const watcher of this.all) {
-      if (abs === watcher.root || !isWithin(abs, watcher.root)) continue;
-      const path = abs.slice(watcher.root === '/' ? 1 : watcher.root.length + 1);
+      if (!isWithin(abs, watcher.root)) continue;
+      // The watched folder itself: only its removal is news.
+      if (abs === watcher.root && type !== 'remove-dir') continue;
+      const path =
+        abs === watcher.root ? '' : abs.slice(watcher.root === '/' ? 1 : watcher.root.length + 1);
       if (isWatchIgnored(path)) continue;
       void Promise.resolve().then(() => {
         if (watcher.open) watcher.listener({ type, path });

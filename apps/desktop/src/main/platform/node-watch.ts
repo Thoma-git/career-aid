@@ -53,13 +53,33 @@ export async function watchFolder(
   let open = true;
   watcher.on('all', (event, path) => {
     const type = TYPES[event];
-    const rel = dataPath(slashes(path));
-    if (open && type && rel !== null) listener({ type, path: rel });
+    const rel = slashes(path);
+    // The watched folder itself is "" (or "." on some backends): only its removal is reported.
+    if (type === 'remove-dir' && (rel === '' || rel === '.')) {
+      if (open) listener({ type, path: '' });
+      return;
+    }
+    if (open && type && dataPath(rel) !== null) listener({ type, path: rel });
   });
-  watcher.on('error', (error) => {
-    if (open) onError?.(new FileError('io', '', { cause: error }));
+  // An error before the first scan is done fails the watch instead of leaving it waiting.
+  let starting = true;
+  const ready = new Promise<void>((resolve, reject) => {
+    watcher.once('ready', resolve);
+    watcher.on('error', (error) => {
+      const failure = new FileError('io', '', { cause: error });
+      if (starting) reject(failure);
+      else if (open) onError?.(failure);
+    });
   });
-  await new Promise<void>((resolve) => watcher.once('ready', resolve));
+  try {
+    await ready;
+  } catch (error) {
+    open = false;
+    await watcher.close();
+    throw error;
+  } finally {
+    starting = false;
+  }
   return {
     close: async () => {
       open = false;

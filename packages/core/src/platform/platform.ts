@@ -128,7 +128,8 @@ export interface DataFolder {
 
 /**
  * A change in a watched folder. `change`: a file was created or replaced. `remove`: a file is gone.
- * `remove-dir`: a folder is gone; the files in it may or may not be reported one by one.
+ * `remove-dir`: a folder is gone, `""` for the watched folder itself; the files in it may or may
+ * not be reported one by one.
  */
 export interface WatchEvent {
   type: 'change' | 'remove' | 'remove-dir';

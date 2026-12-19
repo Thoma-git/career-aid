@@ -84,6 +84,13 @@ export function describeWatchContract(name: string, open: () => Promise<WatchHar
       await watch.close();
     });
 
+    it('reports the watched folder itself going as "" ', async () => {
+      const { events, watch, removeTree, wait } = await watching();
+      await removeTree('');
+      await waitFor(wait, () => has(events, 'remove-dir', ''));
+      await watch.close();
+    });
+
     it('reports nothing after close', async () => {
       const { folder, events, watch, wait } = await watching();
       await watch.close();
