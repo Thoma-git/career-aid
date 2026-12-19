@@ -1,0 +1,17 @@
+id: 01JFC0RRAPT10N000000000002
+jobId: 01JFC0RRAPT10N000000000001
+createdAt: 2026-12-11T10:00:00+01:00
+status: submitted
+statusHistory:
+  - status: interested
+    at: 2026-12-11T10:00:00+01:00
+  - status: submitted
+    at: 2026-12-12T09:00:00+01:00
+checklist: []
+letterIds: []
+submissions: []
+rounds: []
+processKnown: false
+contacts: []
+reminders: []
+notes: ''

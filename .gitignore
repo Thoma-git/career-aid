@@ -11,6 +11,8 @@ career-aid.json
 .quarantine/
 .backups/
 .lock
+# The stale-lock corruption fixture (roadmap M1.13) needs one.
+!tests/fixtures/**/.lock
 .env*
 !.env.example
 
