@@ -5,6 +5,7 @@ import { InMemoryPlatform } from './in-memory-platform';
 import { newId } from './platform';
 import { describeDataFolderContract } from './testing/data-folder-contract';
 import { describeGitRepoContract } from './testing/git-repo-contract';
+import { describeWatchContract } from './testing/watch-contract';
 
 describeDataFolderContract('InMemoryPlatform', () =>
   Promise.resolve(new InMemoryPlatform().folder('/data')),
@@ -12,6 +13,18 @@ describeDataFolderContract('InMemoryPlatform', () =>
 describeGitRepoContract('InMemoryPlatform', () =>
   Promise.resolve(new InMemoryPlatform().folder('/data')),
 );
+
+describeWatchContract('InMemoryPlatform', () => {
+  const platform = new InMemoryPlatform();
+  return Promise.resolve({
+    folder: platform.folder('/data'),
+    removeTree: (path: string) => {
+      platform.removeTree(`/data/${path}`);
+      return Promise.resolve();
+    },
+    wait: () => Promise.resolve(),
+  });
+});
 
 describe('InMemoryPlatform', () => {
   it('has a settable clock that only moves when told', () => {

@@ -211,6 +211,24 @@ describe('DataIndex', () => {
     expect(index.search('ben')).toEqual([]);
   });
 
+  it('lists the paths of the files it holds, posting texts included', () => {
+    const index = createDataIndex();
+    index.put({ kind: 'job', key: { 'job-id': JOB }, value: job(JOB) });
+    index.put({ kind: 'job', key: { 'job-id': JOB2 }, value: job(JOB2) });
+    index.put({ kind: 'profile', key: {}, value: sampleValue('profile') });
+    index.setPostingText(JOB, 'Posting');
+    expect(index.paths()).toEqual([
+      `jobs/${JOB}/job.yaml`,
+      `jobs/${JOB}/posting/text.md`,
+      `jobs/${JOB2}/job.yaml`,
+      'profile/profile.yaml',
+    ]);
+    index.remove({ kind: 'job', key: { 'job-id': JOB } });
+    index.setPostingText(JOB, undefined);
+    index.remove({ kind: 'profile', key: {} });
+    expect(index.paths()).toEqual([`jobs/${JOB2}/job.yaml`]);
+  });
+
   it('filters by kind and caps the number of hits', () => {
     const index = createDataIndex();
     index.put({ kind: 'job', key: { 'job-id': JOB }, value: job(JOB) });

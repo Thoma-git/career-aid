@@ -4,7 +4,8 @@
 // watcher.
 import MiniSearch from 'minisearch';
 
-import type { FileKey } from '../repository/paths';
+import { compareCodeUnits } from '../platform/platform';
+import { type FileKey, pathFor, postingTextPath } from '../repository/paths';
 import type { FileValue } from '../repository/repository';
 import type { Application } from '../schema/application';
 import type { Company } from '../schema/company';
@@ -103,6 +104,8 @@ export interface DataIndex {
    * file itself goes, so a job written again finds its text.
    */
   setPostingText(jobId: string, text: string | undefined): void;
+  /** The data-folder paths of the files it holds, posting texts included, sorted. */
+  paths(): string[];
   /** Full-text search, best first; case, accents and "ß"/"ss" don't matter. */
   search(query: string, options?: SearchOptions): SearchHit[];
 }
@@ -142,6 +145,8 @@ export function createDataIndex(): DataIndex {
   const applications = new Map<string, Application>();
   const contacts = new Map<string, Contact>();
   const postingTexts = new Map<string, string>();
+  /** The path of every file held, for the watcher when a whole folder goes (decision 0038). */
+  const held = new Set<string>();
 
   const mini = new MiniSearch<SearchDoc>({
     fields: ['title', 'company', 'text'],
@@ -256,17 +261,26 @@ export function createDataIndex(): DataIndex {
     put(entry: IndexEntry) {
       // The table holds one handler per kind; TypeScript can't pair the union's key and value.
       (handlers[entry.kind].put as (key: unknown, value: unknown) => void)(entry.key, entry.value);
+      held.add(pathFor(entry.kind, entry.key));
     },
 
     remove(entry: IndexKey) {
       (handlers[entry.kind].remove as (key: unknown) => void)(entry.key);
+      held.delete(pathFor(entry.kind, entry.key));
     },
 
     setPostingText(jobId: string, text: string | undefined) {
-      if (text === undefined) postingTexts.delete(jobId);
-      else postingTexts.set(jobId, text);
+      if (text === undefined) {
+        postingTexts.delete(jobId);
+        held.delete(postingTextPath(jobId));
+      } else {
+        postingTexts.set(jobId, text);
+        held.add(postingTextPath(jobId));
+      }
       indexJob(jobId);
     },
+
+    paths: () => [...held].sort(compareCodeUnits),
 
     search(query: string, { kinds, limit }: SearchOptions = {}): SearchHit[] {
       const wanted = kinds === undefined ? undefined : new Set<unknown>(kinds);

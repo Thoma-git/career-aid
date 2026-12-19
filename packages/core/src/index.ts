@@ -68,12 +68,15 @@ export {
   type FolderLocation,
   type Platform,
   type ProcessInfo,
+  type Watch,
+  type WatchEvent,
   BACKUPS_DIR,
   assertBackupPath,
   assertQuarantineMove,
   QUARANTINE_DIR,
   byName,
   dataPathSegments,
+  isWatchIgnored,
   newId,
   readTextIfExists,
 } from './platform/platform';
@@ -213,3 +216,9 @@ export {
   type VariantRef,
   checkReferences,
 } from './validation/references';
+export {
+  type DataFolderWatcher,
+  type WatcherOptions,
+  type WatcherUpdate,
+  watchDataFolder,
+} from './watcher/watcher';

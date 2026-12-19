@@ -2,7 +2,8 @@
 // outside world. It grows step by step: clock, randomness and data-folder files (M1.3), and what
 // the data-folder lock needs (M1.4, decision 0030), and where a new data folder may go (M1.5,
 // decision 0031), and binary files and pruning of zip backups (M1.6a, decision 0032), and git
-// and a timer for version history (M1.6b, decision 0033), and file hashes (M1.9b, decision 0037).
+// and a timer for version history (M1.6b, decision 0033), and file hashes (M1.9b, decision 0037),
+// and a watch on the folder (M1.10, decision 0038).
 
 import { RelativePath } from '../schema/shared';
 import type { GitRepo } from './git';
@@ -113,6 +114,30 @@ export interface DataFolder {
   moveToQuarantine(path: string, dest: string): Promise<void>;
   /** The folder's git repository, `.git/` at its root (decision 0033). */
   git(): GitRepo;
+  /**
+   * Watch the folder for changes by anyone, this process included (spec §4 "Watcher", decision
+   * 0038). Paths {@link isWatchIgnored} skips are never reported. Resolves once the watch is
+   * running; the folder must exist. Events come in the order the platform sees them, and one change
+   * may be reported more than once.
+   */
+  watch(
+    listener: (event: WatchEvent) => void,
+    onError?: (error: FileError) => void,
+  ): Promise<Watch>;
+}
+
+/**
+ * A change in a watched folder. `change`: a file was created or replaced. `remove`: a file is gone.
+ * `remove-dir`: a folder is gone; the files in it may or may not be reported one by one.
+ */
+export interface WatchEvent {
+  type: 'change' | 'remove' | 'remove-dir';
+  path: string;
+}
+
+export interface Watch {
+  /** Stop watching; no event arrives after this resolves. */
+  close(): Promise<void>;
 }
 
 /** Where zip backups live (spec §4 "Backups"). */
@@ -120,6 +145,20 @@ export const BACKUPS_DIR = '.backups';
 
 /** Where files that failed validation are moved (spec §4 "Validation on open"). */
 export const QUARANTINE_DIR = '.quarantine';
+
+/** Folders a watch never looks into (spec §4 "Watcher"). */
+const UNWATCHED_DIRS: ReadonlySet<string> = new Set(['.git', BACKUPS_DIR, QUARANTINE_DIR]);
+/** An atomic write's temp file, `<file>.tmp-<ulid>` (decision 0029). */
+const TEMP_FILE = /\.tmp-[0-9A-HJKMNP-TV-Z]{26}$/;
+
+/**
+ * Whether a watch skips a data-folder path: anything in `.git/`, `.backups/` or `.quarantine/`
+ * at the top, and atomic-write temp files anywhere. `.lock` is reported: its removal matters.
+ */
+export function isWatchIgnored(path: string): boolean {
+  const [first] = path.split('/');
+  return (first !== undefined && UNWATCHED_DIRS.has(first)) || TEMP_FILE.test(path);
+}
 
 /**
  * Check a quarantine move: the source is a data path outside `.quarantine/`, the destination lies
@@ -234,6 +273,7 @@ export function wrapFolder(folder: DataFolder, overrides: Partial<DataFolder> = 
     removeBackup: (path) => folder.removeBackup(path),
     moveToQuarantine: (path, dest) => folder.moveToQuarantine(path, dest),
     git: () => folder.git(),
+    watch: (listener, onError) => folder.watch(listener, onError),
     ...overrides,
   };
 }

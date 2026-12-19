@@ -1,6 +1,6 @@
 # 0035 — The in-memory index
 
-Status: accepted · 2026-12-18 · Roadmap: M1.8, M1.9, M1.10 · Spec: §2 "Storage", §4 step 6, §7, §12 · Builds on: [0005](0005-files-and-in-memory-index.md), [0031](0031-repository-layer.md)
+Status: accepted · 2026-12-18 · Roadmap: M1.8, M1.9, M1.10 · Spec: §2 "Storage", §4 step 6, §7, §12 · Builds on: [0005](0005-files-and-in-memory-index.md), [0031](0031-repository-layer.md) · Amended by: [0038](0038-watcher.md) (paths)
 
 ## Context
 
