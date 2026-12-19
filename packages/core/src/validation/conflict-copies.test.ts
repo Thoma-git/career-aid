@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { InMemoryPlatform } from '../platform/in-memory-platform';
+import { FileError, wrapFolder } from '../platform/platform';
 import { SAMPLE_ID } from '../repository/testing/sample-key';
 import { conflictOriginalOf, findConflictCopies } from './conflict-copies';
 
@@ -98,6 +99,24 @@ describe('findConflictCopies', () => {
     await folder.mkdir(`jobs/${JOB} (1)`);
     await folder.writeAtomic(`jobs/${JOB} (1)/job (1).yaml`, 'x');
     expect(await findConflictCopies(folder)).toEqual([]);
+  });
+
+  it('skips a folder that is gone by the time it is listed', async () => {
+    const platform = new InMemoryPlatform();
+    const real = platform.folder('/data');
+    await real.mkdir(`jobs/${JOB}`);
+    await real.writeAtomic('profile (1).yaml', 'x');
+    const folder = wrapFolder(real, {
+      list: (dir) =>
+        dir === `jobs/${JOB}` ? Promise.reject(new FileError('not-found', dir)) : real.list(dir),
+    });
+    expect(await findConflictCopies(folder)).toEqual([]);
+  });
+
+  it('passes on a disk error', async () => {
+    const real = new InMemoryPlatform().folder('/data');
+    const folder = wrapFolder(real, { list: (dir) => Promise.reject(new FileError('io', dir)) });
+    await expect(findConflictCopies(folder)).rejects.toMatchObject({ code: 'io' });
   });
 
   it('finds nothing in an empty folder', async () => {

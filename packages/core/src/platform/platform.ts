@@ -6,7 +6,7 @@
 // and a watch on the folder (M1.10, decision 0038), and the app's config folder and sync-folder
 // detection (M1.11, decision 0039).
 
-import type { SyncService } from '../app-config/sync';
+import type { SyncService } from './sync';
 import { RelativePath } from '../schema/shared';
 import type { GitRepo } from './git';
 import { encodeUlid } from './ulid';

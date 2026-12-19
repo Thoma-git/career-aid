@@ -2,15 +2,26 @@
 // each with its display name, when it was last opened and whether the sync note was shown. It
 // lives in `app-config.json` in the OS's app-config folder (`Platform.appConfigDir`), never in a
 // data folder. A broken file is moved to that folder's `.quarantine/`, never written over; a file
-// from a newer app is read as far as it fits and never written.
+// from a newer app is read as far as it fits and never written. No config problem stops the app.
 import { z } from 'zod';
 
 import { jsonText } from '../json';
-import { type DataFolder, FileError, type Platform } from '../platform/platform';
+import {
+  type DataFolder,
+  FileError,
+  type FileErrorCode,
+  type Platform,
+} from '../platform/platform';
 import { createSerial } from '../platform/serial';
+import type { SyncService } from '../platform/sync';
+import { RepositoryError, readWith } from '../repository/repository';
 import { ISODateTime, Text } from '../schema/shared';
-import { type Failure, freeQuarantineDir, moveIntoQuarantine } from '../validation/quarantine';
-import { type SyncService } from './sync';
+import {
+  type Failure,
+  describeFailure,
+  failureIssues,
+  quarantineOne,
+} from '../validation/quarantine';
 
 export const APP_CONFIG_FILE = 'app-config.json';
 
@@ -41,22 +52,23 @@ export const AppConfig = z.strictObject({
 export type AppConfig = z.infer<typeof AppConfig>;
 
 /** What a newer app's config is read for: its version, then each folder as far as it fits. */
-const NewerHead = z.looseObject({ app: z.literal('career-aid'), schemaVersion: z.int() });
-const NewerFolder = z
-  .looseObject(KnownFolder.shape)
-  .transform(({ path, displayName, lastOpenedAt, syncNoteShownAt }) => ({
-    path,
-    displayName,
-    lastOpenedAt,
-    ...(syncNoteShownAt !== undefined && { syncNoteShownAt }),
-  }));
+const NewerHead = z.looseObject({
+  app: z.literal('career-aid'),
+  schemaVersion: z.int(),
+  folders: z.array(z.unknown()).catch([]),
+});
+/** A plain object drops the fields a newer app added. */
+const NewerFolder = z.object(KnownFolder.shape);
 
 export type AppConfigIssue =
   /**
    * The file didn't parse or fit, and the list starts empty. `quarantinedTo` is its new path in
-   * the config folder, or null if it couldn't be moved; then nothing is saved this run.
+   * the config folder, or null if it couldn't be moved (a folder in its place, a file another
+   * program holds); then nothing is saved this run.
    */
   | { kind: 'config-quarantined'; quarantinedTo: string | null; failure: Failure }
+  /** The file couldn't be read (a disk error, a link out of the folder): left alone, not saved. */
+  | { kind: 'config-unreadable'; code: FileErrorCode }
   /** Written by a newer app: read as far as it fits, never saved ("update the app"). */
   | { kind: 'config-newer'; found: number; supported: number };
 
@@ -79,19 +91,13 @@ export interface AppConfigStore {
   markSyncNoteShown(path: string): Promise<void>;
 }
 
-export interface LoadAppConfigOptions {
-  /** Wraps the config folder (tests make writes or moves fail). */
-  folder?: (folder: DataFolder) => DataFolder;
-}
-
 type Loaded = { folders: KnownFolder[]; issue: AppConfigIssue | null; saves: boolean };
 
 /** Read the app's config from `platform.appConfigDir()`; a missing file is an empty list. */
 export async function loadAppConfig(
   platform: Pick<Platform, 'appConfigDir' | 'folder' | 'now' | 'inspectLocation'>,
-  { folder: wrap = (f) => f }: LoadAppConfigOptions = {},
 ): Promise<AppConfigStore> {
-  const folder = wrap(platform.folder(platform.appConfigDir()));
+  const folder = platform.folder(platform.appConfigDir());
   const loaded = await read(platform, folder);
   let folders = loaded.folders;
   const serial = createSerial();
@@ -126,14 +132,11 @@ export async function loadAppConfig(
         displayName,
         lastOpenedAt: platform.now().toISOString(),
       });
-      await change((current) => {
-        const old = current.find((f) => f.path === path);
-        const kept = old?.syncNoteShownAt;
-        return [
-          ...current.filter((f) => f.path !== path),
-          { ...entry, ...(kept !== undefined && { syncNoteShownAt: kept }) },
-        ];
-      });
+      // The old entry's `syncNoteShownAt` stays; everything else is the new entry's.
+      await change((current) => [
+        ...current.filter((f) => f.path !== path),
+        { ...current.find((f) => f.path === path), ...entry },
+      ]);
     },
     remove: async (path) => {
       let found = false;
@@ -157,36 +160,28 @@ export async function loadAppConfig(
 }
 
 async function read(platform: Pick<Platform, 'now'>, folder: DataFolder): Promise<Loaded> {
-  let text: string;
-  try {
-    text = await folder.readText(APP_CONFIG_FILE);
-  } catch (error) {
-    // No folder or no file yet: the first run.
-    if (error instanceof FileError && error.code === 'not-found') {
-      return { folders: [], issue: null, saves: true };
-    }
-    if (!(error instanceof FileError) || error.code !== 'not-utf8') throw error;
-    return quarantine(platform, folder, { code: 'parse', issues: [] });
-  }
-
   let value: unknown;
   try {
-    value = JSON.parse(text);
-  } catch {
-    return quarantine(platform, folder, { code: 'parse', issues: [] });
+    value = await readWith(folder, APP_CONFIG_FILE, z.unknown());
+  } catch (error) {
+    if (error instanceof RepositoryError) {
+      // No folder or no file yet: the first run.
+      if (error.code === 'not-found') return { folders: [], issue: null, saves: true };
+      return quarantine(platform, folder, describeFailure(error));
+    }
+    if (error instanceof FileError) {
+      return { folders: [], issue: { kind: 'config-unreadable', code: error.code }, saves: false };
+    }
+    throw error;
   }
 
   const head = NewerHead.safeParse(value);
   if (head.success && head.data.schemaVersion > APP_CONFIG_VERSION) {
-    const list = (head.data as { folders?: unknown }).folders;
-    const folders = Array.isArray(list)
-      ? list.flatMap((item) => {
-          const parsed = NewerFolder.safeParse(item);
-          return parsed.success ? [parsed.data] : [];
-        })
-      : [];
     return {
-      folders,
+      folders: head.data.folders.flatMap((item) => {
+        const parsed = NewerFolder.safeParse(item);
+        return parsed.success ? [parsed.data] : [];
+      }),
       issue: {
         kind: 'config-newer',
         found: head.data.schemaVersion,
@@ -200,11 +195,7 @@ async function read(platform: Pick<Platform, 'now'>, folder: DataFolder): Promis
   if (config.success) return { folders: config.data.folders, issue: null, saves: true };
   return quarantine(platform, folder, {
     code: 'schema',
-    issues: config.error.issues.map(({ path, code, message }) => ({
-      path: path.map((key) => (typeof key === 'number' ? key : String(key))),
-      code,
-      message,
-    })),
+    issues: failureIssues(config.error.issues),
   });
 }
 
@@ -214,11 +205,10 @@ async function quarantine(
   folder: DataFolder,
   failure: Failure,
 ): Promise<Loaded> {
-  const dest = `${await freeQuarantineDir(folder, platform.now())}/${APP_CONFIG_FILE}`;
-  const moved = await moveIntoQuarantine(folder, APP_CONFIG_FILE, dest);
+  const quarantinedTo = await quarantineOne(folder, APP_CONFIG_FILE, platform.now());
   return {
     folders: [],
-    issue: { kind: 'config-quarantined', quarantinedTo: moved ? dest : null, failure },
-    saves: moved,
+    issue: { kind: 'config-quarantined', quarantinedTo, failure },
+    saves: quarantinedTo !== null,
   };
 }

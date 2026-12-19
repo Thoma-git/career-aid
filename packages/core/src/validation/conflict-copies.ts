@@ -3,10 +3,19 @@
 // `profile-DESKTOP-1.yaml`. A conflict copy is a file whose path no data file has, but which ends
 // in a sync client's suffix that, once removed, leaves the path of one. They are listed for the
 // Repair Center and never changed here.
-import { type DataFolder, compareCodeUnits } from '../platform/platform';
-import { matchPath, matchPostingTextPath, templateOf } from '../repository/paths';
+import {
+  type DataFolder,
+  type DirEntry,
+  compareCodeUnits,
+  isNoPlainFile,
+} from '../platform/platform';
+import {
+  POSTING_TEXT_SEGMENTS,
+  dataKindOf,
+  matchPostingTextPath,
+  templateOf,
+} from '../repository/paths';
 import { DATA_FILES, type DataFileKindName } from '../schema/files';
-import { ULID_PATTERN } from '../schema/shared';
 
 export interface ConflictCopy {
   kind: 'conflict-copy';
@@ -16,11 +25,9 @@ export interface ConflictCopy {
   original: string;
 }
 
-const KINDS = Object.keys(DATA_FILES) as DataFileKindName[];
-
 /** A path a data file or a posting text has. */
 const isDataPath = (path: string): boolean =>
-  matchPostingTextPath(path) !== null || KINDS.some((kind) => matchPath(kind, path) !== null);
+  dataKindOf(path) !== null || matchPostingTextPath(path) !== null;
 
 /** What sync clients add to the name, before the extension, to the end of the name. */
 const SUFFIXES: readonly RegExp[] = [
@@ -61,8 +68,8 @@ export function conflictOriginalOf(path: string): string | null {
 
 /** One regex per path segment of every data-file path, posting texts included. */
 const SEGMENTS: readonly (readonly RegExp[])[] = [
-  ...KINDS.map((kind) => templateOf(kind).segments),
-  [/^jobs$/, new RegExp(`^${ULID_PATTERN}$`), /^posting$/, /^text\.md$/],
+  ...(Object.keys(DATA_FILES) as DataFileKindName[]).map((kind) => templateOf(kind).segments),
+  POSTING_TEXT_SEGMENTS,
 ];
 
 /**
@@ -74,7 +81,16 @@ export async function findConflictCopies(folder: DataFolder): Promise<ConflictCo
   const found: ConflictCopy[] = [];
 
   async function walk(dir: string, depth: number, templates: readonly (readonly RegExp[])[]) {
-    for (const entry of await folder.list(dir)) {
+    let entries: DirEntry[];
+    try {
+      entries = await folder.list(dir);
+    } catch (error) {
+      // Gone or replaced since its parent was listed (a sync client at work): nothing to find.
+      if (isNoPlainFile(error)) return;
+      throw error;
+    }
+    const subfolders: Promise<void>[] = [];
+    for (const entry of entries) {
       const path = dir === '' ? entry.name : `${dir}/${entry.name}`;
       if (entry.kind === 'file') {
         const original = conflictOriginalOf(path);
@@ -83,9 +99,11 @@ export async function findConflictCopies(folder: DataFolder): Promise<ConflictCo
         const next = templates.filter(
           (segments) => segments.length > depth + 1 && segments[depth]?.test(entry.name),
         );
-        if (next.length > 0) await walk(path, depth + 1, next);
+        if (next.length > 0) subfolders.push(walk(path, depth + 1, next));
       }
     }
+    // Sibling folders are listed side by side (500 job folders); the result is sorted at the end.
+    await Promise.all(subfolders);
   }
 
   await walk('', 0, SEGMENTS);

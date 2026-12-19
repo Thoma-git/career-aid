@@ -5,10 +5,9 @@ export {
   type AppConfigIssue,
   type AppConfigStore,
   KnownFolder,
-  type LoadAppConfigOptions,
   loadAppConfig,
 } from './app-config/app-config';
-export { SYNC_SERVICES, type SyncService, syncServiceOf } from './app-config/sync';
+export { SYNC_SERVICES, type SyncService, syncServiceOf } from './platform/sync';
 export { assertNever } from './assert-never';
 export {
   BackupError,

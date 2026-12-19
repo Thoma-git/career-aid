@@ -326,7 +326,9 @@ export async function inspectLocation(
   return {
     insideApp: dirs.some((dir) => isInside(foldCase(dir), foldCase(real))),
     gitRemote: await hasGitRemote(real),
-    sync: syncServiceOf(real, oneDrive),
+    sync: oneDrive.some((dir) => isInside(foldCase(dir), foldCase(real)))
+      ? 'onedrive'
+      : syncServiceOf(real),
   };
 }
 

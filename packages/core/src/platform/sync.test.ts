@@ -35,11 +35,4 @@ describe('syncServiceOf', () => {
   ])('finds no service for %s', (path) => {
     expect(syncServiceOf(path)).toBeNull();
   });
-
-  it('counts a folder under a OneDrive root from the environment, whatever its name', () => {
-    const roots = ['D:\\Sync\\Work Files'];
-    expect(syncServiceOf('D:\\Sync\\Work Files\\career-aid', roots)).toBe('onedrive');
-    expect(syncServiceOf('d:\\sync\\work files', roots)).toBe('onedrive');
-    expect(syncServiceOf('D:\\Sync\\Work Files 2\\career-aid', roots)).toBeNull();
-  });
 });

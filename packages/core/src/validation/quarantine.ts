@@ -32,12 +32,19 @@ export function describeFailure(error: RepositoryError): Failure {
   return {
     code: error.code === 'schema' ? 'schema' : 'parse',
     ...(error.line !== undefined && { line: error.line }),
-    issues: error.issues.map(({ path, code, message }) => ({
-      path: path.map((key) => (typeof key === 'number' ? key : String(key))),
-      code,
-      message,
-    })),
+    issues: failureIssues(error.issues),
   };
+}
+
+/** Schema issues (Zod's or a RepositoryError's) as a {@link Failure} lists them. */
+export function failureIssues(
+  issues: readonly { path: readonly PropertyKey[]; code: string; message: string }[],
+): Failure['issues'] {
+  return issues.map(({ path, code, message }) => ({
+    path: path.map((key) => (typeof key === 'number' ? key : String(key))),
+    code,
+    message,
+  }));
 }
 
 export const QuarantineReason = z.strictObject({
@@ -110,10 +117,23 @@ export async function quarantineFiles(
 }
 
 /**
+ * Move one file to a new quarantine folder of its own, under its own path, without a
+ * `reason.json` (the app config, decision 0039). Returns where it now is, or null if it stayed.
+ */
+export async function quarantineOne(
+  folder: DataFolder,
+  path: string,
+  at: Date,
+): Promise<string | null> {
+  const dest = `${await freeQuarantineDir(folder, at)}/${path}`;
+  return (await moveIntoQuarantine(folder, path, dest)) ? dest : null;
+}
+
+/**
  * Move one file; false if it stayed. A move can fail after the rename (a folder sync error), so
  * on failure the file counts as moved if it is now at `dest` and gone from `path`.
  */
-export async function moveIntoQuarantine(
+async function moveIntoQuarantine(
   folder: DataFolder,
   path: string,
   dest: string,
@@ -134,7 +154,7 @@ export async function moveIntoQuarantine(
  * `.quarantine/<stamp>` for a run at `at`, or `<stamp>-2`, `-3` … if a run in the same second made
  * one already.
  */
-export async function freeQuarantineDir(folder: DataFolder, at: Date): Promise<string> {
+async function freeQuarantineDir(folder: DataFolder, at: Date): Promise<string> {
   const stamp = utcStamp(at);
   for (let n = 1; ; n++) {
     const dir = `${QUARANTINE_DIR}/${stamp}${n > 1 ? `-${String(n)}` : ''}`;

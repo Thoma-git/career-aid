@@ -331,8 +331,19 @@ describe('watchDataFolder', () => {
     await settle();
     expect(updates).toEqual([
       { type: 'conflict-copy', path: 'profile/profile 2.yaml', original: 'profile/profile.yaml' },
+      { type: 'conflict-copy-removed', path: 'profile/profile 2.yaml' },
       { type: 'conflict-copy', path: 'profile/profile 2.yaml', original: 'profile/profile.yaml' },
     ]);
+  });
+
+  it('says a conflict copy is gone when its folder is removed by hand', async () => {
+    const { platform, outside, updates, settle } = await setup({ jobs: [JOB] });
+    const copy = `jobs/${JOB}/job (1).yaml`;
+    await outside.writeAtomic(copy, 'x\n');
+    await settle();
+    platform.removeTree(`${ROOT}/jobs/${JOB}`);
+    await settle();
+    expect(updates).toContainEqual({ type: 'conflict-copy-removed', path: copy });
   });
 
   it('reports a failed read as an error, without content', async () => {

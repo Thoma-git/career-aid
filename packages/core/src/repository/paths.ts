@@ -83,6 +83,13 @@ export function pathFor<K extends DataFileKindName>(kind: K, key: FileKey<K>): s
   });
 }
 
+const KINDS = Object.keys(DATA_FILES) as DataFileKindName[];
+
+/** The data-file kind a path has, or null for any other path (a posting text included). */
+export function dataKindOf(path: string): DataFileKindName | null {
+  return KINDS.find((kind) => templateOf(kind).regex.test(path)) ?? null;
+}
+
 /** The key of a path of this kind, or null if the path has another shape. */
 export function matchPath<K extends DataFileKindName>(kind: K, path: string): FileKey<K> | null {
   const { names, regex } = templateOf(kind);
@@ -102,6 +109,13 @@ export function postingTextPath(jobId: string): string {
 }
 
 const POSTING_TEXT = new RegExp(`^jobs/(${ULID_PATTERN})/posting/text\\.md$`);
+
+/** One regex per segment of a posting-text path, like a template's `segments`. */
+export const POSTING_TEXT_SEGMENTS: readonly RegExp[] = [
+  ...templateOf('job').segments.slice(0, -1),
+  /^posting$/,
+  /^text\.md$/,
+];
 
 /** The job id of a posting-text path ({@link postingTextPath}), or null for any other path. */
 export function matchPostingTextPath(path: string): string | null {

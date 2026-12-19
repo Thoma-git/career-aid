@@ -1,7 +1,7 @@
 // A Platform for tests: files live in memory, the clock moves only when told and randomness is
 // seeded, so every run is repeatable. It follows the same DataFolder contract as NodePlatform.
 
-import { syncServiceOf } from '../app-config/sync';
+import { syncServiceOf } from './sync';
 import {
   type CommitMessage,
   GIT_DIR,
@@ -55,6 +55,8 @@ export interface InMemoryPlatformOptions {
   gitVersion?: string | null;
   /** What `appConfigDir` returns; default "/config/career-aid". */
   appConfigDir?: string;
+  /** Folders `inspectLocation` reports as OneDrive's, whatever their name (Windows names them). */
+  oneDriveRoots?: string[];
 }
 
 const trimSlashes = (path: string) => (path.length > 1 ? path.replace(/\/+$/, '') : path);
@@ -110,6 +112,7 @@ export class InMemoryPlatform implements Platform {
   private repos = new Map<string, FakeCommit[]>();
   private readonly gitVersion: string | null;
   private readonly configDir: string;
+  private readonly oneDriveRoots: string[];
   private timers: { at: number; seq: number; fn: () => void }[] = [];
   private timerSeq = 0;
 
@@ -122,7 +125,9 @@ export class InMemoryPlatform implements Platform {
     gitRemoteRepos = [],
     gitVersion = '2.53.0',
     appConfigDir = '/config/career-aid',
+    oneDriveRoots = [],
   }: InMemoryPlatformOptions = {}) {
+    this.oneDriveRoots = oneDriveRoots.map(trimSlashes);
     this.configDir = trimSlashes(appConfigDir);
     this.gitVersion = gitVersion;
     this.appDirs = appDirs.map(trimSlashes);
@@ -175,7 +180,9 @@ export class InMemoryPlatform implements Platform {
     return Promise.resolve({
       insideApp: this.appDirs.some((dir) => isWithin(path, dir)),
       gitRemote: this.gitRemoteRepos.some((dir) => isWithin(path, dir)),
-      sync: syncServiceOf(path),
+      sync: this.oneDriveRoots.some((dir) => isWithin(path, dir))
+        ? 'onedrive'
+        : syncServiceOf(path),
     });
   }
 

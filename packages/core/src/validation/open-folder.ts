@@ -18,9 +18,8 @@ import {
 import { type DataFolder, type Platform, compareCodeUnits } from '../platform/platform';
 import { ensureLayout, hasLayout, missingLayout } from '../repository/layout';
 import { checkManifest, readManifestHead } from '../repository/manifest-head';
-import { matchPath } from '../repository/paths';
+import { dataKindOf } from '../repository/paths';
 import { type Repository, RepositoryError, createRepository } from '../repository/repository';
-import { DATA_FILES, type DataFileKindName } from '../schema/files';
 import { type Manifest, SCHEMA_VERSION } from '../schema/manifest';
 import {
   type Failure,
@@ -95,8 +94,6 @@ export type OpenResult =
   | OpenedFolder;
 
 type Settings = Required<Omit<OpenOptions, 'history'>> & Pick<OpenOptions, 'history'>;
-
-const KINDS = Object.keys(DATA_FILES) as DataFileKindName[];
 
 /**
  * Open the data folder at `root`, an absolute path, and run the checks of spec §4 in order. The
@@ -275,7 +272,7 @@ async function checkNotIndexed(repository: Repository): Promise<RepositoryError[
 }
 
 /** A path one of the data-file kinds names: YAML, JSON or JSON Lines, never a posting text. */
-const isDataFile = (path: string): boolean => KINDS.some((kind) => matchPath(kind, path) !== null);
+const isDataFile = (path: string): boolean => dataKindOf(path) !== null;
 
 async function release(lock: LockResult): Promise<void> {
   if (lock.mode === 'write') await lock.release().catch(() => undefined);

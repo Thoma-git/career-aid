@@ -10,6 +10,14 @@ const CONFIG_DIR = '/config/career-aid';
 const newPlatform = () => new InMemoryPlatform({ now: '2026-12-19T10:00:00Z' });
 const configFolder = (platform: InMemoryPlatform) => platform.folder(CONFIG_DIR);
 
+/** The platform, with some of its folder's methods replaced. */
+const failing = (platform: InMemoryPlatform, overrides: Partial<DataFolder>) => ({
+  appConfigDir: () => platform.appConfigDir(),
+  now: () => platform.now(),
+  inspectLocation: (path: string) => platform.inspectLocation(path),
+  folder: (root: string) => wrapFolder(platform.folder(root), overrides),
+});
+
 async function savedConfig(platform: InMemoryPlatform): Promise<AppConfig> {
   return AppConfig.parse(JSON.parse(await configFolder(platform).readText(APP_CONFIG_FILE)));
 }
@@ -100,12 +108,9 @@ describe('loadAppConfig', () => {
 
   it('keeps the list as it was when a write fails', async () => {
     const platform = newPlatform();
-    const config = await loadAppConfig(platform, {
-      folder: (folder: DataFolder) =>
-        wrapFolder(folder, {
-          writeAtomic: (path) => Promise.reject(new FileError('io', path)),
-        }),
-    });
+    const config = await loadAppConfig(
+      failing(platform, { writeAtomic: (path) => Promise.reject(new FileError('io', path)) }),
+    );
     await expect(config.recordOpen('/data', 'Jane Doe')).rejects.toMatchObject({ code: 'io' });
     expect(config.folders()).toEqual([]);
   });
@@ -165,6 +170,16 @@ describe('loadAppConfig', () => {
       expect(config.saves).toBe(true);
     });
 
+    it('is left alone when a folder stands in its place, and nothing is saved', async () => {
+      const platform = newPlatform();
+      await configFolder(platform).mkdir(APP_CONFIG_FILE);
+      const config = await loadAppConfig(platform);
+      expect(config.issue).toMatchObject({ kind: 'config-quarantined', quarantinedTo: null });
+      expect(config.saves).toBe(false);
+      await config.recordOpen('/data', 'Jane Doe');
+      expect(await configFolder(platform).kindOf(APP_CONFIG_FILE)).toBe('directory');
+    });
+
     it('uses a new quarantine folder for a second broken file in the same second', async () => {
       const platform = newPlatform();
       await configFolder(platform).writeAtomic(APP_CONFIG_FILE, '{');
@@ -179,18 +194,29 @@ describe('loadAppConfig', () => {
     it('that cannot be moved stays where it is, and is not written over', async () => {
       const platform = newPlatform();
       await configFolder(platform).writeAtomic(APP_CONFIG_FILE, '{');
-      const config = await loadAppConfig(platform, {
-        folder: (folder) =>
-          wrapFolder(folder, {
-            moveToQuarantine: (path) => Promise.reject(new FileError('io', path)),
-          }),
-      });
+      const config = await loadAppConfig(
+        failing(platform, {
+          moveToQuarantine: (path) => Promise.reject(new FileError('io', path)),
+        }),
+      );
       expect(config.issue).toMatchObject({ kind: 'config-quarantined', quarantinedTo: null });
       expect(config.saves).toBe(false);
       await config.recordOpen('/data', 'Jane Doe');
       expect(config.folders()).toHaveLength(1);
       expect(await configFolder(platform).readText(APP_CONFIG_FILE)).toBe('{');
     });
+  });
+
+  it('leaves a file it cannot read alone, and saves nothing', async () => {
+    const platform = newPlatform();
+    await configFolder(platform).writeAtomic(APP_CONFIG_FILE, jsonText({}));
+    const config = await loadAppConfig(
+      failing(platform, { readText: (path) => Promise.reject(new FileError('io', path)) }),
+    );
+    expect(config.issue).toEqual({ kind: 'config-unreadable', code: 'io' });
+    expect(config.saves).toBe(false);
+    await config.recordOpen('/data', 'Jane Doe');
+    expect(await configFolder(platform).readText(APP_CONFIG_FILE)).toBe(jsonText({}));
   });
 
   describe('a config from a newer app', () => {
@@ -257,6 +283,13 @@ describe('loadAppConfig', () => {
       // Shown stays shown after the next open and in the saved file.
       await config.recordOpen(synced, 'Jane Doe');
       expect(await (await loadAppConfig(platform)).syncNote(synced)).toBeNull();
+    });
+
+    it('is due inside a OneDrive folder the platform names, whatever its name', async () => {
+      const platform = new InMemoryPlatform({ oneDriveRoots: ['/home/jane/Work Files'] });
+      const config = await loadAppConfig(platform);
+      expect(await config.syncNote('/home/jane/Work Files/career-aid')).toBe('onedrive');
+      expect(await config.syncNote('/home/jane/Work Files 2/career-aid')).toBeNull();
     });
 
     it('is due for a folder not yet listed, and marking it does nothing then', async () => {
