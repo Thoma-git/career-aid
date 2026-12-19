@@ -2,8 +2,8 @@
 // process. This part covers the clock, randomness, data-folder files, what the lock needs
 // (decision 0030) and where a new data folder may go (decision 0031); later steps add the watcher,
 // keychain, HTTP and the Typst CLI. Binary files and the zip-backup delete are decision 0032; git
-// and the timer for version history are decision 0033.
-import { randomBytes } from 'node:crypto';
+// and the timer for version history are decision 0033; file hashes are decision 0037.
+import { createHash, randomBytes } from 'node:crypto';
 import { lstat, mkdir, open, readFile, readdir, realpath, stat, unlink } from 'node:fs/promises';
 import { hostname } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
@@ -121,6 +121,22 @@ class NodeDataFolder implements DataFolder {
 
   writeAtomicBytes(path: string, bytes: Uint8Array): Promise<void> {
     return this.write(path, bytes);
+  }
+
+  async sha256(path: string): Promise<string> {
+    const abs = await this.resolve(path, false);
+    return fs(path, async () => {
+      const handle = await open(abs, 'r');
+      try {
+        const hash = createHash('sha256');
+        for await (const chunk of handle.createReadStream({ autoClose: false })) {
+          hash.update(chunk as Buffer);
+        }
+        return hash.digest('hex');
+      } finally {
+        await handle.close();
+      }
+    });
   }
 
   async list(dir: string): Promise<DirEntry[]> {

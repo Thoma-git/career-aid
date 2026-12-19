@@ -2,7 +2,7 @@
 // outside world. It grows step by step: clock, randomness and data-folder files (M1.3), and what
 // the data-folder lock needs (M1.4, decision 0030), and where a new data folder may go (M1.5,
 // decision 0031), and binary files and pruning of zip backups (M1.6a, decision 0032), and git
-// and a timer for version history (M1.6b, decision 0033).
+// and a timer for version history (M1.6b, decision 0033), and file hashes (M1.9b, decision 0037).
 
 import { RelativePath } from '../schema/shared';
 import type { GitRepo } from './git';
@@ -77,6 +77,11 @@ export interface DataFolder {
   readBytes(path: string): Promise<Uint8Array>;
   /** {@link writeAtomic} for bytes. */
   writeAtomicBytes(path: string, bytes: Uint8Array): Promise<void>;
+  /**
+   * A file's SHA-256 as lowercase hex, read in chunks so a large PDF needn't fit in memory
+   * (snapshot hashes, spec §9; decision 0037). Fails like {@link readBytes}.
+   */
+  sha256(path: string): Promise<string>;
   /** The entries of a folder, sorted by name. */
   list(dir: string): Promise<DirEntry[]>;
   /** What is at a path, or null if nothing is. */
@@ -208,6 +213,7 @@ export function wrapFolder(folder: DataFolder, overrides: Partial<DataFolder> = 
     writeAtomic: (path, text) => folder.writeAtomic(path, text),
     readBytes: (path) => folder.readBytes(path),
     writeAtomicBytes: (path, bytes) => folder.writeAtomicBytes(path, bytes),
+    sha256: (path) => folder.sha256(path),
     list: (dir) => folder.list(dir),
     kindOf: (path) => folder.kindOf(path),
     mkdir: (dir) => folder.mkdir(dir),

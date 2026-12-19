@@ -255,6 +255,7 @@ describe('openDataFolder: steps 3 to 7', () => {
     expect(result.createdDirs).toEqual([]);
     expect(result.missingDirs).toEqual([]);
     expect(result.issues).toEqual([]);
+    expect(result.references).toEqual([]);
     expect(result.quarantine).toBeNull();
     expect(result.index.search('engineer').map((hit) => hit.id)).toEqual([JOB]);
     await expect(
@@ -365,6 +366,36 @@ describe('openDataFolder: steps 3 to 7', () => {
     expect(result.quarantine).toBeNull();
     expect(await folder.readText('profile/criteria.yaml')).toBe('weights: 3\n');
     expect(await folder.kindOf('.quarantine')).toBeNull();
+  });
+
+  it('reports dangling references with their fixes (step 5), also when read-only', async () => {
+    const { platform, folder } = await created();
+    const repo = createRepository(folder);
+    // An application whose job is gone, and a job whose id differs from its folder.
+    await repo.write(
+      'application',
+      { 'app-id': JOB2 },
+      sampleValue('application', { id: JOB2, jobId: JOB2, submissions: [] }),
+    );
+    await repo.write('job', { 'job-id': JOB }, sampleValue('job', { id: JOB2 }));
+    await lockByOther(platform, ROOT);
+
+    const result = opened(await openDataFolder(platform, ROOT));
+    expect(result.lock.mode).toBe('read-only');
+    expect(result.references).toEqual([
+      {
+        kind: 'missing-job',
+        path: `applications/${JOB2}/application.yaml`,
+        jobId: JOB2,
+        fix: { kind: 'restore-file', path: `jobs/${JOB2}/job.yaml` },
+      },
+      {
+        kind: 'id-mismatch',
+        path: `jobs/${JOB}/job.yaml`,
+        id: JOB2,
+        fix: { kind: 'set-id', id: JOB },
+      },
+    ]);
   });
 
   it('lists missing folders instead of creating them when read-only', async () => {

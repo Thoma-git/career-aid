@@ -113,6 +113,7 @@ export function describeDataFolderContract(name: string, open: () => Promise<Dat
         await expectCode(f.removeIfUnchanged(path, ''), 'invalid-path');
         await expectCode(f.readBytes(path), 'invalid-path');
         await expectCode(f.writeAtomicBytes(path, new Uint8Array()), 'invalid-path');
+        await expectCode(f.sha256(path), 'invalid-path');
       },
     );
 
@@ -124,6 +125,7 @@ export function describeDataFolderContract(name: string, open: () => Promise<Dat
       await expectCode(f.removeIfUnchanged('', ''), 'invalid-path');
       await expectCode(f.readBytes(''), 'invalid-path');
       await expectCode(f.writeAtomicBytes('', new Uint8Array()), 'invalid-path');
+      await expectCode(f.sha256(''), 'invalid-path');
     });
 
     it('creates a file exclusively, once', async () => {
@@ -184,6 +186,30 @@ export function describeDataFolderContract(name: string, open: () => Promise<Dat
       await expectCode(f.writeAtomicBytes('jobs', new Uint8Array()), 'not-a-file');
       await f.writeAtomicBytes('jobs/a.pdf', new Uint8Array([1]));
       expect(await f.list('jobs')).toEqual([{ name: 'a.pdf', kind: 'file' }]);
+    });
+
+    it('hashes a file with SHA-256, as lowercase hex', async () => {
+      const f = await open();
+      await f.writeAtomicBytes('empty.pdf', new Uint8Array());
+      expect(await f.sha256('empty.pdf')).toBe(
+        'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+      );
+      await f.writeAtomic('abc.md', 'abc');
+      expect(await f.sha256('abc.md')).toBe(
+        'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
+      );
+      // One million "a": larger than one read, so a reader in chunks must join them right.
+      await f.writeAtomicBytes('big.pdf', new Uint8Array(1_000_000).fill(0x61));
+      expect(await f.sha256('big.pdf')).toBe(
+        'cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0',
+      );
+    });
+
+    it('reports the same errors for a hash as for a read', async () => {
+      const f = await open();
+      await f.mkdir('jobs');
+      await expectCode(f.sha256('missing.pdf'), 'not-found');
+      await expectCode(f.sha256('jobs'), 'not-a-file');
     });
 
     it('removes a backup zip, and nothing else', async () => {

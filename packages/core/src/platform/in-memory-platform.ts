@@ -216,6 +216,11 @@ class InMemoryFolder implements DataFolder {
     return node.bytes.slice();
   }
 
+  async sha256(path: string): Promise<string> {
+    const digest = await crypto.subtle.digest('SHA-256', await this.readBytes(path));
+    return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+  }
+
   async writeAtomicBytes(path: string, bytes: Uint8Array): Promise<void> {
     const segments = dataPathSegments(path);
     const parent = this.lookup(segments.slice(0, -1).join('/'), path);

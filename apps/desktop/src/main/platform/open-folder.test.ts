@@ -1,10 +1,12 @@
-// Roadmap M1.9a on a real disk: validation on open through NodePlatform (spec §4). The example
-// folder opens clean; a broken file is moved to quarantine with its reason, and nothing is deleted.
-import { cp, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+// Roadmap M1.9a and M1.9b on a real disk: validation on open through NodePlatform (spec §4). The
+// example folder opens clean; a broken file is moved to quarantine with its reason, and nothing is
+// deleted; a tampered snapshot file is reported with a restore.
+import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { QuarantineReason, openDataFolder } from '@career-aid/core';
+import { QuarantineReason, openDataFolder, stringifyYaml } from '@career-aid/core';
+import { sampleValue } from '@career-aid/core/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { createNodePlatform } from './node-platform';
@@ -52,5 +54,44 @@ describe('openDataFolder on NodePlatform', () => {
       ),
     );
     expect(reason.files).toMatchObject([{ path: 'profile/criteria.yaml', error: 'parse' }]);
+  });
+
+  it('reports a snapshot file whose hash changed, and leaves it as it is', async () => {
+    const job = '01JF0000000000000000000001';
+    const app = '01JF0000000000000000000002';
+    const sent = '01JF0000000000000000000003';
+    // SHA-256 of "abc": the file as it was sent.
+    const sha256 = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad';
+    const snapshot = join(dir, 'applications', app, 'snapshots', sent);
+    await mkdir(join(dir, 'jobs', job), { recursive: true });
+    await mkdir(snapshot, { recursive: true });
+    await writeFile(
+      join(dir, 'jobs', job, 'job.yaml'),
+      stringifyYaml(sampleValue('job', { id: job })),
+    );
+    const files = [{ path: 'cv.pdf', sha256, role: 'cv' }];
+    const submission = { ...sampleValue('application').submissions[0], id: sent, files };
+    await writeFile(
+      join(dir, 'applications', app, 'application.yaml'),
+      stringifyYaml(sampleValue('application', { id: app, jobId: job, submissions: [submission] })),
+    );
+    await writeFile(join(snapshot, 'cv.pdf'), 'abd');
+
+    const result = await openDataFolder(createNodePlatform({ appDirs: [] }), dir);
+    if (result.outcome !== 'opened' || result.lock.mode !== 'write')
+      throw new Error(result.outcome);
+    await result.lock.release();
+    const path = `applications/${app}/snapshots/${sent}/cv.pdf`;
+    expect(result.references).toEqual([
+      {
+        kind: 'snapshot-file-changed',
+        path,
+        application: `applications/${app}/application.yaml`,
+        submissionId: sent,
+        sha256,
+        fix: { kind: 'restore-file', path },
+      },
+    ]);
+    expect(await readFile(join(snapshot, 'cv.pdf'), 'utf8')).toBe('abd');
   });
 });
