@@ -123,7 +123,8 @@ export interface Backups {
   prune(): Promise<PruneResult>;
   /**
    * One file's bytes as a backup holds them, or null if it doesn't hold that path (or no backup
-   * can). Writes nothing: for checking a backup before restoring from it.
+   * can). Writes nothing: for checking a backup before restoring from it. Fails like
+   * `restoreFile` for a backup that is missing or that a restore would refuse.
    */
   readFile(backup: string, path: string): Promise<Uint8Array | null>;
   /** Write one file back from a backup, after a `before-restore` backup. */
@@ -270,13 +271,23 @@ export function createBackups(
 
     async readFile(backup, path) {
       if (!isRestorablePath(path)) return null;
+      const zip = `${BACKUPS_DIR}/${backup}`;
       const bytes = await zipBytes(backup);
+      let valid = true;
+      let entries: Record<string, Uint8Array>;
       try {
-        // Only the one entry is inflated, so checking a backup needn't hold all of it.
-        return unzipSync(bytes, { filter: (file) => file.name === path })[path] ?? null;
+        // Only the one entry is inflated; every name is checked, as a restore checks them.
+        entries = unzipSync(bytes, {
+          filter: ({ name }) => {
+            if (!name.endsWith('/') && !isRestorablePath(name)) valid = false;
+            return name === path;
+          },
+        });
       } catch (cause) {
-        throw new BackupError('invalid-backup', `${BACKUPS_DIR}/${backup}`, { cause });
+        throw new BackupError('invalid-backup', zip, { cause });
       }
+      if (!valid) throw new BackupError('invalid-backup', zip);
+      return entries[path] ?? null;
     },
 
     restoreFile: (backup, path) =>

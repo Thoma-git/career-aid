@@ -80,6 +80,7 @@ async function world() {
     return {
       ...result,
       deps: {
+        platform,
         lock,
         repository: result.repository,
         backups: result.backups,
@@ -114,7 +115,11 @@ describe('restore-file: a missing job', () => {
     expect(await restoreSources(opened.deps, issue)).toEqual([
       { kind: 'backup', name: backup.name, at: backup.at },
     ]);
-    expect(await applyFix(opened.deps, issue)).toEqual({ outcome: 'applied', path: JOB_PATH });
+    expect(await applyFix(opened.deps, issue)).toEqual({
+      outcome: 'applied',
+      path: JOB_PATH,
+      alsoWritten: [],
+    });
     expect(await folder.kindOf(JOB_PATH)).toBe('file');
     expect((await opened.backups.list()).map((b) => b.reason)).toContain('before-restore');
   });
@@ -165,7 +170,11 @@ describe('restore-file: a missing job', () => {
       { kind: 'commit', id: first?.id, at: first?.at },
       { kind: 'backup', name: backup.name, at: backup.at },
     ]);
-    expect(await applyFix(opened.deps, issue)).toEqual({ outcome: 'applied', path: JOB_PATH });
+    expect(await applyFix(opened.deps, issue)).toEqual({
+      outcome: 'applied',
+      path: JOB_PATH,
+      alsoWritten: [],
+    });
     expect(await folder.kindOf(JOB_PATH)).toBe('file');
     const subjects = (await folder.git().log()).map((c) => c.subject);
     expect(subjects.slice(0, 2)).toEqual([
@@ -192,7 +201,37 @@ describe('restore-file: a missing job', () => {
     expect(await applyFix(opened.deps, issue, { source: right })).toEqual({
       outcome: 'applied',
       path: JOB_PATH,
+      alsoWritten: [],
     });
+  });
+});
+
+describe('restore-file: what stands in the way', () => {
+  it('is blocked by a folder where the job file goes, and writes nothing', async () => {
+    const { platform, folder, open } = await world();
+    let opened = await open();
+    await opened.backups.backupNow('daily');
+    await opened.close();
+    platform.removeTree(`${ROOT}/jobs/${JOB}`);
+    opened = await open();
+    const issue = only(opened.references, 'missing-job');
+    await folder.mkdir(JOB_PATH);
+    expect(await applyFix(opened.deps, issue)).toEqual({ outcome: 'blocked', path: JOB_PATH });
+    expect(await folder.kindOf(JOB_PATH)).toBe('directory');
+    expect((await opened.backups.list()).map((b) => b.reason)).toEqual(['daily']);
+  });
+
+  it('does not take a commit as a source once history is off', async () => {
+    const { platform, open } = await world();
+    let opened = await open();
+    const first = await opened.history.enable();
+    await opened.close();
+    platform.removeTree(`${ROOT}/jobs/${JOB}`);
+    opened = await open();
+    const issue = only(opened.references, 'missing-job');
+    await opened.history.disable();
+    const source = { kind: 'commit', id: first?.id ?? '', at: first?.at ?? new Date() } as const;
+    expect(await applyFix(opened.deps, issue, { source })).toEqual({ outcome: 'no-source' });
   });
 });
 
@@ -214,6 +253,7 @@ describe('restore-file: a snapshot file', () => {
     expect(await applyFix(opened.deps, issue)).toEqual({
       outcome: 'applied',
       path: `${SNAPSHOT}/cv.pdf`,
+      alsoWritten: [],
     });
     expect(await folder.readText(`${SNAPSHOT}/cv.pdf`)).toBe('abc');
   });
@@ -237,12 +277,19 @@ describe('remove-reference', () => {
   }
 
   it('drops a headline that is gone, keeping the rest of the file', async () => {
-    const { opened, repository, folder } = await withVariant(variant({ headlineId: GONE }));
+    const review = { sectionsRead: [], notes: '', changedSinceApproval: false };
+    const { opened, repository, folder } = await withVariant(variant({ headlineId: GONE, review }));
     await folder.writeAtomic(VARIANT_PATH, `# my notes\n${await folder.readText(VARIANT_PATH)}`);
     const issue = only(opened.references, 'missing-profile-item');
-    expect(await applyFix(opened.deps, issue)).toEqual({ outcome: 'applied', path: VARIANT_PATH });
+    expect(await applyFix(opened.deps, issue)).toEqual({
+      outcome: 'applied',
+      path: VARIANT_PATH,
+      alsoWritten: [],
+    });
     const after = await repository.read('cv-variant', { 'variant-id': VARIANT });
     expect(after.headlineId).toBeUndefined();
+    expect(after.updatedAt).toBe('2026-12-19T10:00:00.000Z');
+    expect(after.review.changedSinceApproval).toBe(false);
     expect(after.sections).toEqual(variant().sections);
     expect(await folder.readText(VARIANT_PATH)).toMatch(/^# my notes\n/);
   });
@@ -255,6 +302,7 @@ describe('remove-reference', () => {
     expect(await applyFix(opened.deps, only(opened.references, 'missing-profile-item'))).toEqual({
       outcome: 'applied',
       path: VARIANT_PATH,
+      alsoWritten: [],
     });
     const after = await repository.read('cv-variant', { 'variant-id': VARIANT });
     expect(after.sections[0]?.items).toEqual([{ itemId: ITEM, bulletIds: [BULLET] }]);
@@ -280,6 +328,15 @@ describe('remove-reference', () => {
     await applyFix(opened.deps, only(opened.references, 'missing-profile-item'));
     const after = await repository.read('cv-variant', { 'variant-id': VARIANT });
     expect(after.sections[0]?.items[0]).toEqual({ itemId: ITEM });
+  });
+
+  it('flags an approved variant as changed since approval, keeping the approval', async () => {
+    const approved = variant({ headlineId: GONE });
+    const review = { ...approved.review, approvedAt: '2026-12-01T09:00:00Z' };
+    const { opened, repository } = await withVariant({ ...approved, review });
+    await applyFix(opened.deps, only(opened.references, 'missing-profile-item'));
+    const after = await repository.read('cv-variant', { 'variant-id': VARIANT });
+    expect(after.review).toEqual({ ...review, changedSinceApproval: true });
   });
 
   it('notes the save for the version history', async () => {
@@ -333,8 +390,43 @@ describe('set-id', () => {
     await repository.write('job', { 'job-id': JOB }, { ...job, id: OTHER });
     const opened = await open();
     const issue = only(opened.references, 'id-mismatch');
-    expect(await applyFix(opened.deps, issue)).toEqual({ outcome: 'applied', path: JOB_PATH });
+    expect(await applyFix(opened.deps, issue)).toEqual({
+      outcome: 'applied',
+      path: JOB_PATH,
+      alsoWritten: [],
+    });
     expect((await repository.read('job', { 'job-id': JOB })).id).toBe(JOB);
+  });
+
+  it('moves the applications that named the job by its old id to the folder id', async () => {
+    const { open, repository } = await world();
+    const job = await repository.read('job', { 'job-id': JOB });
+    await repository.write('job', { 'job-id': JOB }, { ...job, id: OTHER });
+    const app = await repository.read('application', { 'app-id': APP });
+    await repository.write('application', { 'app-id': APP }, { ...app, jobId: OTHER });
+    const opened = await open();
+    // The application finds its job by the job's own id: only the id-mismatch is reported.
+    expect(opened.references.map((issue) => issue.kind)).toEqual(['id-mismatch']);
+    const issue = only(opened.references, 'id-mismatch');
+    expect(await applyFix(opened.deps, issue)).toEqual({
+      outcome: 'applied',
+      path: JOB_PATH,
+      alsoWritten: [`applications/${APP}/application.yaml`],
+    });
+    expect((await repository.read('application', { 'app-id': APP })).jobId).toBe(JOB);
+  });
+
+  it('leaves applications alone that name another job folder of the old id', async () => {
+    const { open, repository } = await world();
+    await repository.write('job', { 'job-id': OTHER }, sampleValue('job', { id: OTHER }));
+    const job = await repository.read('job', { 'job-id': JOB });
+    await repository.write('job', { 'job-id': JOB }, { ...job, id: OTHER });
+    const app = await repository.read('application', { 'app-id': APP });
+    await repository.write('application', { 'app-id': APP }, { ...app, jobId: OTHER });
+    const opened = await open();
+    const issue = only(opened.references, 'id-mismatch');
+    expect(await applyFix(opened.deps, issue)).toMatchObject({ alsoWritten: [] });
+    expect((await repository.read('application', { 'app-id': APP })).jobId).toBe(OTHER);
   });
 
   it('is stale when the id changed since the check', async () => {

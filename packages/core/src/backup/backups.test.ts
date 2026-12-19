@@ -284,6 +284,15 @@ describe('readFile', () => {
       backups.readFile('2026-01-01T000000Z-daily.zip', 'career-aid.json'),
     ).rejects.toMatchObject({ code: 'invalid-backup' });
   });
+
+  it('refuses a backup that a restore would refuse, though the file itself is fine', async () => {
+    await folder.mkdir('.backups');
+    const zip = zipSync({ 'career-aid.json': strToU8('{}'), '.lock': strToU8('x') });
+    await folder.writeAtomicBytes('.backups/2026-01-01T000000Z-daily.zip', zip);
+    await expect(
+      backups.readFile('2026-01-01T000000Z-daily.zip', 'career-aid.json'),
+    ).rejects.toMatchObject({ code: 'invalid-backup' });
+  });
 });
 
 describe('restoreFolder', () => {

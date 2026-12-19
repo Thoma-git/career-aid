@@ -21,7 +21,7 @@ All notable changes to career-aid are documented here. The format follows [Keep 
 
 ### For developers
 
-- Core can apply the suggested fixes of the reference checks (`applyFix`, `restoreSources`): restore a missing job or snapshot file from a backup or the version history (a snapshot file only from a copy with the recorded hash), remove a dangling reference from a CV variant, or set a file's `id` to its folder name. Each re-reads the file first and answers `stale` if the issue changed. `Backups.readFile` and `History.readAt` read one file without restoring it.
+- Core can apply the suggested fixes of the reference checks (`applyFix`, `restoreSources`): restore a missing job or snapshot file from a backup or the version history (a snapshot file only from a copy with the recorded hash), remove a dangling reference from a CV variant, or set a file's `id` to its folder name (a job's applications that used the old id follow). Each re-reads the file first and answers `stale` if the issue changed, or `blocked` if a folder or link stands where a restore would write. `Backups.readFile` and `History.readAt` read one file without restoring it.
 - Renderer errors are logged in the main process by class and code only (`system.reportError`, capped per run).
 - IPC procedures need an output schema; inputs may contain only strict objects and plain values at any depth (no records, `any` or `unknown`).
 - The Claude Code hook runs the privacy guard in the repository a commit targets (`git -C dir`, `cd dir && git commit`) and blocks when it can't tell which one.
