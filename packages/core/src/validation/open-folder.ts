@@ -46,8 +46,9 @@ export interface FileIssue {
   line?: number;
   issues: SchemaIssue[];
   /**
-   * Where the file now is. Null when it stayed in place: the folder is read-only, or it isn't a
-   * data file (a posting text that isn't UTF-8), which the spec's quarantine doesn't cover.
+   * Where the file now is. Null when it stayed in place: the folder is read-only, it isn't a data
+   * file (a posting text that isn't UTF-8, which the spec's quarantine doesn't cover), or the move
+   * failed (another program holds the file open).
    */
   quarantinedTo: string | null;
 }
@@ -213,7 +214,10 @@ async function validate(
     loadIndex(repository),
     checkNotIndexed(repository),
   ]);
-  const failed = [...skipped, ...notIndexed].sort((a, b) => compareCodeUnits(a.path, b.path));
+  // A file removed between listing and reading is simply gone, not broken.
+  const failed = [...skipped, ...notIndexed]
+    .filter((error) => error.code !== 'not-found')
+    .sort((a, b) => compareCodeUnits(a.path, b.path));
   const toQuarantine = writable ? failed.filter((error) => isDataFile(error.path)) : [];
   const quarantine = await quarantineFiles(
     platform,

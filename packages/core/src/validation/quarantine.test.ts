@@ -8,6 +8,7 @@ import { QuarantineReason, quarantineFiles } from './quarantine';
 const JOB = 'jobs/01M8R9W90068460E9K0C5E11NM/job.yaml';
 const CRITERIA = 'profile/criteria.yaml';
 const AT = new Date('2026-12-19T10:15:03.456Z');
+const STAMP = '2026-12-19T101503Z';
 
 async function setup(): Promise<{ platform: InMemoryPlatform; folder: DataFolder }> {
   const platform = new InMemoryPlatform({ now: AT });
@@ -85,7 +86,7 @@ describe('quarantineFiles', () => {
     expect(reason.files.map((f) => f.path)).toEqual([JOB]);
   });
 
-  it('writes reason.json for what it moved before reporting a failed move', async () => {
+  it('leaves a file it cannot move in place, and lists only the moved ones', async () => {
     const { platform, folder } = await setup();
     const failing = wrapFolder(folder, {
       moveToQuarantine: (path, dest) =>
@@ -93,16 +94,38 @@ describe('quarantineFiles', () => {
           ? Promise.reject(new FileError('io', path))
           : folder.moveToQuarantine(path, dest),
     });
-    await expect(
-      quarantineFiles(platform, failing, [
-        { error: parseError, schemaVersion: 1 },
-        { error: schemaError, schemaVersion: 1 },
-      ]),
-    ).rejects.toMatchObject({ code: 'io' });
+    const result = await quarantineFiles(platform, failing, [
+      { error: parseError, schemaVersion: 1 },
+      { error: schemaError, schemaVersion: 1 },
+    ]);
+    expect(result).toEqual({ dir: `.quarantine/${STAMP}`, moved: [JOB] });
     const reason = QuarantineReason.parse(
-      JSON.parse(await folder.readText('.quarantine/2026-12-19T101503Z/reason.json')),
+      JSON.parse(await folder.readText(`.quarantine/${STAMP}/reason.json`)),
     );
     expect(reason.files.map((f) => f.path)).toEqual([JOB]);
     expect(await folder.readText(CRITERIA)).toBe('weights: 3\n');
+  });
+
+  it('counts a move that failed after the rename as moved', async () => {
+    const { platform, folder } = await setup();
+    const syncFails = wrapFolder(folder, {
+      async moveToQuarantine(path, dest) {
+        await folder.moveToQuarantine(path, dest);
+        throw new FileError('io', path);
+      },
+    });
+    const result = await quarantineFiles(platform, syncFails, [
+      { error: parseError, schemaVersion: 1 },
+    ]);
+    expect(result?.moved).toEqual([JOB]);
+  });
+
+  it('moves nothing when a file named .quarantine is in the way', async () => {
+    const { platform, folder } = await setup();
+    await folder.writeAtomic('.quarantine', 'x');
+    expect(
+      await quarantineFiles(platform, folder, [{ error: parseError, schemaVersion: 1 }]),
+    ).toBeNull();
+    expect(await folder.readText(JOB)).toBe('title: [\n');
   });
 });

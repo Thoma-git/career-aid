@@ -52,9 +52,10 @@ export interface QuarantineResult {
 }
 
 /**
- * Move the files to a new quarantine folder and write its `reason.json`. A file that is gone by
- * now is skipped. If a move fails, `reason.json` still lists the files moved before it, and the
- * error is thrown. Null when there is nothing to move. Pass the folder the write lock returned.
+ * Move the files to a new quarantine folder and write its `reason.json`, which lists the files
+ * moved. A file that can't be moved (gone by now, held open by another program, a `.quarantine`
+ * file in the way) stays where it is and is left out; the caller reports it in place. Null when
+ * nothing was moved. Pass the folder the write lock returned.
  */
 export async function quarantineFiles(
   platform: Pick<Platform, 'now'>,
@@ -62,40 +63,49 @@ export async function quarantineFiles(
   entries: readonly QuarantineEntry[],
 ): Promise<QuarantineResult | null> {
   if (entries.length === 0) return null;
+  const top = await folder.kindOf(QUARANTINE_DIR);
+  if (top !== null && top !== 'directory') return null;
   const at = platform.now();
   const dir = await freeDir(folder, utcStamp(at));
   const moved: QuarantineEntry[] = [];
-  try {
-    for (const entry of entries) {
-      const { path } = entry.error;
-      try {
-        await folder.moveToQuarantine(path, `${dir}/${path}`);
-        moved.push(entry);
-      } catch (error) {
-        if (!(error instanceof FileError && error.code === 'not-found')) throw error;
-      }
-    }
-  } finally {
-    if (moved.length > 0) {
-      const reason: QuarantineReason = {
-        app: 'career-aid',
-        quarantinedAt: at.toISOString(),
-        files: moved.map(({ error, schemaVersion }) => ({
-          path: error.path,
-          error: error.code === 'schema' ? 'schema' : 'parse',
-          ...(error.line !== undefined && { line: error.line }),
-          issues: error.issues.map(({ path, code, message }) => ({
-            path: path.map((key) => (typeof key === 'number' ? key : String(key))),
-            code,
-            message,
-          })),
-          schemaVersion,
-        })),
-      };
-      await folder.writeAtomic(`${dir}/${REASON_FILE}`, jsonText(reason));
-    }
+  for (const entry of entries) {
+    if (await moveOne(folder, entry.error.path, `${dir}/${entry.error.path}`)) moved.push(entry);
   }
-  return moved.length === 0 ? null : { dir, moved: moved.map((entry) => entry.error.path) };
+  if (moved.length === 0) return null;
+  const reason: QuarantineReason = {
+    app: 'career-aid',
+    quarantinedAt: at.toISOString(),
+    files: moved.map(({ error, schemaVersion }) => ({
+      path: error.path,
+      error: error.code === 'schema' ? 'schema' : 'parse',
+      ...(error.line !== undefined && { line: error.line }),
+      issues: error.issues.map(({ path, code, message }) => ({
+        path: path.map((key) => (typeof key === 'number' ? key : String(key))),
+        code,
+        message,
+      })),
+      schemaVersion,
+    })),
+  };
+  await folder.writeAtomic(`${dir}/${REASON_FILE}`, jsonText(reason));
+  return { dir, moved: moved.map((entry) => entry.error.path) };
+}
+
+/**
+ * Move one file; false if it stayed. A move can fail after the rename (a folder sync error), so
+ * on failure the file counts as moved if it is now at `dest` and gone from `path`.
+ */
+async function moveOne(folder: DataFolder, path: string, dest: string): Promise<boolean> {
+  try {
+    await folder.moveToQuarantine(path, dest);
+    return true;
+  } catch (error) {
+    if (!(error instanceof FileError)) throw error;
+    const [at, left] = await Promise.all([folder.kindOf(dest), folder.kindOf(path)]).catch(
+      () => [null, 'file'] as const,
+    );
+    return at === 'file' && left === null;
+  }
 }
 
 /** `.quarantine/<stamp>`, or `<stamp>-2`, `-3` … if a run in the same second made one already. */

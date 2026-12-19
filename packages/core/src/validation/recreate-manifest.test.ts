@@ -58,17 +58,38 @@ describe('recreateManifest', () => {
     ]);
   });
 
-  it('keeps the version of a manifest that is ours but the wrong shape, so migrations still run', async () => {
+  it('leaves a manifest at another version to the migration or a newer app', async () => {
+    const { platform, folder } = setup();
+    const older = jsonText({ app: 'career-aid', schemaVersion: 1, locale: 'whatever-v1-had' });
+    await folder.writeAtomic('career-aid.json', older);
+    expect(await recreateManifest(platform, ROOT, FIELDS, { target: 2 })).toEqual({
+      outcome: 'not-needed',
+    });
+    expect(await folder.readText('career-aid.json')).toBe(older);
+    const newer = jsonText({ app: 'career-aid', schemaVersion: SCHEMA_VERSION + 1 });
+    await folder.writeAtomic('career-aid.json', newer);
+    expect(await recreateManifest(platform, ROOT, FIELDS)).toEqual({ outcome: 'not-needed' });
+    expect(await folder.readText('career-aid.json')).toBe(newer);
+    expect(await folder.kindOf(LOCK_PATH)).toBeNull();
+  });
+
+  it('replaces a manifest at this version that is the wrong shape', async () => {
     const { platform, folder } = setup();
     await folder.writeAtomic(
       'career-aid.json',
-      jsonText({ app: 'career-aid', schemaVersion: 1, locale: 'xx' }),
+      jsonText({ app: 'career-aid', schemaVersion: SCHEMA_VERSION, locale: 'xx' }),
     );
-    await recreateManifest(platform, ROOT, FIELDS);
-    expect(JSON.parse(await folder.readText('career-aid.json'))).toMatchObject({
-      schemaVersion: 1,
-      locale: 'de-CH',
-    });
+    expect(await recreateManifest(platform, ROOT, FIELDS)).toMatchObject({ outcome: 'recreated' });
+    expect(JSON.parse(await folder.readText('career-aid.json'))).toMatchObject({ locale: 'de-CH' });
+  });
+
+  it('never overwrites a manifest it could not move', async () => {
+    const { platform, folder } = setup();
+    await folder.writeAtomic('career-aid.json', '{');
+    await folder.writeAtomic('.quarantine', 'in the way');
+    await expect(recreateManifest(platform, ROOT, FIELDS)).rejects.toMatchObject({ code: 'io' });
+    expect(await folder.readText('career-aid.json')).toBe('{');
+    expect(await folder.kindOf(LOCK_PATH)).toBeNull();
   });
 
   it('leaves a manifest that fits alone', async () => {

@@ -365,18 +365,53 @@ describe('openDataFolder: steps 3 to 7', () => {
     expect(await folder.kindOf('jobs')).toBeNull();
   });
 
-  it('releases the lock when a step after it fails', async () => {
-    const { platform, folder } = await created();
-    await folder.writeAtomic('profile/criteria.yaml', 'weights: 3\n');
-    const failing = new Proxy(platform, {
+  /** The platform with each data folder changed by `overrides`. */
+  const withFolder = (
+    platform: InMemoryPlatform,
+    overrides: (f: DataFolder) => Partial<DataFolder>,
+  ) =>
+    new Proxy(platform, {
       get(target, key, receiver) {
         if (key !== 'folder') return Reflect.get(target, key, receiver) as unknown;
-        return (root: string) =>
-          wrapFolder(target.folder(root), {
-            moveToQuarantine: (path) => Promise.reject(new FileError('io', path)),
-          });
+        return (root: string) => {
+          const folder = target.folder(root);
+          return wrapFolder(folder, overrides(folder));
+        };
       },
     });
+
+  it('opens anyway when a file cannot be moved, and reports it in place', async () => {
+    const { platform, folder } = await created();
+    await folder.writeAtomic('profile/criteria.yaml', 'weights: 3\n');
+    const busy = withFolder(platform, () => ({
+      moveToQuarantine: (path) => Promise.reject(new FileError('io', path)),
+    }));
+    const result = opened(await openDataFolder(busy, ROOT));
+    expect(result.issues).toMatchObject([{ path: 'profile/criteria.yaml', quarantinedTo: null }]);
+    expect(result.quarantine).toBeNull();
+    expect(await folder.readText('profile/criteria.yaml')).toBe('weights: 3\n');
+  });
+
+  it('ignores a file removed between listing and reading', async () => {
+    const { platform } = await created();
+    const repo = createRepository(platform.folder(ROOT));
+    await repo.write('job', { 'job-id': JOB }, sampleValue('job', { id: JOB }));
+    const vanishing = withFolder(platform, (f) => ({
+      readText: (path) =>
+        path === `jobs/${JOB}/job.yaml`
+          ? Promise.reject(new FileError('not-found', path))
+          : f.readText(path),
+    }));
+    const result = opened(await openDataFolder(vanishing, ROOT));
+    expect(result.issues).toEqual([]);
+    expect(result.index.jobs.size).toBe(0);
+  });
+
+  it('releases the lock when a step after it fails', async () => {
+    const { platform, folder } = await created();
+    const failing = withFolder(platform, (f) => ({
+      list: (dir) => (dir === 'jobs' ? Promise.reject(new FileError('io', dir)) : f.list(dir)),
+    }));
     await expect(openDataFolder(failing, ROOT)).rejects.toMatchObject({ code: 'io' });
     expect(await folder.kindOf(LOCK_PATH)).toBeNull();
   });
