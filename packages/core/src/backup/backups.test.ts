@@ -257,6 +257,35 @@ describe('restoreFile', () => {
   });
 });
 
+describe('readFile', () => {
+  it("returns one file's bytes from a backup and writes nothing", async () => {
+    const { backup } = await backups.backupNow('daily');
+    await seed({ 'profile/profile.yaml': 'name: Changed\n' });
+    const bytes = await backups.readFile(backup.name, 'profile/profile.yaml');
+    expect(bytes && text(bytes)).toBe('name: Jane\n');
+    expect(await folder.readText('profile/profile.yaml')).toBe('name: Changed\n');
+    expect(await backups.list()).toHaveLength(1);
+  });
+
+  it('returns null for a file the backup does not hold, or a path no backup can', async () => {
+    const { backup } = await backups.backupNow('daily');
+    expect(await backups.readFile(backup.name, 'jobs/x.yaml')).toBeNull();
+    expect(await backups.readFile(backup.name, '../career-aid.json')).toBeNull();
+    expect(await backups.readFile(backup.name, '.lock')).toBeNull();
+  });
+
+  it('fails like a restore for a missing or unreadable backup', async () => {
+    await expect(backups.readFile('2026-01-01T000000Z-daily.zip', 'a')).rejects.toMatchObject({
+      code: 'not-found',
+    });
+    await folder.mkdir('.backups');
+    await folder.writeAtomic('.backups/2026-01-01T000000Z-daily.zip', 'not a zip');
+    await expect(
+      backups.readFile('2026-01-01T000000Z-daily.zip', 'career-aid.json'),
+    ).rejects.toMatchObject({ code: 'invalid-backup' });
+  });
+});
+
 describe('restoreFolder', () => {
   it('writes every file back and lists the ones the backup does not hold', async () => {
     const { backup } = await backups.backupNow('daily');

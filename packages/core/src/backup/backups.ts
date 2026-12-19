@@ -121,6 +121,11 @@ export interface Backups {
   ensureDaily(): Promise<BackupResult | null>;
   /** Remove the backups retention doesn't keep. */
   prune(): Promise<PruneResult>;
+  /**
+   * One file's bytes as a backup holds them, or null if it doesn't hold that path (or no backup
+   * can). Writes nothing: for checking a backup before restoring from it.
+   */
+  readFile(backup: string, path: string): Promise<Uint8Array | null>;
   /** Write one file back from a backup, after a `before-restore` backup. */
   restoreFile(backup: string, path: string): Promise<FileRestore>;
   /** Write every file back from a backup, after a `before-restore` backup. */
@@ -211,19 +216,24 @@ export function createBackups(
     return { backup, files: read, skipped: skipped.sort(), pruned };
   }
 
-  /** The files of a backup, checked before anything is written. */
-  async function open(name: string): Promise<Map<string, Uint8Array>> {
+  /** The zip's bytes, or `not-found`. */
+  async function zipBytes(name: string): Promise<Uint8Array> {
     const path = `${BACKUPS_DIR}/${name}`;
     if (parseBackupName(name) === null) throw new BackupError('not-found', path);
-    let bytes: Uint8Array;
     try {
-      bytes = await folder.readBytes(path);
+      return await folder.readBytes(path);
     } catch (error) {
       if (error instanceof FileError && ['not-found', 'not-a-file'].includes(error.code)) {
         throw new BackupError('not-found', path, { cause: error });
       }
       throw error;
     }
+  }
+
+  /** The files of a backup, checked before anything is written. */
+  async function open(name: string): Promise<Map<string, Uint8Array>> {
+    const path = `${BACKUPS_DIR}/${name}`;
+    const bytes = await zipBytes(name);
     let entries: Record<string, Uint8Array>;
     try {
       entries = unzipSync(bytes);
@@ -257,6 +267,17 @@ export function createBackups(
         if (all.some((b) => b.reason === 'daily' && utcDay(b.at) === today)) return null;
         return backupNow('daily');
       }),
+
+    async readFile(backup, path) {
+      if (!isRestorablePath(path)) return null;
+      const bytes = await zipBytes(backup);
+      try {
+        // Only the one entry is inflated, so checking a backup needn't hold all of it.
+        return unzipSync(bytes, { filter: (file) => file.name === path })[path] ?? null;
+      } catch (cause) {
+        throw new BackupError('invalid-backup', `${BACKUPS_DIR}/${backup}`, { cause });
+      }
+    },
 
     restoreFile: (backup, path) =>
       serial(async () => {
