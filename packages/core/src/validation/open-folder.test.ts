@@ -19,6 +19,7 @@ import { lockByOther, readReason } from './testing/helpers';
 const ROOT = '/data';
 const JOB = SAMPLE_ID;
 const JOB2 = '01JF0000000000000000000001';
+const OTHER = '01JF0000000000000000000009';
 const STAMP = '2026-12-19T101503Z';
 
 const MANIFEST = {
@@ -377,7 +378,7 @@ describe('openDataFolder: steps 3 to 7', () => {
       { 'app-id': JOB2 },
       sampleValue('application', { id: JOB2, jobId: JOB2, submissions: [] }),
     );
-    await repo.write('job', { 'job-id': JOB }, sampleValue('job', { id: JOB2 }));
+    await repo.write('job', { 'job-id': JOB }, sampleValue('job', { id: OTHER }));
     await lockByOther(platform, ROOT);
 
     const result = opened(await openDataFolder(platform, ROOT));
@@ -392,7 +393,7 @@ describe('openDataFolder: steps 3 to 7', () => {
       {
         kind: 'id-mismatch',
         path: `jobs/${JOB}/job.yaml`,
-        id: JOB2,
+        id: OTHER,
         fix: { kind: 'set-id', id: JOB },
       },
     ]);

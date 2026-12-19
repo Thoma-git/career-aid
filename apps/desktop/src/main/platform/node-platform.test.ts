@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { execFileSync } from 'node:child_process';
 import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { hostname, tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -181,6 +182,16 @@ describe.skipIf(process.platform === 'win32')('NodePlatform symlinks', () => {
     expect(await folder.kindOf('in-link')).toBe('file');
     expect(await readFile(join(root, 'inside.txt'), 'utf8')).toBe('inside');
     expect(await readFile(join(outside, 'secret.txt'), 'utf8')).toBe('outside');
+  });
+
+  it('hashes only a plain file: never a link or a named pipe, which would block', async () => {
+    const { folder, root } = await withOutside();
+    await expect(folder.sha256('out-file')).rejects.toMatchObject({ code: 'outside-folder' });
+    await writeFile(join(root, 'inside.txt'), 'abc');
+    await symlink(join(root, 'inside.txt'), join(root, 'in-link'));
+    await expect(folder.sha256('in-link')).rejects.toMatchObject({ code: 'not-a-file' });
+    execFileSync('mkfifo', [join(root, 'pipe')]);
+    await expect(folder.sha256('pipe')).rejects.toMatchObject({ code: 'not-a-file' });
   });
 
   it('refuses a path whose real location cannot be worked out', async () => {

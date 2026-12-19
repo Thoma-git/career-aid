@@ -125,6 +125,10 @@ class NodeDataFolder implements DataFolder {
 
   async sha256(path: string): Promise<string> {
     const abs = await this.resolve(path, false);
+    const kind = await kindAt(abs, path);
+    if (kind === null) throw new FileError('not-found', path);
+    // A link may stand for a file it doesn't own, and opening a named pipe blocks until a writer comes.
+    if (kind !== 'file') throw new FileError('not-a-file', path);
     return fs(path, async () => {
       const handle = await open(abs, 'r');
       try {

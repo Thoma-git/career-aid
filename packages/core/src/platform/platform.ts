@@ -79,7 +79,8 @@ export interface DataFolder {
   writeAtomicBytes(path: string, bytes: Uint8Array): Promise<void>;
   /**
    * A file's SHA-256 as lowercase hex, read in chunks so a large PDF needn't fit in memory
-   * (snapshot hashes, spec §9; decision 0037). Fails like {@link readBytes}.
+   * (snapshot hashes, spec §9; decision 0037). Fails like {@link readBytes}, and with `not-a-file`
+   * for anything but a plain file: a link or a named pipe.
    */
   sha256(path: string): Promise<string>;
   /** The entries of a folder, sorted by name. */

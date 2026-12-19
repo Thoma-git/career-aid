@@ -178,6 +178,48 @@ describe('checkReferences', () => {
     ]);
   });
 
+  it('counts a snapshot file a link takes outside the folder as missing', async () => {
+    const { folder, index } = await setup();
+    index.put({
+      kind: 'application',
+      key: { 'app-id': APP },
+      value: application({ submissions: [submission([{ path: 'cv.pdf', sha256: ABC_HASH }])] }),
+    });
+    const linked: DataFolder = wrapFolder(folder, {
+      sha256: (path) => Promise.reject(new FileError('outside-folder', path)),
+    });
+    expect(await checkReferences(index, linked)).toMatchObject([
+      { kind: 'snapshot-file-missing', path: `${SNAPSHOT}/cv.pdf` },
+    ]);
+  });
+
+  it('hashes a few snapshot files at a time, so a large folder never runs out of file handles', async () => {
+    const { folder, index } = await setup();
+    const files = Array.from({ length: 40 }, (_, i) => ({
+      path: `f${String(i)}.pdf`,
+      sha256: ABC_HASH,
+    }));
+    index.put({
+      kind: 'application',
+      key: { 'app-id': APP },
+      value: application({ submissions: [submission(files)] }),
+    });
+    let running = 0;
+    let most = 0;
+    const counting: DataFolder = wrapFolder(folder, {
+      sha256: async (path) => {
+        running += 1;
+        most = Math.max(most, running);
+        await Promise.resolve(); // let the other workers start
+        running -= 1;
+        throw new FileError('not-found', path);
+      },
+    });
+    expect(await checkReferences(index, counting)).toHaveLength(40);
+    expect(most).toBeLessThanOrEqual(8);
+    expect(most).toBeGreaterThan(1);
+  });
+
   it('throws a disk error while hashing, as any other read does on open', async () => {
     const { folder, index } = await setup();
     index.put({
@@ -189,6 +231,20 @@ describe('checkReferences', () => {
       sha256: (path) => Promise.reject(new FileError('io', path)),
     });
     await expect(checkReferences(index, failing)).rejects.toMatchObject({ code: 'io' });
+  });
+
+  it('suggests only setting the id when an application names a job by its own id, not its folder', async () => {
+    const { folder, index } = await setup();
+    index.put({ kind: 'job', key: { 'job-id': JOB }, value: sampleValue('job', { id: GONE }) });
+    index.put({ kind: 'application', key: { 'app-id': APP }, value: application({ jobId: GONE }) });
+    expect(await checkReferences(index, folder)).toEqual([
+      {
+        kind: 'id-mismatch',
+        path: `jobs/${JOB}/job.yaml`,
+        id: GONE,
+        fix: { kind: 'set-id', id: JOB },
+      },
+    ]);
   });
 
   it('reports a file whose id differs from its folder or file name, to be set to it', async () => {

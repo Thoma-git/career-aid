@@ -81,8 +81,10 @@ const sortedEntries = <T>(map: ReadonlyMap<string, T>): [string, T][] =>
   [...map].sort(([a], [b]) => compareCodeUnits(a, b));
 
 function* missingJobs(index: DataIndex): Generator<ReferenceIssue> {
+  // A job filed under another folder name is found by its own id: its id-mismatch fix is enough.
+  const ownIds = new Set([...index.jobs.values()].map((job) => job.id));
   for (const [appId, application] of sortedEntries(index.applications)) {
-    if (index.jobs.has(application.jobId)) continue;
+    if (index.jobs.has(application.jobId) || ownIds.has(application.jobId)) continue;
     yield {
       kind: 'missing-job',
       path: pathFor('application', { 'app-id': appId }),
@@ -145,42 +147,68 @@ function* missingProfileItems(
   }
 }
 
+/** How many snapshot files are hashed at once: each holds a file handle while it reads. */
+const HASH_WORKERS = 8;
+
 async function snapshotIssues(
   applications: ReadonlyMap<string, Application>,
   folder: DataFolder,
 ): Promise<ReferenceIssue[]> {
-  const checks = sortedEntries(applications).flatMap(([appId, application]) =>
+  const files = sortedEntries(applications).flatMap(([appId, application]) =>
     application.submissions.flatMap((submission) =>
-      submission.files.map(async (file): Promise<ReferenceIssue | null> => {
-        const dir = `applications/${appId}/snapshots/${submission.id}`;
-        const path = `${dir}/${file.path}`;
-        const found = await hashIfFile(folder, path);
-        if (found === file.sha256) return null;
-        return {
-          kind: found === null ? 'snapshot-file-missing' : 'snapshot-file-changed',
-          path,
-          application: pathFor('application', { 'app-id': appId }),
-          submissionId: submission.id,
-          sha256: file.sha256,
-          fix: { kind: 'restore-file', path },
-        };
-      }),
+      submission.files.map((file) => ({ appId, submissionId: submission.id, file })),
     ),
   );
-  return (await Promise.all(checks)).filter((issue) => issue !== null);
+  const found = await mapWithLimit(files, HASH_WORKERS, ({ appId, submissionId, file }) =>
+    hashIfFile(folder, `applications/${appId}/snapshots/${submissionId}/${file.path}`),
+  );
+  return files.flatMap(({ appId, submissionId, file }, i): ReferenceIssue[] => {
+    const hash = found[i];
+    if (hash === file.sha256) return [];
+    const path = `applications/${appId}/snapshots/${submissionId}/${file.path}`;
+    return [
+      {
+        kind: hash === null ? 'snapshot-file-missing' : 'snapshot-file-changed',
+        path,
+        application: pathFor('application', { 'app-id': appId }),
+        submissionId,
+        sha256: file.sha256,
+        fix: { kind: 'restore-file', path },
+      },
+    ];
+  });
 }
 
-/** A file's hash, or null if no file is at the path (nothing, or a folder or link instead). */
+/** `work` on each item, at most `limit` at a time; the results in the items' order. */
+async function mapWithLimit<T, R>(
+  items: readonly T[],
+  limit: number,
+  work: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++;
+      results[i] = await work(items[i] as T);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return results;
+}
+
+/** What `sha256` throws when no plain file inside the folder is at the path. */
+const NO_FILE = new Set(['not-found', 'not-a-file', 'not-a-directory', 'outside-folder']);
+
+/**
+ * A file's hash, or null if no plain file is at the path: nothing, a folder, or a link (one that
+ * leaves the folder included).
+ */
 async function hashIfFile(folder: DataFolder, path: string): Promise<string | null> {
   try {
     return await folder.sha256(path);
   } catch (error) {
-    if (
-      error instanceof FileError &&
-      ['not-found', 'not-a-file', 'not-a-directory'].includes(error.code)
-    ) {
-      return null;
-    }
+    if (error instanceof FileError && NO_FILE.has(error.code)) return null;
     throw error;
   }
 }
