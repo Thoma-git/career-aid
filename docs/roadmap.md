@@ -4,7 +4,7 @@ Started 2026-12-08 · Owner: Thoma-git · Decisions: [0012](decisions/0012-roadm
 
 This is the single place that tracks progress from an empty repository to a polished v1.0. The spec says **what** to build; this file says **in which order, in which steps, and how each step is checked**. Evidence (spike results, demo notes) goes to [`milestones.md`](milestones.md); decisions go to [`decisions/`](decisions/).
 
-> **▶ Current step:** M1.9a — Validation on open
+> **▶ Current step:** M1.9b — Reference checks
 
 ---
 
@@ -211,7 +211,7 @@ Spec §4, §5, §15 (profiles, locale presets), §17 M1. 🔒
 - [x] **M1.6b** · L · Version history: system `git` with fixed argument lists through `Platform`, local repository without a remote, `.gitignore`, commits debounced to one a minute with readable messages, history per file and restore from a commit; with history on, the backup before migrations and restores is a commit. 🔒 — 2026-12-15, PR #64
 - [x] **M1.7** · M · Migration framework: ordered migrations, backup before migrating (M1.6a), a sample v1 → v2 migration with tests; newer version → read-only + "update the app". — 2026-12-18, PR #65
 - [x] **M1.8** · M · In-memory index: typed maps and a MiniSearch index built from validated files. Scale test: 500 jobs < 2 s. — 2026-12-18, PR #68
-- [ ] **M1.9a** · L · Validation on open, steps 1–4, 6 and 7 (split from M1.9 on 2026-12-19, decision 0036): manifest (offer to recreate it when the layout is recognisable), lock right after the manifest check (stale locks cleared), version (migrations from M1.7; newer → read-only), structure, file validation with quarantine + `reason.json` (never delete), index build (M1.8); a held lock checks without writing. 🔒
+- [x] **M1.9a** · L · Validation on open, steps 1–4, 6 and 7 (split from M1.9 on 2026-12-19, decision 0036): manifest (offer to recreate it when the layout is recognisable), lock right after the manifest check (stale locks cleared), version (migrations from M1.7; newer → read-only), structure, file validation with quarantine + `reason.json` (never delete), index build (M1.8); a held lock checks without writing. 🔒 — 2026-12-19, PR #69
 - [ ] **M1.9b** · M · Validation on open, step 5: reference checks with suggested fixes (application whose job is missing, variant pointing to a deleted profile item, snapshot with missing files or a changed hash, file `id` differing from its folder), with `Platform.sha256`. 🔒
 - [ ] **M1.10** · M · Watcher (chokidar): ignores own writes by hash, temp files, `.lock`, `.git/`, `.backups/`, `.quarantine/`; external edits are revalidated and reindexed.
 - [ ] **M1.11** · M · App config in the OS config dir (known folders, display name, last opened); sync-folder detection (iCloud, Dropbox, OneDrive, Google Drive) with a one-time note; conflict-copy detection into the Repair Center.
