@@ -1,6 +1,6 @@
 # 0036 — Validation on open and quarantine
 
-Status: accepted · 2026-12-19 · Roadmap: M1.9a, M1.9b, M1.13, M1.14, M1.15 · Spec: §4 "Validation on open" · Amends: [0029](0029-platform-and-file-io.md) (DataFolder members), spec §4 (order of step 7) · Builds on: [0030](0030-data-folder-lock.md), [0031](0031-repository-layer.md), [0034](0034-migration-framework.md), [0035](0035-in-memory-index.md) · Amended by: [0039](0039-app-config-and-sync-folders.md)
+Status: accepted · 2026-12-19 · Roadmap: M1.9a, M1.9b, M1.13, M1.14, M1.15 · Spec: §4 "Validation on open" · Amends: [0029](0029-platform-and-file-io.md) (DataFolder members), spec §4 (order of step 7) · Builds on: [0030](0030-data-folder-lock.md), [0031](0031-repository-layer.md), [0034](0034-migration-framework.md), [0035](0035-in-memory-index.md) · Amended by: [0039](0039-app-config-and-sync-folders.md), [0041](0041-workspace-session-and-first-run.md)
 
 ## Context
 

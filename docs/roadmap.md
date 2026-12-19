@@ -4,7 +4,7 @@ Started 2026-12-08 · Owner: Thoma-git · Decisions: [0012](decisions/0012-roadm
 
 This is the single place that tracks progress from an empty repository to a polished v1.0. The spec says **what** to build; this file says **in which order, in which steps, and how each step is checked**. Evidence (spike results, demo notes) goes to [`milestones.md`](milestones.md); decisions go to [`decisions/`](decisions/).
 
-> **▶ Current step:** M1.14 — First-run UI
+> **▶ Current step:** M1.14a — Workspace session
 
 ---
 
@@ -217,10 +217,11 @@ Spec §4, §5, §15 (profiles, locale presets), §17 M1. 🔒
 - [x] **M1.11** · M · App config in the OS config dir (known folders, display name, last opened); sync-folder detection (iCloud, Dropbox, OneDrive, Google Drive) with a one-time note; conflict-copy detection into the Repair Center. — 2026-12-19, PR #72
 - [x] **M1.12** · M · Locale presets: the preset mechanism with `de-CH` (default) and `en-international`, and `Intl` formatting helpers; the manifest's `locale` picks the preset. M8.3 adds the other three. — 2026-12-19, PR #73
 - [x] **M1.13** · M · The ten corruption fixtures in `tests/fixtures/` (missing manifest, invalid YAML, wrong field type, newer/older `schemaVersion`, missing directory, dangling reference, tampered snapshot, stale lock, sync conflict copy), each with a test of its expected outcome. No test deletes or overwrites user data. — 2026-12-19, PR #74
-- [ ] **M1.14** · M · First-run UI: welcome, UI language, Create / Open / Try with example data (temp copy of Jane Doe, clearly marked demo). Opening takes the lock (M1.4); a held lock shows the read-only banner with its reason and **Take over** (`takeOver()`), and a cleared stale lock is logged (decision 0030).
+- [ ] **M1.14a** · M · Workspace session (split from M1.14 on 2026-12-19, decision 0041): one open folder in the main process; `workspace.*` procedures for state, create, open, try the example data (temp copy of Jane Doe), recreate manifest, take over and close, with the folder picker in the main process; the lock taken on open, a held lock read-only with its reason and `takeOver()`, a cleared stale lock logged (decision 0030); recorded in the app config, daily backup or history on open; the last folder reopened at start; history flushed, lock released and demo copy removed on quit. 🔒
+- [ ] **M1.14b** · M · First-run UI: `/welcome` outside the shell (UI language, Create / Open / Try with example data), routes guarded while no folder is open, refusals and warnings inline under their choice, Recreate and Take over offered there; banners for read-only (lock held, newer format: "update the app") with **Take over**, and for the demo with **Create your own workspace**; the line about a last folder that didn't open; E2E: create, refuse a repo path, open the demo.
 - [ ] **M1.15a** · M · Apply suggested fixes (added on 2026-12-19, decision 0037), in core: `restore-file` from a backup or the version history, `remove-reference` from a CV variant, `set-id` to the folder or file name; each re-reads the file first and writes under the lock. 🔒
 - [ ] **M1.15** · M · Repair Center UI: each issue with what is wrong, the file, and actions (open in system editor, restore from backup, revalidate, accept suggested fix, discard after explicit confirmation). The rest of the app stays usable.
-- [ ] **M1.16** · M · Profiles: switcher in the sidebar, clean close (lock released on switch and on quit) and full validation on open, window title + accent stripe per profile, remove-from-list never deletes files.
+- [ ] **M1.16** · M · Profiles: switcher in the sidebar, clean close (lock released on switch and on quit) and full validation on open, the watcher started after each open with its updates sent over a subscription and `reopen-needed` handled (moved from M1.14, decision 0041), the one-time sync note, window title + accent stripe per profile, remove-from-list never deletes files.
 - [ ] **M1.17** · S · Jane Doe grows: manifest, profile and criteria filled; folder validated in CI.
 - [ ] **M1.gate** · M · Spec §17 M1 criteria · E2E: create folder, refuse repo path, open demo, open a corrupted fixture → Repair Center, switch profiles · `/security-review` · 👤 demo · tag v0.2.0 · retro.
 
