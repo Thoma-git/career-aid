@@ -16,8 +16,10 @@ const parseIsoDate = (date: string): { at: Date; hasDay: boolean } => {
   const parts = day ?? month;
   if (parts) {
     const [y, m, d] = [Number(parts[1]), Number(parts[2]), Number(parts[3] ?? '1')];
-    const at = new Date(Date.UTC(y, m - 1, d));
-    // Date.UTC rolls 2026-02-30 over to March: a round trip catches it.
+    // setUTCFullYear, not Date.UTC, which reads years 0–99 as 1900–1999.
+    const at = new Date(0);
+    at.setUTCFullYear(y, m - 1, d);
+    // 2026-02-30 rolls over to March: a round trip catches it.
     if (at.getUTCFullYear() === y && at.getUTCMonth() === m - 1 && at.getUTCDate() === d) {
       return { at, hasDay: day !== null };
     }

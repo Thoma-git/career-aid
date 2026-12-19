@@ -18,10 +18,14 @@ describe('formatDate', () => {
     expect(formatDate(en, '2026-03')).toBe('March 2026');
   });
 
+  it('keeps years below 100 as they are', () => {
+    expect(formatDate(en, '0050-01-05')).toBe('5 January 50');
+  });
+
   it('never shifts the day, whatever the time zone', () => {
     fc.assert(
       fc.property(
-        fc.date({ min: new Date('1900-01-01'), max: new Date('2199-12-31'), noInvalidDate: true }),
+        fc.date({ min: new Date('0001-01-01'), max: new Date('2199-12-31'), noInvalidDate: true }),
         (d) => {
           const iso = d.toISOString().slice(0, 10);
           const day = String(Number(iso.slice(8, 10)));
