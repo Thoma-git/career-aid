@@ -6,3 +6,4 @@ export { S6_SCALE, type ScaleCounts, writeScaleFolder } from './data-index/testi
 export { expectWithinBudget } from './data-index/testing/time-budget';
 export { sampleValue } from './schema/testing/sample';
 export { readReason } from './validation/testing/helpers';
+export { SAMPLE_MANIFEST_FIELDS } from './repository/testing/manifest-fields';

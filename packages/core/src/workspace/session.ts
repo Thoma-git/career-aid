@@ -3,18 +3,13 @@
 // manifest, take over a lock. Operations run one at a time. Core reaches the folder picker and
 // the demo copy only through `deps`.
 import type { AppConfigStore } from '../app-config/app-config';
+import { errorTag } from '../error-tag';
 import { presetFor } from '../locale/presets';
-import {
-  type ClearedLock,
-  type LockHeldReason,
-  type LockResult,
-  type ReadOnlyReason,
-} from '../platform/lock';
-import type { Platform } from '../platform/platform';
+import { type ClearedLock, type ReadOnlyLock, type WriteLock } from '../platform/lock';
+import type { DataFolder, Platform } from '../platform/platform';
 import { createSerial } from '../platform/serial';
 import {
   CreateFolderError,
-  type CreateFolderErrorCode,
   type CreateWarning,
   type ManifestFields,
   createDataFolder,
@@ -22,11 +17,16 @@ import {
 import { readManifestHead } from '../repository/manifest-head';
 import { DEFAULT_THEME_ID } from '../schema/cv';
 import type { LocalePreset } from '../schema/manifest';
+import { Text } from '../schema/shared';
 import { type OpenOptions, type OpenedFolder, openDataFolder } from '../validation/open-folder';
 import { recreateManifest as recreate } from '../validation/recreate-manifest';
-
-/** The app's UI languages (decision 0024). */
-export type UiLanguage = 'de' | 'en';
+import type {
+  ActionResult,
+  OpenFolderState,
+  SessionState,
+  StartProblem,
+  UiLanguage,
+} from './state';
 
 /** The locale a new data folder gets from the UI language: one of the finished presets. */
 export const LOCALE_FOR_LANGUAGE: Readonly<Record<UiLanguage, LocalePreset>> = {
@@ -57,60 +57,6 @@ export interface WorkspaceDeps {
   openOptions?: Omit<OpenOptions, 'lock'>;
 }
 
-export interface IssueCounts {
-  files: number;
-  references: number;
-  conflicts: number;
-}
-
-export interface OpenFolderState {
-  status: 'open';
-  root: string;
-  /** The manifest's `profileName`; null for a newer folder whose manifest doesn't say. */
-  name: string | null;
-  demo: boolean;
-  /** Why it opened read-only; null when the app can write. */
-  readOnly: ReadOnlyReason | null;
-  issues: IssueCounts;
-}
-
-/** Why the last folder didn't open at start. */
-export type StartProblem =
-  | 'not-a-data-folder'
-  | 'manifest-missing'
-  | 'manifest-invalid'
-  | 'locked-needs-migration'
-  | 'failed';
-
-export type SessionState =
-  | {
-      status: 'none';
-      /** The folder opened last, if reopening it at start didn't work. */
-      lastFolder: { name: string; path: string; problem: StartProblem } | null;
-    }
-  | OpenFolderState;
-
-export type ActionResult =
-  | { outcome: 'cancelled' }
-  /** Create refused the picked folder (spec §4): say why under the choice. */
-  | { outcome: 'refused'; code: CreateFolderErrorCode; path: string }
-  | { outcome: 'not-a-data-folder'; path: string }
-  /** Offer `recreateManifest()`. */
-  | { outcome: 'manifest-missing' | 'manifest-invalid'; path: string }
-  /** Offer `takeOver()`: the folder needs a migration, and another process holds the lock. */
-  | {
-      outcome: 'locked-needs-migration';
-      path: string;
-      reason: LockHeldReason;
-      found: number;
-      supported: number;
-    }
-  /** `takeOver()` found the lock changed since it was shown: still held, with the new holder. */
-  | { outcome: 'still-locked'; reason: LockHeldReason }
-  /** `recreateManifest()` or `takeOver()` with nothing to act on. */
-  | { outcome: 'nothing-to-do' }
-  | { outcome: 'opened'; state: OpenFolderState; warnings: CreateWarning[] };
-
 export interface WorkspaceSession {
   /** Reopen the last folder; call once at start. `state()` waits for it. */
   start(): Promise<void>;
@@ -126,15 +72,12 @@ export interface WorkspaceSession {
   close(): Promise<void>;
 }
 
-type WriteLock = Extract<LockResult, { mode: 'write' }>;
-type ReadOnlyLock = Extract<LockResult, { mode: 'read-only' }>;
-
 interface Current {
-  root: string;
-  demo: boolean;
   /** Null for a newer folder: nothing was read. */
   opened: OpenedFolder | null;
   state: OpenFolderState;
+  /** The daily backup or history open started after the open; awaited before the lock goes. */
+  background: Promise<void>;
 }
 
 /** What the last open left to act on. */
@@ -172,7 +115,7 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
   };
 
   const failed = (what: string) => (error: unknown) => {
-    log(`${what} failed: ${error instanceof Error ? error.name : typeof error}${codeOf(error)}`);
+    log(`${what} failed: ${errorTag(error)}`);
   };
 
   /** Close the open folder; `next` is the folder replacing it, which a demo discard must spare. */
@@ -180,18 +123,51 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
     const closing = current;
     current = null;
     if (!closing) return;
-    const lock = closing.opened?.lock;
-    if (closing.opened && lock?.mode === 'write') {
-      if (!closing.demo) await closing.opened.history.flush().catch(failed('history flush'));
-      await lock.release().catch(failed('lock release'));
+    const { opened, state } = closing;
+    await closing.background;
+    if (opened?.lock.mode === 'write') {
+      if (!state.demo) await opened.history.flush().catch(failed('history flush'));
+      await opened.lock.release().catch(failed('lock release'));
     }
-    if (closing.demo && closing.root !== next) {
-      await deps.demo.discard(closing.root).catch(failed('demo discard'));
+    if (state.demo && state.root !== next) {
+      await deps.demo.discard(state.root).catch(failed('demo discard'));
     }
-    log(`data folder closed${closing.demo ? ' (demo)' : ''}`);
+    log(`data folder closed${state.demo ? ' (demo)' : ''}`);
   }
 
-  /** Open `root` (nothing else open), set `current` or `pending`, and say what happened. */
+  /** Make a newly opened folder the current one; the one open until now closes only then. */
+  async function adopt(
+    state: OpenFolderState,
+    opened: OpenedFolder | null,
+    warnings: CreateWarning[],
+  ): Promise<ActionResult> {
+    await closeCurrent(state.root);
+    current = { opened, state, background: opened ? afterOpen(opened, state) : Promise.resolve() };
+    lastFolder = null;
+    return { outcome: 'opened', state, warnings };
+  }
+
+  /**
+   * Remember the folder, then make the daily backup or open the history. The backup zips the
+   * whole folder, so it runs after the open returns.
+   */
+  async function afterOpen(
+    { lock, manifest, history, backups }: OpenedFolder,
+    state: OpenFolderState,
+  ) {
+    if (state.demo) return;
+    await deps.config
+      .recordOpen(state.root, manifest.profileName)
+      .catch(failed('recording the folder'));
+    if (lock.mode !== 'write') return;
+    if (manifest.versionHistory === true) {
+      await history.open().then(() => undefined, failed('history open'));
+    } else {
+      await backups.ensureDaily().then(() => undefined, failed('daily backup'));
+    }
+  }
+
+  /** Open `root`, set `current` or `pending`, and say what happened. */
   async function openAt(
     root: string,
     {
@@ -208,16 +184,11 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
     switch (result.outcome) {
       case 'not-a-data-folder':
         log('data folder open: not-a-data-folder');
-        if (demo) await deps.demo.discard(root).catch(failed('demo discard'));
         return { outcome: 'not-a-data-folder', path: root };
       case 'manifest-missing':
       case 'manifest-invalid':
         log(`data folder open: ${result.outcome}`);
-        if (demo) {
-          await deps.demo.discard(root).catch(failed('demo discard'));
-        } else {
-          pending = { kind: 'recreate', root };
-        }
+        pending = { kind: 'recreate', root };
         return { outcome: result.outcome, path: root };
       case 'locked-needs-migration':
         log('data folder open: locked-needs-migration');
@@ -230,69 +201,46 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
           found: result.found,
           supported: result.supported,
         };
-      case 'newer': {
+      case 'newer':
         log(`data folder opened read-only (newer-schema ${String(result.reason.found)})`);
-        const state: OpenFolderState = {
-          status: 'open',
-          root,
-          name: await nameOfNewer(result.folder),
-          demo,
-          readOnly: result.reason,
-          issues: { files: 0, references: 0, conflicts: 0 },
+        return adopt(
+          {
+            status: 'open',
+            root,
+            name: await nameOfNewer(result.folder),
+            demo,
+            readOnly: result.reason,
+            issues: { files: 0, references: 0, conflicts: 0 },
+          },
+          null,
+          warnings,
+        );
+      case 'opened': {
+        const { lock: held, manifest } = result;
+        logCleared(held.cleared);
+        const issues = {
+          files: result.issues.length,
+          references: result.references.length,
+          conflicts: result.conflicts.length,
         };
-        // The folder open until now closes only once this one has opened.
-        await closeCurrent(root);
-        current = { root, demo, opened: null, state };
-        lastFolder = null;
-        return { outcome: 'opened', state, warnings };
-      }
-      case 'opened':
-        return opened(root, demo, result, warnings);
-    }
-  }
-
-  async function opened(
-    root: string,
-    demo: boolean,
-    result: OpenedFolder,
-    warnings: CreateWarning[],
-  ): Promise<ActionResult> {
-    const { lock, manifest } = result;
-    logCleared(lock.cleared);
-    const issues: IssueCounts = {
-      files: result.issues.length,
-      references: result.references.length,
-      conflicts: result.conflicts.length,
-    };
-    const state: OpenFolderState = {
-      status: 'open',
-      root,
-      name: manifest.profileName,
-      demo,
-      readOnly: lock.mode === 'read-only' ? lock.reason : null,
-      issues,
-    };
-    // The folder open until now closes only once this one has opened.
-    await closeCurrent(root);
-    current = { root, demo, opened: result, state };
-    lastFolder = null;
-    log(
-      `data folder opened (${lock.mode === 'write' ? 'write' : `read-only ${lock.reason.kind}`}${demo ? ', demo' : ''}): ` +
-        `${String(issues.files)} file issues, ${String(issues.references)} references, ${String(issues.conflicts)} conflict copies`,
-    );
-    if (!demo) {
-      await deps.config
-        .recordOpen(root, manifest.profileName)
-        .catch(failed('recording the folder'));
-      if (lock.mode === 'write') {
-        if (manifest.versionHistory === true) {
-          await result.history.open().catch(failed('history open'));
-        } else {
-          await result.backups.ensureDaily().catch(failed('daily backup'));
-        }
+        log(
+          `data folder opened (${held.mode === 'write' ? 'write' : `read-only ${held.reason.kind}`}${demo ? ', demo' : ''}): ` +
+            `${String(issues.files)} file issues, ${String(issues.references)} references, ${String(issues.conflicts)} conflict copies`,
+        );
+        return adopt(
+          {
+            status: 'open',
+            root,
+            name: manifest.profileName,
+            demo,
+            readOnly: held.mode === 'read-only' ? held.reason : null,
+            issues,
+          },
+          result,
+          warnings,
+        );
       }
     }
-    return { outcome: 'opened', state, warnings };
   }
 
   async function createAt(root: string, language: UiLanguage): Promise<ActionResult> {
@@ -316,9 +264,12 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
     const taken = await lock.takeOver();
     if (taken.mode === 'read-only') {
       log(`lock take-over: still held (${taken.reason.kind})`);
-      pending = current ? null : { kind: 'take-over', root, lock: taken };
-      if (current?.opened) current.opened = { ...current.opened, lock: taken };
-      if (current) current.state = { ...current.state, readOnly: taken.reason };
+      if (current) {
+        current.state = { ...current.state, readOnly: taken.reason };
+        if (current.opened) current.opened = { ...current.opened, lock: taken };
+      } else {
+        pending = { kind: 'take-over', root, lock: taken };
+      }
       return { outcome: 'still-locked', reason: taken.reason };
     }
     log('lock taken over');
@@ -360,26 +311,36 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
       if (root === null) return { outcome: 'cancelled' };
       return serial(async () => {
         // Its own lock would make it read-only: it is open already.
-        if (current?.root === root)
+        if (current?.state.root === root) {
           return { outcome: 'opened', state: current.state, warnings: [] };
+        }
         return openAt(root);
       });
     },
 
+    // The demo copy is this operation's: it goes again unless it opened.
     openDemo: () =>
       serial(async () => {
-        pending = null;
-        return openAt(await deps.demo.create(), { demo: true });
+        const root = await deps.demo.create();
+        const result = await openAt(root, { demo: true }).catch(async (error: unknown) => {
+          await deps.demo.discard(root).catch(failed('demo discard'));
+          throw error;
+        });
+        if (result.outcome !== 'opened') {
+          pending = null;
+          await deps.demo.discard(root).catch(failed('demo discard'));
+        }
+        return result;
       }),
 
     recreateManifest: (language) =>
       serial(async () => {
         if (pending?.kind !== 'recreate') return { outcome: 'nothing-to-do' };
         const { root } = pending;
-        pending = null;
         const result = await recreate(platform, root, fields(language), deps.openOptions);
         log(`manifest recreate: ${result.outcome}`);
         if (result.outcome === 'locked') {
+          pending = null;
           return { outcome: 'still-locked', reason: result.reason };
         }
         const reopened = await openAt(root);
@@ -398,12 +359,10 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
     takeOver: () =>
       serial(async () => {
         if (current?.opened?.lock.mode === 'read-only') {
-          return takeOverLock(current.root, current.opened.lock, current.demo);
+          return takeOverLock(current.state.root, current.opened.lock, current.state.demo);
         }
         if (pending?.kind === 'take-over') {
-          const { root, lock } = pending;
-          pending = null;
-          return takeOverLock(root, lock, false);
+          return takeOverLock(pending.root, pending.lock, false);
         }
         return { outcome: 'nothing-to-do' };
       }),
@@ -417,18 +376,12 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
 }
 
 /** A newer manifest's `profileName`, if it still has a usable one. */
-async function nameOfNewer(folder: Parameters<typeof readManifestHead>[0]): Promise<string | null> {
+async function nameOfNewer(folder: DataFolder): Promise<string | null> {
   try {
     const { raw } = await readManifestHead(folder);
-    const name = (raw as { profileName?: unknown }).profileName;
-    return typeof name === 'string' && /\S/.test(name) ? name : null;
+    const name = Text.safeParse((raw as { profileName?: unknown }).profileName);
+    return name.success ? name.data : null;
   } catch {
     return null;
   }
-}
-
-/** An error's `code`, if it has a short one: ` <code>`, or nothing. */
-function codeOf(error: unknown): string {
-  const code = (error as { code?: unknown } | null)?.code;
-  return typeof code === 'string' && /^[\w-]{1,40}$/.test(code) ? ` ${code}` : '';
 }

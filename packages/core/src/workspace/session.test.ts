@@ -105,8 +105,10 @@ describe('workspace session: create', () => {
       defaultThemeId: DEFAULT_THEME_ID,
     });
     expect(manifest).not.toHaveProperty('versionHistory');
-    expect(config.lastOpened()).toMatchObject({ path: '/home/jane/cv', displayName: 'jane' });
     await expect(session.state()).resolves.toMatchObject({ status: 'open', root: '/home/jane/cv' });
+    // Remembered after the open returns; close waits for that.
+    await session.close();
+    expect(config.lastOpened()).toMatchObject({ path: '/home/jane/cv', displayName: 'jane' });
   });
 
   it('writes de-CH for German', async () => {
@@ -119,9 +121,10 @@ describe('workspace session: create', () => {
     expect(manifest).toMatchObject({ locale: 'de-CH', defaultDocumentLanguage: 'de' });
   });
 
-  it('makes the first daily backup of a new folder', async () => {
+  it('makes the first daily backup of a new folder after the open, before the lock goes', async () => {
     const { session, platform } = await setup({ picks: ['/d'] });
     await session.create('en');
+    await session.close();
     const backups = await platform.folder('/d').list('.backups');
     expect(backups.map((entry) => entry.name)).toEqual([expect.stringMatching(/daily\.zip$/)]);
   });
@@ -166,8 +169,9 @@ describe('workspace session: open', () => {
       state: { root: '/d', name: 'Jane Doe', readOnly: null },
     });
     expect(pickFolder).toHaveBeenCalledWith('open');
-    expect(config.lastOpened()).toMatchObject({ path: '/d', displayName: 'Jane Doe' });
     expect(await platform.folder('/d').kindOf(LOCK_PATH)).toBe('file');
+    await session.close();
+    expect(config.lastOpened()).toMatchObject({ path: '/d', displayName: 'Jane Doe' });
   });
 
   it('counts what validation found', async () => {
@@ -405,6 +409,29 @@ describe('workspace session: the demo', () => {
     });
     expect(config.folders()).toEqual([]);
     expect(await platform.folder(DEMO).kindOf('.backups')).toBeNull();
+  });
+
+  it('discards a copy that does not open, and offers nothing to recreate', async () => {
+    const platform = new InMemoryPlatform({ now: NOW });
+    const { discard } = await setup({ platform });
+    const broken = createWorkspaceSession({
+      platform,
+      config: await loadAppConfig(platform),
+      appVersion: '0.2.0',
+      userName: 'jane',
+      pickFolder: () => Promise.resolve(null),
+      demo: {
+        create: async () => {
+          await platform.folder(DEMO).mkdir('profile');
+          return DEMO;
+        },
+        discard,
+      },
+      log: () => undefined,
+    });
+    await expect(broken.openDemo()).resolves.toMatchObject({ outcome: 'manifest-missing' });
+    expect(discard).toHaveBeenCalledWith(DEMO);
+    await expect(broken.recreateManifest('en')).resolves.toEqual({ outcome: 'nothing-to-do' });
   });
 
   it('discards the copy on close', async () => {

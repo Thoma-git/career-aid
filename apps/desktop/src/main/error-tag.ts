@@ -4,12 +4,5 @@ export function codeOf(error: unknown): string | undefined {
   return typeof code === 'string' ? code : undefined;
 }
 
-/**
- * What the main process logs about an error: its class and errno code, such as "Error ENOENT".
- * Never the message: it can carry paths and profile content (AGENTS.md, logs).
- */
-export function errorTag(error: unknown): string {
-  if (!(error instanceof Error)) return 'unknown error';
-  const code = codeOf(error);
-  return code === undefined ? error.name : `${error.name} ${code}`;
-}
+// One format for every log line about an error, shared with core.
+export { errorTag } from '@career-aid/core';

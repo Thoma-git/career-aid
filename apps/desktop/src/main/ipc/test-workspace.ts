@@ -2,22 +2,25 @@
 import {
   type FolderPurpose,
   InMemoryPlatform,
-  type ManifestFields,
+  type WorkspaceSession,
   createDataFolder,
   createWorkspaceSession,
   loadAppConfig,
 } from '@career-aid/core';
+import { SAMPLE_MANIFEST_FIELDS as FIELDS } from '@career-aid/core/testing';
 import { vi } from 'vitest';
+
+import type { RouterDeps } from './router';
 
 export const DEMO_ROOT = '/tmp/career-aid-demo-1';
 
-const FIELDS: ManifestFields = {
-  createdWithAppVersion: '0.2.0',
-  profileName: 'Jane Doe',
-  defaultDocumentLanguage: 'de',
-  locale: 'de-CH',
-  defaultThemeId: '01M8R9W90068460E9K0C5E11NM',
-};
+/** The router's dependencies around a workspace session. */
+export const testDeps = (workspace: WorkspaceSession): RouterDeps => ({
+  isDev: false,
+  appInfo: { version: '1.2.3', platform: 'linux' },
+  log: () => undefined,
+  workspace,
+});
 
 /** `picks` are what the folder picker returns, in order; null once they run out (cancelled). */
 export async function testWorkspace(picks: (string | null)[] = []) {

@@ -21,10 +21,11 @@ export async function createDemoCopy(source: string, tempDir: string): Promise<s
 /** Whether `root` is a folder `createDemoCopy` could have made in `tempDir`. */
 export function isDemoCopy(root: string, tempDir: string): boolean {
   const resolved = resolve(root);
+  const name = basename(resolved);
   return (
     dirname(resolved) === resolve(tempDir) &&
-    basename(resolved).startsWith(DEMO_PREFIX) &&
-    basename(resolved).length > DEMO_PREFIX.length
+    name.startsWith(DEMO_PREFIX) &&
+    name.length > DEMO_PREFIX.length
   );
 }
 

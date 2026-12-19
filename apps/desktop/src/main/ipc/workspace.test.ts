@@ -3,16 +3,11 @@
 import { describe, expect, it } from 'vitest';
 
 import { createAppRouter } from './router';
-import { DEMO_ROOT, testWorkspace } from './test-workspace';
+import { DEMO_ROOT, testDeps, testWorkspace } from './test-workspace';
 
 async function callerWith(picks: (string | null)[] = []) {
   const workspace = await testWorkspace(picks);
-  const caller = createAppRouter({
-    isDev: false,
-    appInfo: { version: '1.2.3', platform: 'linux' },
-    log: () => undefined,
-    workspace: workspace.session,
-  }).createCaller({});
+  const caller = createAppRouter(testDeps(workspace.session)).createCaller({});
   return { ...workspace, caller };
 }
 

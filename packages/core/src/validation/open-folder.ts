@@ -12,6 +12,8 @@ import { MIGRATIONS, type Migration } from '../migration/migration';
 import {
   type LockResult,
   type NewerSchemaReason,
+  type ReadOnlyLock,
+  type WriteLock,
   acquireLock,
   readOnlyFolder,
 } from '../platform/lock';
@@ -41,7 +43,7 @@ export interface OpenOptions {
    * A write lock the caller already holds on this folder: just created, or taken over (decision
    * 0041). It is used instead of taking one, and released like one on any outcome but `opened`.
    */
-  lock?: Extract<LockResult, { mode: 'write' }>;
+  lock?: WriteLock;
 }
 
 /** A file that failed step 4: not UTF-8, not valid YAML or JSON, or the wrong shape. */
@@ -55,8 +57,6 @@ export interface FileIssue extends Failure {
    */
   quarantinedTo: string | null;
 }
-
-type ReadOnlyLock = Extract<LockResult, { mode: 'read-only' }>;
 
 export interface OpenedFolder {
   outcome: 'opened';
@@ -117,52 +117,46 @@ export async function openDataFolder(
     target: SCHEMA_VERSION,
     ...options,
   };
-  if (!given) return openUnlocked(platform, root, settings);
+  // One rule for the lock, given or taken here: released unless the outcome is `opened`.
+  let lock: LockResult | undefined = given;
   try {
-    const result = await openUnlocked(platform, root, settings, given);
-    if (result.outcome !== 'opened') await release(given);
+    const result = await open();
+    if (lock && result.outcome !== 'opened') await release(lock);
     return result;
   } catch (error) {
-    await release(given);
+    if (lock) await release(lock);
     throw error;
   }
-}
 
-async function openUnlocked(
-  platform: Platform,
-  root: string,
-  settings: Settings,
-  given?: Extract<LockResult, { mode: 'write' }>,
-): Promise<OpenResult> {
-  const folder = given?.folder ?? platform.folder(root);
-  if ((await folder.kindOf('')) !== 'directory') return { outcome: 'not-a-data-folder' };
+  async function open(): Promise<OpenResult> {
+    const folder = given?.folder ?? platform.folder(root);
+    if ((await folder.kindOf('')) !== 'directory') return { outcome: 'not-a-data-folder' };
 
-  // Step 1: the manifest, read loosely, since an older one may not fit today's schema.
-  let version: number;
-  try {
-    version = (await readManifestHead(folder)).schemaVersion;
-  } catch (error) {
-    if (!(error instanceof RepositoryError)) throw error;
-    if (!(await hasLayout(folder))) return { outcome: 'not-a-data-folder' };
-    return error.code === 'not-found'
-      ? { outcome: 'manifest-missing' }
-      : { outcome: 'manifest-invalid', error };
-  }
-  // Step 2, the newer case: nothing to write, so no lock.
-  if (version > settings.target) return newer(folder, version, settings.target);
+    // Step 1: the manifest, read loosely, since an older one may not fit today's schema.
+    let version: number;
+    try {
+      version = (await readManifestHead(folder)).schemaVersion;
+    } catch (error) {
+      if (!(error instanceof RepositoryError)) throw error;
+      if (!(await hasLayout(folder))) return { outcome: 'not-a-data-folder' };
+      return error.code === 'not-found'
+        ? { outcome: 'manifest-missing' }
+        : { outcome: 'manifest-invalid', error };
+    }
+    // Step 2, the newer case: nothing to write, so no lock.
+    if (version > settings.target) return newer(folder, version, settings.target);
 
-  // Step 7 moved up: the lock clears a stale one, and must be held before anything is written.
-  const lock = given ?? (await acquireLock(platform, folder));
-  if (lock.mode === 'read-only' && version < settings.target) {
-    return { outcome: 'locked-needs-migration', lock, found: version, supported: settings.target };
-  }
-  try {
-    const result = await validate(platform, lock, version, settings);
-    if (result.outcome !== 'opened') await release(lock);
-    return result;
-  } catch (error) {
-    await release(lock);
-    throw error;
+    // Step 7 moved up: the lock clears a stale one, and must be held before anything is written.
+    lock ??= await acquireLock(platform, folder);
+    if (lock.mode === 'read-only' && version < settings.target) {
+      return {
+        outcome: 'locked-needs-migration',
+        lock,
+        found: version,
+        supported: settings.target,
+      };
+    }
+    return validate(platform, lock, version, settings);
   }
 }
 

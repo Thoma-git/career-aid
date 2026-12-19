@@ -29,27 +29,29 @@ export type LockFile = z.infer<typeof LockFile>;
 /** The text of `.lock` for a holder: indented JSON, one line per field. */
 export const lockText = (lock: LockFile): string => jsonText(lock);
 
-/** Another process holds the lock. */
-export interface LockHeldReason {
-  /**
-   * `held-here`: a running process on this computer (this one included, if it opened the folder
-   * already); `held-elsewhere`: another computer.
-   */
-  kind: 'held-here' | 'held-elsewhere';
-  holder: LockFile;
-}
+/**
+ * Another process holds the lock. `held-here`: a running process on this computer (this one
+ * included, if it opened the folder already); `held-elsewhere`: another computer.
+ */
+export const LockHeldReason = z.strictObject({
+  kind: z.enum(['held-here', 'held-elsewhere']),
+  holder: LockFile,
+});
+export type LockHeldReason = z.infer<typeof LockHeldReason>;
 
 /** The folder's data format is newer than this app's: "update the app" (decision 0034). */
-export interface NewerSchemaReason {
-  kind: 'newer-schema';
+export const NewerSchemaReason = z.strictObject({
+  kind: z.literal('newer-schema'),
   /** The folder's `schemaVersion`. */
-  found: number;
+  found: z.int(),
   /** The newest version this app reads (`SCHEMA_VERSION`). */
-  supported: number;
-}
+  supported: z.int(),
+});
+export type NewerSchemaReason = z.infer<typeof NewerSchemaReason>;
 
 /** Why a folder opened read-only. */
-export type ReadOnlyReason = LockHeldReason | NewerSchemaReason;
+export const ReadOnlyReason = z.union([LockHeldReason, NewerSchemaReason]);
+export type ReadOnlyReason = z.infer<typeof ReadOnlyReason>;
 
 /** A lock that was removed on the way: the caller writes a log entry for it. */
 export interface ClearedLock {
@@ -82,6 +84,9 @@ export type LockResult =
        */
       takeOver(): Promise<LockResult>;
     };
+
+export type WriteLock = Extract<LockResult, { mode: 'write' }>;
+export type ReadOnlyLock = Extract<LockResult, { mode: 'read-only' }>;
 
 // Each round either takes the lock, finds a holder, or clears a stale lock and tries again.
 // Only a lock that keeps changing under us needs more than two rounds.

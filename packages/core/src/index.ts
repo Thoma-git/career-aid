@@ -9,6 +9,7 @@ export {
 } from './app-config/app-config';
 export { SYNC_SERVICES, type SyncService, syncServiceOf } from './platform/sync';
 export { assertNever } from './assert-never';
+export { errorTag } from './error-tag';
 export {
   BackupError,
   type BackupErrorCode,
@@ -94,11 +95,13 @@ export {
   type ClearedLock,
   LOCK_PATH,
   LockFile,
-  type LockHeldReason,
+  LockHeldReason,
   type LockResult,
-  type NewerSchemaReason,
+  NewerSchemaReason,
   lockText,
-  type ReadOnlyReason,
+  type ReadOnlyLock,
+  ReadOnlyReason,
+  type WriteLock,
   acquireLock,
   readOnlyFolder,
 } from './platform/lock';
@@ -118,6 +121,8 @@ export {
   type Transform,
 } from './migration/migration';
 export {
+  CREATE_FOLDER_ERROR_CODES,
+  CREATE_WARNINGS,
   CreateFolderError,
   type CreateFolderErrorCode,
   type CreateWarning,
@@ -252,15 +257,18 @@ export {
   watchDataFolder,
 } from './watcher/watcher';
 export {
-  type ActionResult,
   type FolderPurpose,
-  type IssueCounts,
   LOCALE_FOR_LANGUAGE,
-  type OpenFolderState,
-  type SessionState,
-  type StartProblem,
-  type UiLanguage,
   type WorkspaceDeps,
   type WorkspaceSession,
   createWorkspaceSession,
 } from './workspace/session';
+export {
+  ActionResult,
+  IssueCounts,
+  OpenFolderState,
+  START_PROBLEMS,
+  SessionState,
+  type StartProblem,
+  UiLanguage,
+} from './workspace/state';
