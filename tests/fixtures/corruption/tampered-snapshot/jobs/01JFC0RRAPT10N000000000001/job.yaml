@@ -1,0 +1,20 @@
+id: 01JFC0RRAPT10N000000000001
+sources:
+  - kind: link
+    url: https://jobs.example.com/statistikamt/werkstudent-daten
+    seenAt: 2026-12-10T08:30:00+01:00
+company: Statistikamt Zentralschweiz
+title: Werkstudent:in Datenanalyse 40–60 %
+location: Zug
+postingLanguage: de
+postedAtConfidence: unknown
+summary: Unterstützung des Teams bei Auswertungen und Dashboards.
+responsibilities:
+  - Daten aufbereiten und auswerten
+requirements:
+  - Studium in Informatik, Statistik oder ähnlich
+niceToHave: []
+requiredDocuments:
+  - Lebenslauf
+fingerprint: statistikamt-zentralschweiz|werkstudent-datenanalyse|zug
+state: saved

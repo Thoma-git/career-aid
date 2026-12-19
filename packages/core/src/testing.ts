@@ -5,3 +5,4 @@ export { type WatchHarness, describeWatchContract } from './platform/testing/wat
 export { S6_SCALE, type ScaleCounts, writeScaleFolder } from './data-index/testing/scale-folder';
 export { expectWithinBudget } from './data-index/testing/time-budget';
 export { sampleValue } from './schema/testing/sample';
+export { readReason } from './validation/testing/helpers';
