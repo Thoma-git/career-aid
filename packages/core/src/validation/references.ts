@@ -2,8 +2,8 @@
 // the index after step 6. Each issue names the file that holds the reference and a suggested fix,
 // as data; applying a fix is M1.15a. Checking writes nothing, so it runs on a read-only folder too.
 import type { DataIndex } from '../data-index/data-index';
-import { type DataFolder, FileError, compareCodeUnits } from '../platform/platform';
-import { type FileKey, pathFor } from '../repository/paths';
+import { type DataFolder, compareCodeUnits, isNoPlainFile } from '../platform/platform';
+import { type FileKey, pathFor, snapshotPath } from '../repository/paths';
 import type { Application } from '../schema/application';
 import type { CvVariant } from '../schema/cv';
 import type { DataFileKindName } from '../schema/files';
@@ -73,17 +73,14 @@ export async function checkReferences(
     ...(await snapshotIssues(index.applications, folder)),
     ...idMismatches(index),
   ];
-  // Stable: the issues of one file keep the order they were found in.
+  // Stable: the issues of one file keep the order they were found in, which is the file's own.
   return issues.sort((a, b) => compareCodeUnits(a.path, b.path));
 }
-
-const sortedEntries = <T>(map: ReadonlyMap<string, T>): [string, T][] =>
-  [...map].sort(([a], [b]) => compareCodeUnits(a, b));
 
 function* missingJobs(index: DataIndex): Generator<ReferenceIssue> {
   // A job filed under another folder name is found by its own id: its id-mismatch fix is enough.
   const ownIds = new Set([...index.jobs.values()].map((job) => job.id));
-  for (const [appId, application] of sortedEntries(index.applications)) {
+  for (const [appId, application] of index.applications) {
     if (index.jobs.has(application.jobId) || ownIds.has(application.jobId)) continue;
     yield {
       kind: 'missing-job',
@@ -113,7 +110,7 @@ function* missingProfileItems(
   const items = profileItems(profile);
   const headlines = new Set(profile.headlines.map((headline) => headline.id));
   const summaries = new Set(profile.summaries.map((summary) => summary.id));
-  for (const [variantId, variant] of sortedEntries(variants)) {
+  for (const [variantId, variant] of variants) {
     const path = pathFor('cv-variant', { 'variant-id': variantId });
     const issue = (ref: VariantRef): ReferenceIssue => ({
       kind: 'missing-profile-item',
@@ -154,18 +151,20 @@ async function snapshotIssues(
   applications: ReadonlyMap<string, Application>,
   folder: DataFolder,
 ): Promise<ReferenceIssue[]> {
-  const files = sortedEntries(applications).flatMap(([appId, application]) =>
+  const files = [...applications].flatMap(([appId, application]) =>
     application.submissions.flatMap((submission) =>
-      submission.files.map((file) => ({ appId, submissionId: submission.id, file })),
+      submission.files.map((file) => ({
+        appId,
+        submissionId: submission.id,
+        file,
+        path: snapshotPath(appId, submission.id, file.path),
+      })),
     ),
   );
-  const found = await mapWithLimit(files, HASH_WORKERS, ({ appId, submissionId, file }) =>
-    hashIfFile(folder, `applications/${appId}/snapshots/${submissionId}/${file.path}`),
-  );
-  return files.flatMap(({ appId, submissionId, file }, i): ReferenceIssue[] => {
+  const found = await mapWithLimit(files, HASH_WORKERS, ({ path }) => hashIfFile(folder, path));
+  return files.flatMap(({ appId, submissionId, file, path }, i): ReferenceIssue[] => {
     const hash = found[i];
     if (hash === file.sha256) return [];
-    const path = `applications/${appId}/snapshots/${submissionId}/${file.path}`;
     return [
       {
         kind: hash === null ? 'snapshot-file-missing' : 'snapshot-file-changed',
@@ -197,9 +196,6 @@ async function mapWithLimit<T, R>(
   return results;
 }
 
-/** What `sha256` throws when no plain file inside the folder is at the path. */
-const NO_FILE = new Set(['not-found', 'not-a-file', 'not-a-directory', 'outside-folder']);
-
 /**
  * A file's hash, or null if no plain file is at the path: nothing, a folder, or a link (one that
  * leaves the folder included).
@@ -208,7 +204,7 @@ async function hashIfFile(folder: DataFolder, path: string): Promise<string | nu
   try {
     return await folder.sha256(path);
   } catch (error) {
-    if (error instanceof FileError && NO_FILE.has(error.code)) return null;
+    if (isNoPlainFile(error)) return null;
     throw error;
   }
 }
@@ -226,7 +222,7 @@ const ID_KINDS = [
 
 function* idMismatches(index: DataIndex): Generator<ReferenceIssue> {
   for (const [kind, placeholder, map] of ID_KINDS) {
-    for (const [folderId, value] of sortedEntries<{ id: string }>(index[map])) {
+    for (const [folderId, value] of index[map] as ReadonlyMap<string, { id: string }>) {
       if (value.id === folderId) continue;
       yield {
         kind: 'id-mismatch',

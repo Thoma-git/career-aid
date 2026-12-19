@@ -188,6 +188,17 @@ export function dataPathSegments(path: string, { allowRoot = false } = {}): stri
   return segments;
 }
 
+/**
+ * The error says no plain file inside the folder is at the path: nothing, a folder, or a link
+ * (one leading out of the folder included). Anything else, such as a disk error, is real.
+ */
+export function isNoPlainFile(error: unknown): boolean {
+  return (
+    error instanceof FileError &&
+    ['not-found', 'not-a-file', 'not-a-directory', 'outside-folder'].includes(error.code)
+  );
+}
+
 /** A file's text, or null if nothing is at the path. */
 export async function readTextIfExists(folder: DataFolder, path: string): Promise<string | null> {
   try {

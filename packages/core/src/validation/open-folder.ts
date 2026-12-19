@@ -198,18 +198,23 @@ async function validate(
     checkNotIndexed(repository),
   ]);
   const failed = [...skipped, ...notIndexed].sort((a, b) => compareCodeUnits(a.path, b.path));
-  const quarantine = writable
-    ? await quarantineFiles(
-        platform,
-        folder,
-        failed
-          .filter((error) => isDataFile(error.path))
-          .map((error) => ({
-            error,
-            schemaVersion: unreadableAt.get(error.path) ?? manifest.schemaVersion,
-          })),
-      )
-    : null;
+  // Step 5 needs the parsed values, so it runs on the index (decision 0036); it reads only
+  // snapshot files, which the quarantine never moves, so the two run side by side.
+  const [quarantine, references] = await Promise.all([
+    writable
+      ? quarantineFiles(
+          platform,
+          folder,
+          failed
+            .filter((error) => isDataFile(error.path))
+            .map((error) => ({
+              error,
+              schemaVersion: unreadableAt.get(error.path) ?? manifest.schemaVersion,
+            })),
+        )
+      : null,
+    checkReferences(index, folder),
+  ]);
   const moved = new Set(quarantine?.moved);
   const issues = failed.map((error): FileIssue => ({
     kind: 'invalid-file',
@@ -217,8 +222,6 @@ async function validate(
     ...describeFailure(error),
     quarantinedTo: quarantine && moved.has(error.path) ? `${quarantine.dir}/${error.path}` : null,
   }));
-  // Step 5 needs the parsed values, so it runs on the index (decision 0036).
-  const references = await checkReferences(index, folder);
 
   return {
     outcome: 'opened',
