@@ -3,10 +3,12 @@
 // and output schema; numbers and strings get bounds; everything crossing IPC is plain JSON.
 import { setTimeout as sleep } from 'node:timers/promises';
 
+import type { WorkspaceSession } from '@career-aid/core';
 import { z } from 'zod';
 
 import { ERROR_WORD } from './error-word';
 import { createTrpc } from './trpc';
+import { workspaceRouter } from './workspace';
 
 export interface RouterDeps {
   /** Sends stack traces with errors; true only in unpackaged builds. */
@@ -14,6 +16,8 @@ export interface RouterDeps {
   appInfo: { version: string; platform: string };
   /** The main log: one line per call, never profile content. */
   log: (line: string) => void;
+  /** The open data folder (decision 0041). */
+  workspace: WorkspaceSession;
 }
 
 /** Where a renderer error was caught (renderer/src/lib/error-reporting.ts). */
@@ -30,8 +34,9 @@ const rendererErrorInput = z.strictObject({
 /** Renderer errors logged per run; a renderer stuck in a loop must not fill the log. */
 export const RENDERER_ERROR_LIMIT = 50;
 
-export function createAppRouter({ isDev, appInfo, log }: RouterDeps) {
-  const { router, query, mutation, subscription } = createTrpc(isDev);
+export function createAppRouter({ isDev, appInfo, log, workspace }: RouterDeps) {
+  const trpc = createTrpc(isDev);
+  const { router, query, mutation, subscription } = trpc;
 
   let rendererErrors = 0;
   const system = router({
@@ -54,7 +59,7 @@ export function createAppRouter({ isDev, appInfo, log }: RouterDeps) {
     }),
   });
 
-  // Examples for M0.5; removed once the first real procedures land (M1).
+  // Examples for M0.5; handler.test.ts drives the IPC handler through them.
   let counter = 0;
   const example = router({
     increment: mutation(
@@ -90,7 +95,7 @@ export function createAppRouter({ isDev, appInfo, log }: RouterDeps) {
     ),
   });
 
-  return router({ system, example });
+  return router({ system, workspace: workspaceRouter(trpc, workspace), example });
 }
 
 export type AppRouter = ReturnType<typeof createAppRouter>;

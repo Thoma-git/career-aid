@@ -151,7 +151,7 @@ export {
 export { Company } from './schema/company';
 export { Contact, ContactsFile } from './schema/contact';
 export { Criteria, DEFAULT_WEIGHTS, SOFT_DIMENSIONS, SoftDimension } from './schema/criteria';
-export { CV_SECTION_KINDS, CvSectionKind, CvVariant, Theme } from './schema/cv';
+export { CV_SECTION_KINDS, CvSectionKind, CvVariant, DEFAULT_THEME_ID, Theme } from './schema/cv';
 export { DocumentRecord } from './schema/document';
 export { Evaluation, FitLabel, SalaryEstimate } from './schema/evaluation';
 export { DATA_FILES, type DataFileKindName, formatOf } from './schema/files';
@@ -251,3 +251,16 @@ export {
   type WatcherUpdate,
   watchDataFolder,
 } from './watcher/watcher';
+export {
+  type ActionResult,
+  type FolderPurpose,
+  type IssueCounts,
+  LOCALE_FOR_LANGUAGE,
+  type OpenFolderState,
+  type SessionState,
+  type StartProblem,
+  type UiLanguage,
+  type WorkspaceDeps,
+  type WorkspaceSession,
+  createWorkspaceSession,
+} from './workspace/session';

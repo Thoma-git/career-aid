@@ -1,11 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { createAppRouter, RENDERER_ERROR_LIMIT } from './router';
+import { testWorkspace } from './test-workspace';
 
 const deps = {
   isDev: false,
   appInfo: { version: '1.2.3', platform: 'linux' },
   log: () => undefined,
+  workspace: (await testWorkspace()).session,
 };
 const callerFor = (signal?: AbortSignal) =>
   createAppRouter(deps).createCaller({}, signal ? { signal } : {});
