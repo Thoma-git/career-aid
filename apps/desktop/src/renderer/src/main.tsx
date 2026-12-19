@@ -12,15 +12,6 @@ import { initLanguage } from './lib/language';
 import { initTheme } from './lib/theme';
 import { routeTree } from './routeTree.gen';
 
-// Hash history (decision 0023): app:// serves files, so every route lives after index.html#.
-const router = createRouter({ routeTree, history: createHashHistory() });
-
-declare module '@tanstack/react-router' {
-  interface Register {
-    router: typeof router;
-  }
-}
-
 // Every query is local IPC, never the network (decision 0008): a failure won't pass by retrying.
 // Failures are logged by procedure path and error code only (AGENTS.md, logs): the rest of a
 // query key holds the input, and a message can carry content.
@@ -49,6 +40,20 @@ const queryClient = new QueryClient({
     mutations: { networkMode: 'always', retry: false },
   },
 });
+
+// Hash history (decision 0023): app:// serves files, so every route lives after index.html#.
+// The query client is the router's context: the root route reads the open folder through it.
+const router = createRouter({
+  routeTree,
+  history: createHashHistory(),
+  context: { queryClient },
+});
+
+declare module '@tanstack/react-router' {
+  interface Register {
+    router: typeof router;
+  }
+}
 
 initErrorReporting();
 initTheme();

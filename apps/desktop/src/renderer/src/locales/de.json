@@ -3,6 +3,14 @@
     "unreadable": "career-aid konnte seine Version nicht lesen.",
     "version": "Version {{version}}"
   },
+  "banner": {
+    "createOwn": "Eigenen Arbeitsbereich erstellen",
+    "demo": "Beispieldaten. Änderungen gehen beim Schliessen der App verloren.",
+    "heldElsewhere": "Schreibgeschützt geöffnet: career-aid auf {{host}} hat diesen Ordner offen.",
+    "heldHere": "Schreibgeschützt geöffnet: Ein anderes career-aid auf diesem Computer hat diesen Ordner offen.",
+    "newerSchema": "Schreibgeschützt geöffnet: Eine neuere Version von career-aid hat diesen Ordner gespeichert. Aktualisieren Sie die App, um Änderungen zu machen.",
+    "takeOver": "Übernehmen"
+  },
   "cvs": {
     "empty": {
       "description": "Erstellen Sie aus Ihrem Stammprofil einen allgemeinen Lebenslauf und passen Sie Kopien davon für Bewerbungen an.",
@@ -126,5 +134,82 @@
       "description": "Starten Sie eine Bewerbung aus einer Stelle im Eingang.",
       "title": "Noch keine Bewerbungen"
     }
+  },
+  "welcome": {
+    "create": {
+      "action": "Ordner wählen …",
+      "hint": "Ein leerer Ordner, z. B. ~/Documents/career-aid",
+      "title": "Neuen Datenordner erstellen"
+    },
+    "demo": "Mit Beispieldaten ausprobieren (Jane Doe)",
+    "footer": "Lokal · Open Source · Version {{version}}",
+    "footerNoVersion": "Lokal · Open Source",
+    "intro": "Alles bleibt in einem Ordner auf diesem Computer. Sie wählen ihn aus; Sie können ihn jederzeit sichern, verschieben oder synchronisieren.",
+    "lastFolder": {
+      "failed": "career-aid konnte ihn nicht lesen. Öffnen Sie ihn erneut oder wählen Sie einen anderen Ordner.",
+      "lockedNeedsMigration": "Ein anderes career-aid hat ihn offen, und er braucht zuerst ein Update. Öffnen Sie ihn erneut, um ihn zu übernehmen.",
+      "manifestInvalid": "Seine career-aid.json ist nicht lesbar. Öffnen Sie ihn erneut, um eine neue zu schreiben.",
+      "manifestMissing": "Seine career-aid.json fehlt. Öffnen Sie ihn erneut, um eine neue zu schreiben.",
+      "notADataFolder": "Er ist kein Datenordner mehr. Öffnen Sie einen anderen Ordner oder erstellen Sie einen neuen.",
+      "title": "career-aid konnte «{{name}}» diesmal nicht öffnen."
+    },
+    "notice": {
+      "gitRemote": {
+        "action": "Weiter",
+        "description": "Was Sie pushen, landet auch dort. Halten Sie persönliche Daten aus geteilten Repositorys heraus.",
+        "title": "Dieser Ordner liegt in einem Git-Repository mit Remote."
+      },
+      "locked": {
+        "description": "Wenn Sie übernehmen, kann dieses Fenster schreiben; das andere kann dann nicht mehr speichern. Ihre Daten bleiben unverändert.",
+        "elsewhere": "career-aid auf {{host}} hat diesen Ordner offen, und er braucht zuerst ein Update.",
+        "here": "Ein anderes career-aid auf diesem Computer hat diesen Ordner offen, und er braucht zuerst ein Update."
+      },
+      "manifest": {
+        "action": "Neue career-aid.json schreiben",
+        "description": "Ihre übrigen Dateien bleiben, wie sie sind."
+      },
+      "manifestInvalid": {
+        "title": "Die career-aid.json dieses Ordners ist nicht lesbar."
+      },
+      "manifestMissing": {
+        "title": "Diesem Ordner fehlt die career-aid.json."
+      },
+      "notADataFolder": {
+        "description": "Wählen Sie den Ordner mit der career-aid.json oder erstellen Sie einen neuen Datenordner.",
+        "title": "Das ist kein Datenordner von career-aid."
+      },
+      "nothingToDo": "Hier gibt es nichts mehr zu tun. Wählen Sie erneut einen Ordner.",
+      "refused": {
+        "alreadyDataFolder": {
+          "description": "Öffnen Sie ihn stattdessen mit «Ordner öffnen …».",
+          "title": "Dieser Ordner ist schon ein Datenordner."
+        },
+        "insideApp": {
+          "description": "Wählen Sie einen Ordner ausserhalb der App, zum Beispiel in Dokumente.",
+          "title": "Dieser Ordner gehört zu career-aid selbst."
+        },
+        "locked": {
+          "description": "Ein anderes career-aid nutzt ihn seit eben. Wählen Sie einen anderen Ordner.",
+          "title": "Dieser Ordner wird gerade genutzt."
+        },
+        "notADirectory": {
+          "description": "Wählen Sie stattdessen einen Ordner.",
+          "title": "Das ist eine Datei, kein Ordner."
+        },
+        "notEmpty": {
+          "description": "Wählen Sie einen leeren Ordner oder öffnen Sie einen bestehenden Datenordner.",
+          "title": "Dieser Ordner ist nicht leer."
+        }
+      }
+    },
+    "open": {
+      "action": "Ordner öffnen …",
+      "hint": "Zum Beispiel von einem anderen Computer oder aus einer Sicherung",
+      "title": "Bestehenden Datenordner öffnen"
+    },
+    "title": "Ihre Stellensuche, an einem Ort"
+  },
+  "workspace": {
+    "failed": "career-aid konnte das nicht tun. Ihre Daten bleiben unverändert; versuchen Sie es erneut."
   }
 }

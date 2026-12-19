@@ -1,9 +1,12 @@
-// The root route: every page inside the shell. Welcome and onboarding (outside it) arrive in M1/M2.
+// The root route: every page inside the shell, except /welcome (decision 0041), which is the only
+// page reachable while no data folder is open. Onboarding (outside the shell) arrives in M2.
+import type { QueryClient } from '@tanstack/react-query';
 import {
-  createRootRoute,
+  createRootRouteWithContext,
   type ErrorComponentProps,
   Link,
   Outlet,
+  redirect,
   useLocation,
   useRouter,
 } from '@tanstack/react-router';
@@ -14,19 +17,27 @@ import { useTranslation } from 'react-i18next';
 import { AppShell } from '@/components/app/app-shell';
 import { EmptyState } from '@/components/app/empty-state';
 import { PageHeader } from '@/components/app/page-header';
+import { StatusBanner } from '@/components/app/status-banner';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { reportError } from '@/lib/error-reporting';
+import { workspaceStateQuery } from '@/lib/workspace';
 
 // Dev builds only (decision 0023): /dev/kitchen-sink is answered here, not by a route file, so the
 // route tree is the same in every build and the constant condition drops the chunk from releases.
 const KitchenSink = import.meta.env.DEV ? lazy(() => import('@/dev/kitchen-sink')) : null;
 
-export const Route = createRootRoute({
-  component: () => (
-    <AppShell>
-      <Outlet />
-    </AppShell>
-  ),
+const WELCOME = '/welcome';
+
+export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  // While no folder is open, every page leads to the welcome screen. The welcome screen stays
+  // reachable with one open: it shows a warning after create, and the demo banner leads back.
+  beforeLoad: async ({ context, location }) => {
+    if (location.pathname === WELCOME) return;
+    const state = await context.queryClient.query(workspaceStateQuery);
+    // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router's redirect API
+    if (state.status === 'none') throw redirect({ to: WELCOME, replace: true });
+  },
+  component: Root,
   notFoundComponent: NotFound,
   // Inside the shell, so the sidebar still works when one page fails; without it when the shell
   // itself is what failed, so the error screen can't fail the same way.
@@ -38,6 +49,17 @@ export const Route = createRootRoute({
     </ShellBoundary>
   ),
 });
+
+function Root() {
+  const { pathname } = useLocation();
+  if (pathname === WELCOME) return <Outlet />;
+  return (
+    <AppShell>
+      <StatusBanner />
+      <Outlet />
+    </AppShell>
+  );
+}
 
 class ShellBoundary extends Component<{ fallback: ReactNode; children: ReactNode }> {
   override state = { failed: false };

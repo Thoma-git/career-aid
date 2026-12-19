@@ -50,11 +50,17 @@ interface Fixtures {
   allowPageErrors: boolean;
   /** The OS language the app sees (a BCP 47 tag); English unless a test sets it. */
   systemLanguage: string;
+  /**
+   * What the page fixture opens: the example data through the welcome screen (the default, so
+   * shell tests start inside the shell), or nothing, leaving the welcome screen.
+   */
+  workspace: 'demo' | 'none';
 }
 
 export const test = base.extend<Fixtures>({
   allowPageErrors: [false, { option: true }],
   systemLanguage: ['en-US', { option: true }],
+  workspace: ['demo', { option: true }],
 
   pageErrors: async ({ allowPageErrors }, use) => {
     const errors: string[] = [];
@@ -96,11 +102,16 @@ export const test = base.extend<Fixtures>({
     }
   },
 
-  page: async ({ app }, use) => {
+  page: async ({ app, workspace }, use) => {
     const page = await app.firstWindow();
     await page.waitForLoadState('domcontentloaded');
-    // The shell is mounted, so its keyboard shortcuts listen: a key pressed earlier is lost.
-    await page.locator('nav').first().waitFor();
+    // A fresh home knows no folder: the app starts on the welcome screen (decision 0041).
+    await page.locator('main h1').first().waitFor();
+    if (workspace === 'demo') {
+      await page.getByRole('button', { name: /^(Try with example data|Mit Beispieldaten)/ }).click();
+      // The shell is mounted, so its keyboard shortcuts listen: a key pressed earlier is lost.
+      await page.locator('nav').first().waitFor();
+    }
     // The window renders frames before a test starts. Some page events run only in a frame, such
     // as a media query's `change` after `emulateMedia`. The window is shown at `ready-to-show` (or after
     // the 3 s fallback in show-window.ts), and on a cold CI runner its first frames came seconds after the DOM was ready (M0.14a).
@@ -138,6 +149,17 @@ export async function accessibilityViolations(page: Page): Promise<Violation[]> 
 }
 
 export { expect } from '@playwright/test';
+
+/**
+ * Makes the next folder dialogs answer `path` (or cancel, for null). The dialog runs in the main
+ * process (decision 0041); the E2E build allows Playwright to reach it there.
+ */
+export async function answerFolderDialog(app: ElectronApplication, path: string | null) {
+  await app.evaluate(({ dialog }, picked) => {
+    dialog.showOpenDialog = () =>
+      Promise.resolve({ canceled: picked === null, filePaths: picked === null ? [] : [picked] });
+  }, path);
+}
 
 /** Opens a route through the hash history (decision 0023), as a deep link or a reload would. */
 export async function goTo(page: Page, path: string): Promise<void> {
