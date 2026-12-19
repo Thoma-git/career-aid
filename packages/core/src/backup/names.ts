@@ -19,11 +19,16 @@ const NAME =
 
 const pad = (n: number, width = 2) => String(n).padStart(width, '0');
 
-/** The name of a backup made at `at` (milliseconds are dropped). */
-export function backupName(at: Date, reason: BackupReason, n = 1): string {
+/** `yyyy-mm-ddThhmmssZ` in UTC, milliseconds dropped: safe in a file name on every OS. */
+export function utcStamp(at: Date): string {
   const day = `${pad(at.getUTCFullYear(), 4)}-${pad(at.getUTCMonth() + 1)}-${pad(at.getUTCDate())}`;
   const time = `${pad(at.getUTCHours())}${pad(at.getUTCMinutes())}${pad(at.getUTCSeconds())}`;
-  return `${day}T${time}Z-${reason}${n > 1 ? `-${String(n)}` : ''}.zip`;
+  return `${day}T${time}Z`;
+}
+
+/** The name of a backup made at `at` (milliseconds are dropped). */
+export function backupName(at: Date, reason: BackupReason, n = 1): string {
+  return `${utcStamp(at)}-${reason}${n > 1 ? `-${String(n)}` : ''}.zip`;
 }
 
 /** A backup's time and reason from its name, or null for any other file. */

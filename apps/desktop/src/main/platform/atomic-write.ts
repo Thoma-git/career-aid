@@ -76,6 +76,26 @@ export async function writeFileAtomic(
   }
 }
 
+/**
+ * Move a file within one filesystem: rename it (retried on Windows like a write), then fsync both
+ * folders so the move survives a crash. Used for quarantine (decision 0036).
+ */
+export async function moveFile(
+  from: string,
+  to: string,
+  { os = process.platform, ops = nodeOps }: { os?: NodeJS.Platform; ops?: AtomicWriteOps } = {},
+): Promise<void> {
+  await renameWithRetry(from, to, os, ops);
+  if (os === 'win32') return;
+  for (const dir of new Set([dirname(to), dirname(from)])) {
+    try {
+      await ops.syncDir(dir);
+    } catch (error) {
+      if (!NO_DIR_SYNC_CODES.has(codeOf(error) ?? '')) throw error;
+    }
+  }
+}
+
 async function renameWithRetry(
   from: string,
   to: string,

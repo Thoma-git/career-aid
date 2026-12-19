@@ -98,12 +98,35 @@ export interface DataFolder {
    * Any other path fails with `invalid-path`: user files are never deleted (decision 0032).
    */
   removeBackup(path: string): Promise<boolean>;
+  /**
+   * Move a data file that failed validation to `dest` in `.quarantine/<run>/…`, creating the folders
+   * on the way (spec §4 step 4, decision 0036). Fails with `exists` if anything is at `dest`, and
+   * with `invalid-path` for a source inside `.quarantine/` or any other destination: user files
+   * are moved aside, never deleted.
+   */
+  moveToQuarantine(path: string, dest: string): Promise<void>;
   /** The folder's git repository, `.git/` at its root (decision 0033). */
   git(): GitRepo;
 }
 
 /** Where zip backups live (spec §4 "Backups"). */
 export const BACKUPS_DIR = '.backups';
+
+/** Where files that failed validation are moved (spec §4 "Validation on open"). */
+export const QUARANTINE_DIR = '.quarantine';
+
+/**
+ * Check a quarantine move: the source is a data path outside `.quarantine/`, the destination lies
+ * at least two folders deep inside it (`.quarantine/<run>/<file>`). Returns the destination's segments.
+ */
+export function assertQuarantineMove(path: string, dest: string): string[] {
+  const [first] = dataPathSegments(path);
+  const segments = dataPathSegments(dest);
+  if (first === QUARANTINE_DIR || segments.length < 3 || segments[0] !== QUARANTINE_DIR) {
+    throw new FileError('invalid-path', dest);
+  }
+  return segments;
+}
 
 /** Check that a path names a zip directly in `.backups/`, the only thing `removeBackup` deletes. */
 export function assertBackupPath(path: string): void {
@@ -191,6 +214,7 @@ export function wrapFolder(folder: DataFolder, overrides: Partial<DataFolder> = 
     createExclusive: (path, text) => folder.createExclusive(path, text),
     removeIfUnchanged: (path, expected) => folder.removeIfUnchanged(path, expected),
     removeBackup: (path) => folder.removeBackup(path),
+    moveToQuarantine: (path, dest) => folder.moveToQuarantine(path, dest),
     git: () => folder.git(),
     ...overrides,
   };

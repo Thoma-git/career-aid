@@ -70,6 +70,8 @@ export {
   type ProcessInfo,
   BACKUPS_DIR,
   assertBackupPath,
+  assertQuarantineMove,
+  QUARANTINE_DIR,
   byName,
   dataPathSegments,
   newId,
@@ -189,3 +191,17 @@ export {
 } from './schema/shared';
 export { UsageLine } from './schema/usage';
 export { parseYaml, stringifyYaml, updateYaml } from './yaml';
+export {
+  type FileIssue,
+  type OpenOptions,
+  type OpenResult,
+  type OpenedFolder,
+  openDataFolder,
+} from './validation/open-folder';
+export {
+  QuarantineReason,
+  type QuarantineEntry,
+  type QuarantineResult,
+  quarantineFiles,
+} from './validation/quarantine';
+export { type RecreateResult, recreateManifest } from './validation/recreate-manifest';

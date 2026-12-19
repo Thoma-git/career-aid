@@ -4,7 +4,12 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { type AtomicWriteOps, RENAME_RETRY_DELAYS_MS, writeFileAtomic } from './atomic-write';
+import {
+  type AtomicWriteOps,
+  RENAME_RETRY_DELAYS_MS,
+  moveFile,
+  writeFileAtomic,
+} from './atomic-write';
 
 const errno = (code: string) => Object.assign(new Error(code), { code });
 
@@ -109,6 +114,35 @@ describe('writeFileAtomic', () => {
       code: 'ENOSPC',
     });
     expect(calls).toEqual([`write ${temp}`, `remove ${temp}`]);
+  });
+});
+
+describe('moveFile', () => {
+  const to = '/data/.quarantine/s/jobs/job.yaml';
+
+  it('renames, then syncs the destination and the source folder', async () => {
+    const { calls, ops } = recordingOps();
+    await moveFile(target, to, { os: 'linux', ops });
+    expect(calls).toEqual([
+      `rename ${target} -> ${to}`,
+      'syncDir /data/.quarantine/s/jobs',
+      'syncDir /data/jobs',
+    ]);
+  });
+
+  it('retries on Windows and skips the folder syncs there', async () => {
+    const { calls, ops } = recordingOps(['EBUSY']);
+    await moveFile(target, to, { os: 'win32', ops });
+    expect(calls).toEqual([`rename ${target} -> ${to}`, 'sleep 10', `rename ${target} -> ${to}`]);
+  });
+
+  it('accepts a filesystem without folder sync, and reports other sync errors', async () => {
+    await expect(
+      moveFile(target, to, { os: 'linux', ops: recordingOps([], false, 'ENOTSUP').ops }),
+    ).resolves.toBeUndefined();
+    await expect(
+      moveFile(target, to, { os: 'linux', ops: recordingOps([], false, 'EIO').ops }),
+    ).rejects.toMatchObject({ code: 'EIO' });
   });
 });
 
