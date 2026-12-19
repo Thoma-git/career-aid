@@ -159,6 +159,21 @@ export { DISMISS_REASONS, DismissReason, Job, JobState } from './schema/job';
 export { LETTER_TYPES, Letter, LetterType } from './schema/letter';
 export { LOCALE_PRESETS, LocalePreset, Manifest, SCHEMA_VERSION } from './schema/manifest';
 export {
+  formatDate,
+  formatMoney,
+  formatNumber,
+  formatPercent,
+  formatPlaceDate,
+} from './locale/format';
+export {
+  DEFAULT_LOCALE,
+  FINISHED_PRESETS,
+  type LocaleDefaults,
+  type ResolvedPreset,
+  presetFor,
+  presetOf,
+} from './locale/presets';
+export {
   Bullet,
   EducationItem,
   EmploymentType,
