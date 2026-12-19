@@ -310,6 +310,42 @@ describe('watchDataFolder', () => {
     expect(updates).toEqual([]);
   });
 
+  it('reports a conflict copy a sync client adds, once, and leaves it alone', async () => {
+    const { outside, updates, settle } = await setup({ jobs: [JOB] });
+    const copy = `jobs/${JOB}/job (conflicted copy).yaml`;
+    await outside.writeAtomic(copy, 'broken: [\n');
+    await settle();
+    await outside.writeAtomic(copy, 'still: [broken\n');
+    await settle();
+    expect(updates).toEqual([{ type: 'conflict-copy', path: copy, original: jobPath(JOB) }]);
+    expect(await outside.readText(copy)).toBe('still: [broken\n');
+  });
+
+  it('reports a conflict copy again after it was removed and came back', async () => {
+    const { platform, outside, updates, settle } = await setup();
+    await outside.writeAtomic('profile/profile 2.yaml', 'x\n');
+    await settle();
+    platform.removeTree(`${ROOT}/profile/profile 2.yaml`);
+    await settle();
+    await outside.writeAtomic('profile/profile 2.yaml', 'y\n');
+    await settle();
+    expect(updates).toEqual([
+      { type: 'conflict-copy', path: 'profile/profile 2.yaml', original: 'profile/profile.yaml' },
+      { type: 'conflict-copy-removed', path: 'profile/profile 2.yaml' },
+      { type: 'conflict-copy', path: 'profile/profile 2.yaml', original: 'profile/profile.yaml' },
+    ]);
+  });
+
+  it('says a conflict copy is gone when its folder is removed by hand', async () => {
+    const { platform, outside, updates, settle } = await setup({ jobs: [JOB] });
+    const copy = `jobs/${JOB}/job (1).yaml`;
+    await outside.writeAtomic(copy, 'x\n');
+    await settle();
+    platform.removeTree(`${ROOT}/jobs/${JOB}`);
+    await settle();
+    expect(updates).toContainEqual({ type: 'conflict-copy-removed', path: copy });
+  });
+
   it('reports a failed read as an error, without content', async () => {
     const { outside, updates, settle } = await setup({
       folder: (f) =>

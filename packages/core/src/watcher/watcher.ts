@@ -22,14 +22,21 @@ import {
 } from '../platform/platform';
 import { createSerial } from '../platform/serial';
 import { MANIFEST_PATH } from '../repository/manifest-head';
-import { type FileKey, matchPath, matchPostingTextPath, pathFor } from '../repository/paths';
+import {
+  type FileKey,
+  dataKindOf,
+  matchPath,
+  matchPostingTextPath,
+  pathFor,
+} from '../repository/paths';
 import {
   type Repository,
   RepositoryError,
   createRepository,
   readText,
 } from '../repository/repository';
-import { DATA_FILES, type DataFileKindName } from '../schema/files';
+import type { DataFileKindName } from '../schema/files';
+import { conflictOriginalOf } from '../validation/conflict-copies';
 import type { FileIssue } from '../validation/open-folder';
 import { describeFailure } from '../validation/quarantine';
 
@@ -46,6 +53,13 @@ export type WatcherUpdate =
    * run validation on open again.
    */
   | { type: 'reopen-needed'; path: string }
+  /**
+   * A sync client left a conflict copy of `original` (decision 0039); it stays where it is. Sent
+   * once while the copy is there.
+   */
+  | { type: 'conflict-copy'; path: string; original: string }
+  /** A conflict copy reported before is gone. */
+  | { type: 'conflict-copy-removed'; path: string }
   /** A file couldn't be checked, or the watch itself failed (`path` ""). */
   | { type: 'error'; path: string; code: FileErrorCode };
 
@@ -72,8 +86,6 @@ export interface DataFolderWatcher {
 }
 
 const INDEXED: ReadonlySet<DataFileKindName> = new Set(INDEXED_KINDS);
-/** Every data-file kind but the manifest, which asks for a reopen instead. */
-const KINDS = (Object.keys(DATA_FILES) as DataFileKindName[]).filter((k) => k !== 'manifest');
 
 type Target =
   /** The manifest or `.lock`: any change to them means "open the folder again". */
@@ -86,11 +98,10 @@ function targetOf(path: string): Target | null {
   if (path === LOCK_PATH || path === MANIFEST_PATH) return { type: 'reopen' };
   const jobId = matchPostingTextPath(path);
   if (jobId !== null) return { type: 'posting', jobId };
-  for (const kind of KINDS) {
-    const key = matchPath(kind, path);
-    if (key) return { type: 'data', kind, key };
-  }
-  return null;
+  // The manifest is handled above, so any kind found here is an ordinary data file.
+  const kind = dataKindOf(path);
+  const key = kind && matchPath(kind, path);
+  return kind && key ? { type: 'data', kind, key } : null;
 }
 
 const encoder = new TextEncoder();
@@ -116,6 +127,8 @@ export async function watchDataFolder({
   const known = new Map<string, string>();
   /** Data files the index doesn't hold that were there at the start, for a folder removed by hand. */
   const others = new Set<string>();
+  /** Conflict copies already reported, so a change to one isn't sent again. */
+  const conflicts = new Set<string>();
   const pending = new Map<string, () => void>();
   const serial = createSerial();
   let closed = false;
@@ -171,8 +184,11 @@ export async function watchDataFolder({
   /** An event's check: skip it if the hash is the one the index reflects, else sync and report. */
   async function check(path: string): Promise<void> {
     const target = targetOf(path);
-    if (target === null) return;
     try {
+      if (target === null) {
+        await checkConflictCopy(path);
+        return;
+      }
       const hash = await hashOf(path);
       if (hash !== null && hash === known.get(path)) return;
       // A manifest or lock that was already gone needs no second reopen.
@@ -183,6 +199,18 @@ export async function watchDataFolder({
       else emit(hash === null ? drop(path, target) : await sync(path, target));
     } catch (error) {
       emit({ type: 'error', path, code: error instanceof FileError ? error.code : 'io' });
+    }
+  }
+
+  /** A conflict copy is reported when it appears and when it goes, not when it changes. */
+  async function checkConflictCopy(path: string): Promise<void> {
+    const original = conflictOriginalOf(path);
+    if (original === null) return;
+    if ((await base.kindOf(path)) !== 'file') {
+      if (conflicts.delete(path)) emit({ type: 'conflict-copy-removed', path });
+    } else if (!conflicts.has(path)) {
+      conflicts.add(path);
+      emit({ type: 'conflict-copy', path, original });
     }
   }
 
@@ -215,7 +243,7 @@ export async function watchDataFolder({
   /** A folder went: everything the index or the watcher knows under it is checked again. */
   async function checkFolder(dir: string): Promise<void> {
     const prefix = `${dir}/`;
-    const paths = new Set([...index.paths(), ...known.keys(), ...others]);
+    const paths = new Set([...index.paths(), ...known.keys(), ...others, ...conflicts]);
     for (const path of [...paths].filter((p) => p.startsWith(prefix)).sort()) await check(path);
   }
 

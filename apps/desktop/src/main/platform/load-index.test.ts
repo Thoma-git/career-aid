@@ -11,6 +11,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { createNodePlatform } from './node-platform';
 
+/** These tests never use the app's config folder. */
+const UNUSED_CONFIG_DIR = '/nonexistent/career-aid-config';
+
 let dir = '';
 beforeAll(async () => {
   dir = await mkdtemp(join(tmpdir(), 'career-aid-load-index-'));
@@ -24,7 +27,7 @@ describe('loadIndex on NodePlatform', () => {
     'loads and indexes 500 jobs from disk in under 2 s',
     { timeout: 120_000 },
     async ({ annotate }) => {
-      const platform = createNodePlatform({ appDirs: [] });
+      const platform = createNodePlatform({ appDirs: [], appConfigDir: UNUSED_CONFIG_DIR });
       await writeScaleFolder(createRepository(platform.folder(dir)));
 
       // A fresh folder handle, as on open.

@@ -3,8 +3,10 @@
 // the data-folder lock needs (M1.4, decision 0030), and where a new data folder may go (M1.5,
 // decision 0031), and binary files and pruning of zip backups (M1.6a, decision 0032), and git
 // and a timer for version history (M1.6b, decision 0033), and file hashes (M1.9b, decision 0037),
-// and a watch on the folder (M1.10, decision 0038).
+// and a watch on the folder (M1.10, decision 0038), and the app's config folder and sync-folder
+// detection (M1.11, decision 0039).
 
+import type { SyncService } from './sync';
 import { RelativePath } from '../schema/shared';
 import type { GitRepo } from './git';
 import { encodeUlid } from './ulid';
@@ -29,6 +31,11 @@ export interface Platform {
    * doesn't keep the app from quitting.
    */
   setTimer(ms: number, fn: () => void): () => void;
+  /**
+   * The app's own config folder, an absolute path in the OS's app-config location, never inside a
+   * data folder (spec §4 "First run", decision 0039). It may not exist yet.
+   */
+  appConfigDir(): string;
 }
 
 export interface FolderLocation {
@@ -36,6 +43,8 @@ export interface FolderLocation {
   insideApp: boolean;
   /** Inside a git repository that has a remote, so its files could be pushed somewhere. */
   gitRemote: boolean;
+  /** The sync service whose folder holds it (spec §4 "Sync clients"), or null. */
+  sync: SyncService | null;
 }
 
 export interface ProcessInfo {

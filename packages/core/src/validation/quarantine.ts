@@ -32,12 +32,19 @@ export function describeFailure(error: RepositoryError): Failure {
   return {
     code: error.code === 'schema' ? 'schema' : 'parse',
     ...(error.line !== undefined && { line: error.line }),
-    issues: error.issues.map(({ path, code, message }) => ({
-      path: path.map((key) => (typeof key === 'number' ? key : String(key))),
-      code,
-      message,
-    })),
+    issues: failureIssues(error.issues),
   };
+}
+
+/** Schema issues (Zod's or a RepositoryError's) as a {@link Failure} lists them. */
+export function failureIssues(
+  issues: readonly { path: readonly PropertyKey[]; code: string; message: string }[],
+): Failure['issues'] {
+  return issues.map(({ path, code, message }) => ({
+    path: path.map((key) => (typeof key === 'number' ? key : String(key))),
+    code,
+    message,
+  }));
 }
 
 export const QuarantineReason = z.strictObject({
@@ -89,10 +96,12 @@ export async function quarantineFiles(
   const top = await folder.kindOf(QUARANTINE_DIR);
   if (top !== null && top !== 'directory') return null;
   const at = platform.now();
-  const dir = await freeDir(folder, utcStamp(at));
+  const dir = await freeQuarantineDir(folder, at);
   const moved: QuarantineEntry[] = [];
   for (const entry of entries) {
-    if (await moveOne(folder, entry.error.path, `${dir}/${entry.error.path}`)) moved.push(entry);
+    if (await moveIntoQuarantine(folder, entry.error.path, `${dir}/${entry.error.path}`)) {
+      moved.push(entry);
+    }
   }
   if (moved.length === 0) return null;
   const reason: QuarantineReason = {
@@ -108,10 +117,27 @@ export async function quarantineFiles(
 }
 
 /**
+ * Move one file to a new quarantine folder of its own, under its own path, without a
+ * `reason.json` (the app config, decision 0039). Returns where it now is, or null if it stayed.
+ */
+export async function quarantineOne(
+  folder: DataFolder,
+  path: string,
+  at: Date,
+): Promise<string | null> {
+  const dest = `${await freeQuarantineDir(folder, at)}/${path}`;
+  return (await moveIntoQuarantine(folder, path, dest)) ? dest : null;
+}
+
+/**
  * Move one file; false if it stayed. A move can fail after the rename (a folder sync error), so
  * on failure the file counts as moved if it is now at `dest` and gone from `path`.
  */
-async function moveOne(folder: DataFolder, path: string, dest: string): Promise<boolean> {
+async function moveIntoQuarantine(
+  folder: DataFolder,
+  path: string,
+  dest: string,
+): Promise<boolean> {
   try {
     await folder.moveToQuarantine(path, dest);
     return true;
@@ -124,8 +150,12 @@ async function moveOne(folder: DataFolder, path: string, dest: string): Promise<
   }
 }
 
-/** `.quarantine/<stamp>`, or `<stamp>-2`, `-3` … if a run in the same second made one already. */
-async function freeDir(folder: DataFolder, stamp: string): Promise<string> {
+/**
+ * `.quarantine/<stamp>` for a run at `at`, or `<stamp>-2`, `-3` … if a run in the same second made
+ * one already.
+ */
+async function freeQuarantineDir(folder: DataFolder, at: Date): Promise<string> {
+  const stamp = utcStamp(at);
   for (let n = 1; ; n++) {
     const dir = `${QUARANTINE_DIR}/${stamp}${n > 1 ? `-${String(n)}` : ''}`;
     if ((await folder.kindOf(dir)) === null) return dir;

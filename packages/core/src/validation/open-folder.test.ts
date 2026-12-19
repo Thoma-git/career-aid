@@ -257,6 +257,7 @@ describe('openDataFolder: steps 3 to 7', () => {
     expect(result.missingDirs).toEqual([]);
     expect(result.issues).toEqual([]);
     expect(result.references).toEqual([]);
+    expect(result.conflicts).toEqual([]);
     expect(result.quarantine).toBeNull();
     expect(result.index.search('engineer').map((hit) => hit.id)).toEqual([JOB]);
     await expect(
@@ -367,6 +368,23 @@ describe('openDataFolder: steps 3 to 7', () => {
     expect(result.quarantine).toBeNull();
     expect(await folder.readText('profile/criteria.yaml')).toBe('weights: 3\n');
     expect(await folder.kindOf('.quarantine')).toBeNull();
+  });
+
+  it('lists sync conflict copies and leaves them in place, also when read-only', async () => {
+    const { platform, folder } = await created();
+    await folder.writeAtomic('profile/profile-DESKTOP-1.yaml', 'not: [valid\n');
+    await lockByOther(platform, ROOT);
+
+    const result = opened(await openDataFolder(platform, ROOT));
+    expect(result.conflicts).toEqual([
+      {
+        kind: 'conflict-copy',
+        path: 'profile/profile-DESKTOP-1.yaml',
+        original: 'profile/profile.yaml',
+      },
+    ]);
+    expect(result.issues).toEqual([]);
+    expect(await folder.readText('profile/profile-DESKTOP-1.yaml')).toBe('not: [valid\n');
   });
 
   it('reports dangling references with their fixes (step 5), also when read-only', async () => {

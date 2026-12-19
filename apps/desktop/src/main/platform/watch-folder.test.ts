@@ -17,9 +17,12 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { createNodePlatform } from './node-platform';
 
+/** These tests never use the app's config folder. */
+const UNUSED_CONFIG_DIR = '/nonexistent/career-aid-config';
+
 const EXAMPLE = join(import.meta.dirname, '../../../../../examples/jane-doe');
 const JOB = '01JF0000000000000000000001';
-const platform = createNodePlatform({ appDirs: [] });
+const platform = createNodePlatform({ appDirs: [], appConfigDir: UNUSED_CONFIG_DIR });
 
 let dir = '';
 let watcher: DataFolderWatcher | undefined;

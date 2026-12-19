@@ -1,7 +1,7 @@
 // Validation on open (spec §4, decision 0036): every time a data folder opens, check the manifest,
 // take the lock (clearing a stale one), bring the version up to date, recreate missing folders,
 // check every data file and quarantine those that fail, build the index from the rest, and find
-// the references that point nowhere.
+// the references that point nowhere and the conflict copies sync clients left.
 import { type Backups, createBackups } from '../backup/backups';
 import { DEFAULT_RETENTION, type RetentionPolicy } from '../backup/retention';
 import { type DataIndex, NOT_INDEXED_KINDS } from '../data-index/data-index';
@@ -18,9 +18,8 @@ import {
 import { type DataFolder, type Platform, compareCodeUnits } from '../platform/platform';
 import { ensureLayout, hasLayout, missingLayout } from '../repository/layout';
 import { checkManifest, readManifestHead } from '../repository/manifest-head';
-import { matchPath } from '../repository/paths';
+import { dataKindOf } from '../repository/paths';
 import { type Repository, RepositoryError, createRepository } from '../repository/repository';
-import { DATA_FILES, type DataFileKindName } from '../schema/files';
 import { type Manifest, SCHEMA_VERSION } from '../schema/manifest';
 import {
   type Failure,
@@ -28,6 +27,7 @@ import {
   describeFailure,
   quarantineFiles,
 } from './quarantine';
+import { type ConflictCopy, findConflictCopies } from './conflict-copies';
 import { type ReferenceIssue, checkReferences } from './references';
 
 export interface OpenOptions {
@@ -69,6 +69,8 @@ export interface OpenedFolder {
   issues: FileIssue[];
   /** Step 5: dangling references with a suggested fix each, sorted by path (decision 0037). */
   references: ReferenceIssue[];
+  /** Sync clients' conflict copies, sorted by path and left in place (decision 0039). */
+  conflicts: ConflictCopy[];
   quarantine: QuarantineResult | null;
   /** For the caller to `open()` once the folder is shown, and for the daily backup. */
   history: History;
@@ -92,8 +94,6 @@ export type OpenResult =
   | OpenedFolder;
 
 type Settings = Required<Omit<OpenOptions, 'history'>> & Pick<OpenOptions, 'history'>;
-
-const KINDS = Object.keys(DATA_FILES) as DataFileKindName[];
 
 /**
  * Open the data folder at `root`, an absolute path, and run the checks of spec §4 in order. The
@@ -197,7 +197,7 @@ async function validate(
   const failed = [...skipped, ...notIndexed].sort((a, b) => compareCodeUnits(a.path, b.path));
   // Step 5 needs the parsed values, so it runs on the index (decision 0036); it reads only
   // snapshot files, which the quarantine never moves, so the two run side by side.
-  const [quarantine, references] = await Promise.all([
+  const [quarantine, references, conflicts] = await Promise.all([
     writable
       ? quarantineFiles(
           platform,
@@ -211,6 +211,8 @@ async function validate(
         )
       : null,
     checkReferences(index, folder),
+    // Conflict copies have no data-file path, so the quarantine never moves them.
+    findConflictCopies(folder),
   ]);
   const moved = new Set(quarantine?.moved);
   const issues = failed.map((error): FileIssue => ({
@@ -231,6 +233,7 @@ async function validate(
     missingDirs,
     issues,
     references,
+    conflicts,
     quarantine,
     history,
     backups,
@@ -269,7 +272,7 @@ async function checkNotIndexed(repository: Repository): Promise<RepositoryError[
 }
 
 /** A path one of the data-file kinds names: YAML, JSON or JSON Lines, never a posting text. */
-const isDataFile = (path: string): boolean => KINDS.some((kind) => matchPath(kind, path) !== null);
+const isDataFile = (path: string): boolean => dataKindOf(path) !== null;
 
 async function release(lock: LockResult): Promise<void> {
   if (lock.mode === 'write') await lock.release().catch(() => undefined);

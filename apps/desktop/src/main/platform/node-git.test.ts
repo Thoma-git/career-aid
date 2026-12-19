@@ -9,6 +9,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createGitRunner } from './node-git';
 import { createNodePlatform } from './node-platform';
 
+/** These tests never use the app's config folder. */
+const UNUSED_CONFIG_DIR = '/nonexistent/career-aid-config';
+
 const made: string[] = [];
 afterEach(async () => {
   await Promise.all(made.splice(0).map((dir) => rm(dir, { recursive: true, force: true })));
@@ -20,7 +23,7 @@ async function tempDir(): Promise<string> {
   return dir;
 }
 
-const platform = createNodePlatform({ appDirs: [] });
+const platform = createNodePlatform({ appDirs: [], appConfigDir: UNUSED_CONFIG_DIR });
 const AT = new Date('2026-12-15T10:00:00Z');
 const onWindows = process.platform === 'win32';
 
@@ -156,7 +159,11 @@ describe('NodeGit', () => {
   });
 
   it('says when git is not installed', async () => {
-    const p = createNodePlatform({ appDirs: [], git: createGitRunner('career-aid-no-such-git') });
+    const p = createNodePlatform({
+      appDirs: [],
+      appConfigDir: UNUSED_CONFIG_DIR,
+      git: createGitRunner('career-aid-no-such-git'),
+    });
     const git = p.folder(await tempDir()).git();
     expect(await git.state()).toEqual({ state: 'unavailable', reason: 'not-installed' });
     await expect(git.init()).rejects.toMatchObject({
@@ -170,7 +177,11 @@ describe('NodeGit', () => {
     const fake = join(dir, 'old-git');
     await writeFile(fake, '#!/bin/sh\necho "git version 2.20.1"\n');
     await chmod(fake, 0o755);
-    const p = createNodePlatform({ appDirs: [], git: createGitRunner(fake) });
+    const p = createNodePlatform({
+      appDirs: [],
+      appConfigDir: UNUSED_CONFIG_DIR,
+      git: createGitRunner(fake),
+    });
     expect(
       await p
         .folder(await tempDir())
