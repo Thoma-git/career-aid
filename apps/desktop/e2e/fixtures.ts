@@ -108,7 +108,9 @@ export const test = base.extend<Fixtures>({
     // A fresh home knows no folder: the app starts on the welcome screen (decision 0041).
     await page.locator('main h1').first().waitFor();
     if (workspace === 'demo') {
-      await page.getByRole('button', { name: /^(Try with example data|Mit Beispieldaten)/ }).click();
+      await page
+        .getByRole('button', { name: /^(Try with example data|Mit Beispieldaten)/ })
+        .click();
       // The shell is mounted, so its keyboard shortcuts listen: a key pressed earlier is lost.
       await page.locator('nav').first().waitFor();
     }
