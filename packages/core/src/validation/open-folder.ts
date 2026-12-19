@@ -14,19 +14,19 @@ import {
   acquireLock,
   readOnlyFolder,
 } from '../platform/lock';
-import { type DataFolder, FileError, type Platform, compareCodeUnits } from '../platform/platform';
-import { LAYOUT_DIRS, ensureLayout } from '../repository/layout';
-import { readManifestHead } from '../repository/manifest-head';
+import { type DataFolder, type Platform, compareCodeUnits } from '../platform/platform';
+import { ensureLayout, hasLayout, missingLayout } from '../repository/layout';
+import { checkManifest, readManifestHead } from '../repository/manifest-head';
 import { matchPath } from '../repository/paths';
-import {
-  type Repository,
-  RepositoryError,
-  type SchemaIssue,
-  createRepository,
-} from '../repository/repository';
+import { type Repository, RepositoryError, createRepository } from '../repository/repository';
 import { DATA_FILES, type DataFileKindName } from '../schema/files';
 import { type Manifest, SCHEMA_VERSION } from '../schema/manifest';
-import { type QuarantineResult, quarantineFiles } from './quarantine';
+import {
+  type Failure,
+  type QuarantineResult,
+  describeFailure,
+  quarantineFiles,
+} from './quarantine';
 
 export interface OpenOptions {
   history?: HistoryOptions;
@@ -38,13 +38,9 @@ export interface OpenOptions {
 }
 
 /** A file that failed step 4: not UTF-8, not valid YAML or JSON, or the wrong shape. */
-export interface FileIssue {
+export interface FileIssue extends Failure {
   kind: 'invalid-file';
   path: string;
-  code: 'parse' | 'schema';
-  /** 1-based line of a parse error, or of the bad entry in a JSON Lines file. */
-  line?: number;
-  issues: SchemaIssue[];
   /**
    * Where the file now is. Null when it stayed in place: the folder is read-only, it isn't a data
    * file (a posting text that isn't UTF-8, which the spec's quarantine doesn't cover), or the move
@@ -82,7 +78,7 @@ export type OpenResult =
   | { outcome: 'manifest-missing' }
   /** A manifest that can't be read or doesn't fit: offer to recreate it. The lock is released. */
   | { outcome: 'manifest-invalid'; error: RepositoryError }
-  /** The format is newer than this app's: read-only, "update the app". No lock was taken. */
+  /** The format is newer than this app's: read-only, "update the app". The lock is released. */
   | { outcome: 'newer'; reason: NewerSchemaReason; folder: DataFolder }
   /**
    * The folder needs a migration, but another process holds the lock: nothing can be read with
@@ -91,12 +87,12 @@ export type OpenResult =
   | { outcome: 'locked-needs-migration'; lock: ReadOnlyLock; found: number; supported: number }
   | OpenedFolder;
 
-const MANIFEST_PATH = DATA_FILES.manifest.path;
+type Settings = Required<Omit<OpenOptions, 'history'>> & Pick<OpenOptions, 'history'>;
+
 const KINDS = Object.keys(DATA_FILES) as DataFileKindName[];
+const INDEXED = new Set<DataFileKindName>(INDEXED_KINDS);
 /** Checked in step 4 but not indexed: read by the cost log and the watchlist check. */
-const NOT_INDEXED = KINDS.filter(
-  (kind) => kind !== 'manifest' && !(INDEXED_KINDS as readonly string[]).includes(kind),
-) as Exclude<DataFileKindName, 'manifest' | (typeof INDEXED_KINDS)[number]>[];
+const NOT_INDEXED = KINDS.filter((kind) => kind !== 'manifest' && !INDEXED.has(kind));
 
 /**
  * Open the data folder at `root`, an absolute path, and run the checks of spec §4 in order. The
@@ -107,13 +103,14 @@ const NOT_INDEXED = KINDS.filter(
 export async function openDataFolder(
   platform: Platform,
   root: string,
-  {
-    history: historyOptions,
-    retention = DEFAULT_RETENTION,
-    migrations = MIGRATIONS,
-    target = SCHEMA_VERSION,
-  }: OpenOptions = {},
+  options: OpenOptions = {},
 ): Promise<OpenResult> {
+  const settings: Settings = {
+    retention: DEFAULT_RETENTION,
+    migrations: MIGRATIONS,
+    target: SCHEMA_VERSION,
+    ...options,
+  };
   const folder = platform.folder(root);
   if ((await folder.kindOf('')) !== 'directory') return { outcome: 'not-a-data-folder' };
 
@@ -122,37 +119,24 @@ export async function openDataFolder(
   try {
     version = (await readManifestHead(folder)).schemaVersion;
   } catch (error) {
-    const failure = asManifestError(error);
+    if (!(error instanceof RepositoryError)) throw error;
     if (!(await hasLayout(folder))) return { outcome: 'not-a-data-folder' };
-    return failure.code === 'not-found'
+    return error.code === 'not-found'
       ? { outcome: 'manifest-missing' }
-      : { outcome: 'manifest-invalid', error: failure };
+      : { outcome: 'manifest-invalid', error };
   }
   // Step 2, the newer case: nothing to write, so no lock.
-  if (version > target) {
-    return {
-      outcome: 'newer',
-      reason: { kind: 'newer-schema', found: version, supported: target },
-      folder: readOnlyFolder(folder),
-    };
-  }
-  if (version === target) {
-    const failure = await manifestFailure(createRepository(folder));
-    if (failure) return { outcome: 'manifest-invalid', error: failure };
-  }
+  if (version > settings.target) return newer(folder, version, settings.target);
 
   // Step 7 moved up: the lock clears a stale one, and must be held before anything is written.
   const lock = await acquireLock(platform, folder);
-  if (lock.mode === 'read-only' && version < target) {
-    return { outcome: 'locked-needs-migration', lock, found: version, supported: target };
+  if (lock.mode === 'read-only' && version < settings.target) {
+    return { outcome: 'locked-needs-migration', lock, found: version, supported: settings.target };
   }
   try {
-    return await validate(platform, lock, version, {
-      historyOptions,
-      retention,
-      migrations,
-      target,
-    });
+    const result = await validate(platform, lock, version, settings);
+    if (result.outcome !== 'opened') await release(lock);
+    return result;
   } catch (error) {
     await release(lock);
     throw error;
@@ -163,50 +147,45 @@ async function validate(
   platform: Platform,
   lock: LockResult,
   version: number,
-  options: {
-    historyOptions: HistoryOptions | undefined;
-    retention: RetentionPolicy;
-    migrations: readonly Migration[];
-    target: number;
-  },
+  settings: Settings,
 ): Promise<OpenResult> {
   const { folder } = lock;
   const repository = createRepository(folder);
-  const history = createHistory(platform, folder, options.historyOptions);
-  const backups = createBackups(platform, folder, options.retention);
+  const history = createHistory(platform, folder, settings.history);
+  const backups = createBackups(platform, folder, settings.retention);
 
   // Step 2: migrate an older folder (backup first). A read-only lock never gets here with one.
   let migration: OpenedFolder['migration'] = { outcome: 'current', version };
   const unreadableAt = new Map<string, number>();
-  if (version < options.target) {
+  if (version < settings.target) {
     const migrated = await migrateFolder(folder, {
       history,
       backups,
-      migrations: options.migrations,
-      target: options.target,
+      migrations: settings.migrations,
+      target: settings.target,
     });
-    // The version was checked above, under the same lock.
-    if (migrated.outcome === 'newer') throw new Error('The folder became newer while locked');
+    // Edited between the check and the lock: treat it as found now.
+    if (migrated.outcome === 'newer') {
+      return newer(folder, migrated.reason.found, migrated.reason.supported);
+    }
     migration = migrated;
     if (migrated.outcome === 'migrated') {
-      migrated.steps.forEach((step, i) => {
-        const before = i === 0 ? migrated.from : (migrated.steps[i - 1]?.to ?? migrated.from);
+      let before = migrated.from;
+      for (const step of migrated.steps) {
         for (const path of step.unreadable)
           if (!unreadableAt.has(path)) unreadableAt.set(path, before);
-      });
-    }
-    const failure = await manifestFailure(repository);
-    if (failure) {
-      await release(lock);
-      return { outcome: 'manifest-invalid', error: failure };
+        before = step.to;
+      }
     }
   }
-  const manifest = await repository.read('manifest', {});
+  // Checked in full under the lock, after any migration.
+  const manifest = await checkManifest(repository);
+  if (manifest instanceof RepositoryError) return { outcome: 'manifest-invalid', error: manifest };
 
   // Step 3: structure.
   const writable = lock.mode === 'write';
   const createdDirs = writable ? await ensureLayout(folder) : [];
-  const missingDirs = writable ? [] : await missingLayoutDirs(folder);
+  const missingDirs = writable ? [] : await missingLayout(folder);
 
   // Steps 4 and 6: one read of every file builds the index from those that pass; the rest are
   // quarantined. Step 5 (references) is M1.9b.
@@ -214,27 +193,25 @@ async function validate(
     loadIndex(repository),
     checkNotIndexed(repository),
   ]);
-  // A file removed between listing and reading is simply gone, not broken.
-  const failed = [...skipped, ...notIndexed]
-    .filter((error) => error.code !== 'not-found')
-    .sort((a, b) => compareCodeUnits(a.path, b.path));
-  const toQuarantine = writable ? failed.filter((error) => isDataFile(error.path)) : [];
-  const quarantine = await quarantineFiles(
-    platform,
-    folder,
-    toQuarantine.map((error) => ({
-      error,
-      schemaVersion: unreadableAt.get(error.path) ?? manifest.schemaVersion,
-    })),
-  );
-  const movedTo = new Map(quarantine?.moved.map((path) => [path, `${quarantine.dir}/${path}`]));
+  const failed = [...skipped, ...notIndexed].sort((a, b) => compareCodeUnits(a.path, b.path));
+  const quarantine = writable
+    ? await quarantineFiles(
+        platform,
+        folder,
+        failed
+          .filter((error) => isDataFile(error.path))
+          .map((error) => ({
+            error,
+            schemaVersion: unreadableAt.get(error.path) ?? manifest.schemaVersion,
+          })),
+      )
+    : null;
+  const moved = new Set(quarantine?.moved);
   const issues = failed.map((error): FileIssue => ({
     kind: 'invalid-file',
     path: error.path,
-    code: error.code === 'schema' ? 'schema' : 'parse',
-    ...(error.line !== undefined && { line: error.line }),
-    issues: error.issues,
-    quarantinedTo: movedTo.get(error.path) ?? null,
+    ...describeFailure(error),
+    quarantinedTo: quarantine && moved.has(error.path) ? `${quarantine.dir}/${error.path}` : null,
   }));
 
   return {
@@ -253,52 +230,35 @@ async function validate(
   };
 }
 
-/** A manifest read failure as a RepositoryError; a folder in its place counts as unreadable. */
-function asManifestError(error: unknown): RepositoryError {
-  if (error instanceof RepositoryError) return error;
-  if (error instanceof FileError && error.code === 'not-a-file') {
-    return new RepositoryError('parse', MANIFEST_PATH);
-  }
-  throw error;
-}
-
-/** Why the manifest doesn't fit today's schema, or null if it does. */
-async function manifestFailure(repository: Repository): Promise<RepositoryError | null> {
-  try {
-    await repository.read('manifest', {});
-    return null;
-  } catch (error) {
-    return asManifestError(error);
-  }
-}
-
-/** Spec §4 step 1: a folder with `profile/` or `jobs/` is recognisably a data folder. */
-async function hasLayout(folder: DataFolder): Promise<boolean> {
-  const kinds = await Promise.all(['profile', 'jobs'].map((dir) => folder.kindOf(dir)));
-  return kinds.includes('directory');
-}
-
-async function missingLayoutDirs(folder: DataFolder): Promise<string[]> {
-  const kinds = await Promise.all(LAYOUT_DIRS.map((dir) => folder.kindOf(dir)));
-  return LAYOUT_DIRS.filter((_, i) => kinds[i] !== 'directory');
+function newer(folder: DataFolder, found: number, supported: number): OpenResult {
+  return {
+    outcome: 'newer',
+    reason: { kind: 'newer-schema', found, supported },
+    folder: readOnlyFolder(folder),
+  };
 }
 
 /** The data files of the kinds the index doesn't read, checked the same way. */
 async function checkNotIndexed(repository: Repository): Promise<RepositoryError[]> {
-  const failed: RepositoryError[] = [];
-  await Promise.all(
+  const perKind = await Promise.all(
     NOT_INDEXED.map(async (kind) => {
-      for (const key of await repository.list(kind)) {
-        try {
-          await repository.read(kind, key);
-        } catch (error) {
-          if (!(error instanceof RepositoryError)) throw error;
-          failed.push(error);
-        }
-      }
+      const keys = await repository.list(kind);
+      const errors = await Promise.all(
+        keys.map((key) =>
+          repository.read(kind, key).then(
+            () => null,
+            (error: unknown) => {
+              if (!(error instanceof RepositoryError)) throw error;
+              // A file removed between listing and reading is gone, not broken.
+              return error.code === 'not-found' ? null : error;
+            },
+          ),
+        ),
+      );
+      return errors.filter((error) => error !== null);
     }),
   );
-  return failed;
+  return perKind.flat();
 }
 
 /** A path one of the data-file kinds names: YAML, JSON or JSON Lines, never a posting text. */

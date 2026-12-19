@@ -65,14 +65,26 @@ export async function writeFileAtomic(
     if (codeOf(error) !== 'EEXIST') await ops.remove(temp).catch(() => undefined);
     throw error;
   }
-  // Folders can't be opened for fsync on Windows; NTFS journals the rename itself. Elsewhere the
-  // new content is in place by now: a filesystem without folder fsync is no reason to report a
-  // failure, but any other error (EIO) is, although the target has already been replaced.
+  await syncDirs([dirname(target)], os, ops);
+}
+
+/**
+ * Fsync folders after a rename. Folders can't be opened for fsync on Windows; NTFS journals the
+ * rename itself. Elsewhere the change is in place by now: a filesystem without folder fsync is no
+ * reason to report a failure, but any other error (EIO) is, although the rename already happened.
+ */
+async function syncDirs(
+  dirs: Iterable<string>,
+  os: NodeJS.Platform,
+  ops: AtomicWriteOps,
+): Promise<void> {
   if (os === 'win32') return;
-  try {
-    await ops.syncDir(dirname(target));
-  } catch (error) {
-    if (!NO_DIR_SYNC_CODES.has(codeOf(error) ?? '')) throw error;
+  for (const dir of dirs) {
+    try {
+      await ops.syncDir(dir);
+    } catch (error) {
+      if (!NO_DIR_SYNC_CODES.has(codeOf(error) ?? '')) throw error;
+    }
   }
 }
 
@@ -86,14 +98,7 @@ export async function moveFile(
   { os = process.platform, ops = nodeOps }: { os?: NodeJS.Platform; ops?: AtomicWriteOps } = {},
 ): Promise<void> {
   await renameWithRetry(from, to, os, ops);
-  if (os === 'win32') return;
-  for (const dir of new Set([dirname(to), dirname(from)])) {
-    try {
-      await ops.syncDir(dir);
-    } catch (error) {
-      if (!NO_DIR_SYNC_CODES.has(codeOf(error) ?? '')) throw error;
-    }
-  }
+  await syncDirs(new Set([dirname(to), dirname(from)]), os, ops);
 }
 
 async function renameWithRetry(

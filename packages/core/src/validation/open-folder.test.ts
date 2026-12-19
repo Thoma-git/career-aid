@@ -3,30 +3,24 @@ import { describe, expect, it } from 'vitest';
 import { jsonText } from '../json';
 import type { Migration } from '../migration/migration';
 import { InMemoryPlatform } from '../platform/in-memory-platform';
-import { LOCK_PATH, acquireLock, lockText } from '../platform/lock';
+import { LOCK_PATH, lockText } from '../platform/lock';
 import { type DataFolder, FileError, wrapFolder } from '../platform/platform';
-import { type ManifestFields, createDataFolder } from '../repository/create';
+import { createDataFolder } from '../repository/create';
 import { LAYOUT_DIRS } from '../repository/layout';
 import { postingTextPath } from '../repository/paths';
 import { createRepository } from '../repository/repository';
+import { SAMPLE_MANIFEST_FIELDS as FIELDS } from '../repository/testing/manifest-fields';
 import { SAMPLE_ID } from '../repository/testing/sample-key';
 import { SCHEMA_VERSION } from '../schema/manifest';
 import { sampleValue } from '../schema/testing/sample';
 import { type OpenResult, openDataFolder } from './open-folder';
-import { QuarantineReason } from './quarantine';
+import { lockByOther, readReason } from './testing/helpers';
 
 const ROOT = '/data';
 const JOB = SAMPLE_ID;
 const JOB2 = '01JF0000000000000000000001';
 const STAMP = '2026-12-19T101503Z';
 
-const FIELDS: ManifestFields = {
-  createdWithAppVersion: '0.2.0',
-  profileName: 'Jane Doe',
-  defaultDocumentLanguage: 'de',
-  locale: 'de-CH',
-  defaultThemeId: '01M8R9W90068460E9K0C5E11NM',
-};
 const MANIFEST = {
   app: 'career-aid',
   schemaVersion: SCHEMA_VERSION,
@@ -42,8 +36,7 @@ const TO_V2: Migration = {
   files: { job: (v) => v },
 };
 
-const newPlatform = (options: { pid?: number } = {}) =>
-  new InMemoryPlatform({ now: '2026-12-19T10:15:03Z', ...options });
+const newPlatform = () => new InMemoryPlatform({ now: '2026-12-19T10:15:03Z' });
 
 /** A data folder made the way the app makes one, unlocked again. */
 async function created(
@@ -58,6 +51,21 @@ function opened(result: OpenResult): Extract<OpenResult, { outcome: 'opened' }> 
   if (result.outcome !== 'opened') throw new Error(`Expected opened, got ${result.outcome}`);
   return result;
 }
+
+/** The platform with each data folder changed by `overrides`. */
+const withFolder = (
+  platform: InMemoryPlatform,
+  overrides: (f: DataFolder) => Partial<DataFolder>,
+) =>
+  new Proxy(platform, {
+    get(target, key, receiver) {
+      if (key !== 'folder') return Reflect.get(target, key, receiver) as unknown;
+      return (root: string) => {
+        const folder = target.folder(root);
+        return wrapFolder(folder, overrides(folder));
+      };
+    },
+  });
 
 async function writeManifest(folder: DataFolder, value: unknown): Promise<void> {
   await folder.writeAtomic('career-aid.json', jsonText(value));
@@ -76,11 +84,13 @@ describe('openDataFolder: step 1, the manifest', () => {
     const platform = newPlatform();
     const folder = platform.folder('/home/jane/other');
     await setup(folder);
-    const before = (await folder.kindOf('')) === 'directory' ? await folder.list('') : [];
+    const listing = async () =>
+      (await folder.kindOf('')) === 'directory' ? await folder.list('') : [];
+    const before = await listing();
     expect(await openDataFolder(platform, '/home/jane/other')).toEqual({
       outcome: 'not-a-data-folder',
     });
-    expect((await folder.kindOf('')) === 'directory' ? await folder.list('') : []).toEqual(before);
+    expect(await listing()).toEqual(before);
   });
 
   it('says a file is not a data folder', async () => {
@@ -138,7 +148,7 @@ describe('openDataFolder: step 2, the version', () => {
       outcome: 'newer',
       reason: { kind: 'newer-schema', found: SCHEMA_VERSION + 1, supported: SCHEMA_VERSION },
     });
-    if (result.outcome !== 'newer') return;
+    if (result.outcome !== 'newer') throw new Error(result.outcome);
     await expect(result.folder.writeAtomic('x.md', 'x')).rejects.toMatchObject({
       code: 'read-only',
     });
@@ -171,18 +181,13 @@ describe('openDataFolder: step 2, the version', () => {
       outcome: 'migrated',
       steps: [{ unreadable: [`jobs/${JOB}/job.yaml`] }],
     });
-    const reason = QuarantineReason.parse(
-      JSON.parse(await folder.readText(`.quarantine/${STAMP}/reason.json`)),
-    );
+    const reason = await readReason(folder, `.quarantine/${STAMP}`);
     expect(reason.files).toMatchObject([{ path: `jobs/${JOB}/job.yaml`, schemaVersion: 1 }]);
   });
 
   it('opens nothing when an older folder is locked by someone else', async () => {
     const { platform, folder } = await created();
-    const other = newPlatform({ pid: 4242 });
-    other.shareFilesWith(platform);
-    platform.setAlive(4242, true);
-    expect((await acquireLock(other, other.folder(ROOT))).mode).toBe('write');
+    await lockByOther(platform, ROOT);
 
     const result = await openDataFolder(platform, ROOT, { migrations: [TO_V2], target: 2 });
     expect(result).toMatchObject({
@@ -204,6 +209,20 @@ describe('openDataFolder: step 2, the version', () => {
       name: 'MigrationError',
       code: 'missing-migration',
     });
+    expect(await folder.kindOf(LOCK_PATH)).toBeNull();
+  });
+
+  it('treats a manifest that became newer before the lock as newer', async () => {
+    const { platform, folder } = await created();
+    const v1 = await folder.readText('career-aid.json');
+    await writeManifest(folder, { ...MANIFEST, schemaVersion: 3 });
+    let reads = 0;
+    const edited = withFolder(platform, (f) => ({
+      readText: (path) =>
+        path === 'career-aid.json' && reads++ === 0 ? Promise.resolve(v1) : f.readText(path),
+    }));
+    const result = await openDataFolder(edited, ROOT, { migrations: [TO_V2], target: 2 });
+    expect(result).toMatchObject({ outcome: 'newer', reason: { found: 3, supported: 2 } });
     expect(await folder.kindOf(LOCK_PATH)).toBeNull();
   });
 
@@ -231,7 +250,7 @@ describe('openDataFolder: steps 3 to 7', () => {
     );
     const result = opened(await openDataFolder(platform, ROOT));
     expect(result.lock.mode).toBe('write');
-    expect(result.manifest).toEqual(MANIFEST_OF(result.manifest.createdAt));
+    expect(result.manifest).toEqual({ ...MANIFEST, createdAt: result.manifest.createdAt });
     expect(result.migration).toEqual({ outcome: 'current', version: SCHEMA_VERSION });
     expect(result.createdDirs).toEqual([]);
     expect(result.missingDirs).toEqual([]);
@@ -292,7 +311,7 @@ describe('openDataFolder: steps 3 to 7', () => {
     expect([...result.index.jobs.keys()]).toEqual([JOB]);
     expect(result.index.criteria).toBeUndefined();
     for (const issue of result.issues) expect(await folder.kindOf(issue.path)).toBeNull();
-    const reason = QuarantineReason.parse(JSON.parse(await folder.readText(`${dir}/reason.json`)));
+    const reason = await readReason(folder, dir);
     expect(reason.files.map((f) => [f.path, f.schemaVersion])).toEqual(
       result.issues.map((issue) => [issue.path, SCHEMA_VERSION]),
     );
@@ -337,10 +356,7 @@ describe('openDataFolder: steps 3 to 7', () => {
 
   it('checks a folder locked by someone else without changing it', async () => {
     const { platform, folder } = await created();
-    const other = newPlatform({ pid: 4242 });
-    other.shareFilesWith(platform);
-    platform.setAlive(4242, true);
-    await acquireLock(other, other.folder(ROOT));
+    await lockByOther(platform, ROOT);
     await folder.writeAtomic('profile/criteria.yaml', 'weights: 3\n');
 
     const result = opened(await openDataFolder(platform, ROOT));
@@ -353,32 +369,14 @@ describe('openDataFolder: steps 3 to 7', () => {
 
   it('lists missing folders instead of creating them when read-only', async () => {
     const platform = newPlatform();
-    const other = newPlatform({ pid: 4242 });
-    other.shareFilesWith(platform);
-    platform.setAlive(4242, true);
     const folder = platform.folder(ROOT);
     await writeManifest(folder, MANIFEST);
-    await acquireLock(other, other.folder(ROOT));
+    await lockByOther(platform, ROOT);
     const result = opened(await openDataFolder(platform, ROOT));
     expect(result.createdDirs).toEqual([]);
     expect(result.missingDirs).toEqual([...LAYOUT_DIRS]);
     expect(await folder.kindOf('jobs')).toBeNull();
   });
-
-  /** The platform with each data folder changed by `overrides`. */
-  const withFolder = (
-    platform: InMemoryPlatform,
-    overrides: (f: DataFolder) => Partial<DataFolder>,
-  ) =>
-    new Proxy(platform, {
-      get(target, key, receiver) {
-        if (key !== 'folder') return Reflect.get(target, key, receiver) as unknown;
-        return (root: string) => {
-          const folder = target.folder(root);
-          return wrapFolder(folder, overrides(folder));
-        };
-      },
-    });
 
   it('opens anyway when a file cannot be moved, and reports it in place', async () => {
     const { platform, folder } = await created();
@@ -416,5 +414,3 @@ describe('openDataFolder: steps 3 to 7', () => {
     expect(await folder.kindOf(LOCK_PATH)).toBeNull();
   });
 });
-
-const MANIFEST_OF = (createdAt: string) => ({ ...MANIFEST, createdAt });

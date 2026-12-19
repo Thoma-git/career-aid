@@ -2,9 +2,9 @@
 // own folders, take the lock, create the layout and write the manifest.
 import { type LockResult, acquireLock } from '../platform/lock';
 import { type DataFolder, FileError, type Platform } from '../platform/platform';
-import { DATA_FILES } from '../schema/files';
 import { Manifest, SCHEMA_VERSION } from '../schema/manifest';
 import { ensureLayout } from './layout';
+import { MANIFEST_PATH } from './manifest-head';
 import { type Repository, createRepository } from './repository';
 
 /** The manifest fields the person (or the app) chooses; the rest are filled in. */
@@ -45,7 +45,6 @@ export interface CreatedFolder {
 }
 
 export const SUBFOLDER = 'career-aid';
-const MANIFEST_PATH = DATA_FILES.manifest.path;
 
 /** Files an OS puts into a folder as soon as it is viewed; a folder with only these is empty. */
 const OS_METADATA = new Set(['.DS_Store', 'Thumbs.db', 'desktop.ini']);

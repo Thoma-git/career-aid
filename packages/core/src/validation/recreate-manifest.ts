@@ -3,9 +3,8 @@
 import { type LockHeldReason, acquireLock } from '../platform/lock';
 import { type DataFolder, FileError, type Platform } from '../platform/platform';
 import type { ManifestFields } from '../repository/create';
-import { readManifestHead } from '../repository/manifest-head';
+import { MANIFEST_PATH, checkManifest, readManifestHead } from '../repository/manifest-head';
 import { RepositoryError, createRepository } from '../repository/repository';
-import { DATA_FILES } from '../schema/files';
 import { Manifest, SCHEMA_VERSION } from '../schema/manifest';
 import { quarantineFiles } from './quarantine';
 
@@ -15,8 +14,6 @@ export type RecreateResult =
   /** The manifest fits today's schema: nothing was changed. */
   | { outcome: 'not-needed' }
   | { outcome: 'locked'; reason: LockHeldReason };
-
-const MANIFEST_PATH = DATA_FILES.manifest.path;
 
 /**
  * Write a new manifest for the folder at `root` from `fields`, under the lock, and release it.
@@ -62,13 +59,10 @@ export async function recreateManifest(
 async function whyReplace(folder: DataFolder, target: number): Promise<RepositoryError | null> {
   try {
     if ((await readManifestHead(folder)).schemaVersion !== target) return null;
-    await createRepository(folder).read('manifest', {});
-    return null;
   } catch (error) {
     if (error instanceof RepositoryError) return error;
-    if (error instanceof FileError && error.code === 'not-a-file') {
-      return new RepositoryError('parse', MANIFEST_PATH);
-    }
     throw error;
   }
+  const manifest = await checkManifest(createRepository(folder));
+  return manifest instanceof RepositoryError ? manifest : null;
 }

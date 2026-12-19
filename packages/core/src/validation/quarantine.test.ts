@@ -32,14 +32,12 @@ describe('quarantineFiles', () => {
       { error: parseError, schemaVersion: 1 },
       { error: schemaError, schemaVersion: 2 },
     ]);
-    expect(result).toEqual({ dir: '.quarantine/2026-12-19T101503Z', moved: [JOB, CRITERIA] });
+    expect(result).toEqual({ dir: `.quarantine/${STAMP}`, moved: [JOB, CRITERIA] });
     expect(await folder.kindOf(JOB)).toBeNull();
-    expect(await folder.readText(`.quarantine/2026-12-19T101503Z/${JOB}`)).toBe('title: [\n');
-    expect(await folder.readText(`.quarantine/2026-12-19T101503Z/${CRITERIA}`)).toBe(
-      'weights: 3\n',
-    );
+    expect(await folder.readText(`.quarantine/${STAMP}/${JOB}`)).toBe('title: [\n');
+    expect(await folder.readText(`.quarantine/${STAMP}/${CRITERIA}`)).toBe('weights: 3\n');
     const reason = QuarantineReason.parse(
-      JSON.parse(await folder.readText('.quarantine/2026-12-19T101503Z/reason.json')),
+      JSON.parse(await folder.readText(`.quarantine/${STAMP}/reason.json`)),
     );
     expect(reason).toEqual({
       app: 'career-aid',
@@ -64,12 +62,12 @@ describe('quarantineFiles', () => {
 
   it('picks a new folder when one with the same time exists', async () => {
     const { platform, folder } = await setup();
-    await folder.mkdir('.quarantine/2026-12-19T101503Z');
-    await folder.mkdir('.quarantine/2026-12-19T101503Z-2');
+    await folder.mkdir(`.quarantine/${STAMP}`);
+    await folder.mkdir(`.quarantine/${STAMP}-2`);
     const result = await quarantineFiles(platform, folder, [
       { error: parseError, schemaVersion: 1 },
     ]);
-    expect(result?.dir).toBe('.quarantine/2026-12-19T101503Z-3');
+    expect(result?.dir).toBe(`.quarantine/${STAMP}-3`);
   });
 
   it('skips a file that is gone by now', async () => {

@@ -2,21 +2,14 @@ import { describe, expect, it } from 'vitest';
 
 import { jsonText } from '../json';
 import { InMemoryPlatform } from '../platform/in-memory-platform';
-import { LOCK_PATH, acquireLock } from '../platform/lock';
-import type { ManifestFields } from '../repository/create';
+import { LOCK_PATH } from '../platform/lock';
+import { SAMPLE_MANIFEST_FIELDS as FIELDS } from '../repository/testing/manifest-fields';
 import { SCHEMA_VERSION } from '../schema/manifest';
 import { openDataFolder } from './open-folder';
-import { QuarantineReason } from './quarantine';
 import { recreateManifest } from './recreate-manifest';
+import { lockByOther, readReason } from './testing/helpers';
 
 const ROOT = '/data';
-const FIELDS: ManifestFields = {
-  createdWithAppVersion: '0.2.0',
-  profileName: 'Jane Doe',
-  defaultDocumentLanguage: 'de',
-  locale: 'de-CH',
-  defaultThemeId: '01M8R9W90068460E9K0C5E11NM',
-};
 
 function setup() {
   const platform = new InMemoryPlatform({ now: '2026-12-19T10:15:03Z' });
@@ -50,9 +43,7 @@ describe('recreateManifest', () => {
     const moved = '.quarantine/2026-12-19T101503Z/career-aid.json';
     expect(result).toEqual({ outcome: 'recreated', quarantinedTo: moved });
     expect(await folder.readText(moved)).toBe('{"app": ');
-    const reason = QuarantineReason.parse(
-      JSON.parse(await folder.readText('.quarantine/2026-12-19T101503Z/reason.json')),
-    );
+    const reason = await readReason(folder, '.quarantine/2026-12-19T101503Z');
     expect(reason.files).toMatchObject([
       { path: 'career-aid.json', error: 'parse', schemaVersion: SCHEMA_VERSION },
     ]);
@@ -106,10 +97,7 @@ describe('recreateManifest', () => {
   it('refuses a folder locked by someone else', async () => {
     const { platform, folder } = setup();
     await folder.mkdir('jobs');
-    const other = new InMemoryPlatform({ pid: 4242 });
-    other.shareFilesWith(platform);
-    platform.setAlive(4242, true);
-    await acquireLock(other, other.folder(ROOT));
+    await lockByOther(platform, ROOT);
     expect(await recreateManifest(platform, ROOT, FIELDS)).toMatchObject({
       outcome: 'locked',
       reason: { kind: 'held-here' },

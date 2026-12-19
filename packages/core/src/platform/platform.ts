@@ -117,15 +117,15 @@ export const QUARANTINE_DIR = '.quarantine';
 
 /**
  * Check a quarantine move: the source is a data path outside `.quarantine/`, the destination lies
- * at least two folders deep inside it (`.quarantine/<run>/<file>`). Returns the destination's segments.
+ * at least two folders deep inside it (`.quarantine/<run>/<file>`). Returns the folder to create.
  */
-export function assertQuarantineMove(path: string, dest: string): string[] {
+export function assertQuarantineMove(path: string, dest: string): string {
   const [first] = dataPathSegments(path);
   const segments = dataPathSegments(dest);
   if (first === QUARANTINE_DIR || segments.length < 3 || segments[0] !== QUARANTINE_DIR) {
     throw new FileError('invalid-path', dest);
   }
-  return segments;
+  return segments.slice(0, -1).join('/');
 }
 
 /** Check that a path names a zip directly in `.backups/`, the only thing `removeBackup` deletes. */

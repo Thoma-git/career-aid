@@ -277,11 +277,11 @@ class InMemoryFolder implements DataFolder {
   }
 
   async moveToQuarantine(path: string, dest: string): Promise<void> {
-    const segments = assertQuarantineMove(path, dest);
+    const parent = assertQuarantineMove(path, dest);
     const node = this.lookup(path);
     if (node.kind !== 'file') throw new FileError('not-a-file', path);
     if (this.nodes.has(dest)) throw new FileError('exists', dest);
-    await this.mkdir(segments.slice(0, -1).join('/'));
+    await this.mkdir(parent);
     this.nodes.set(dest, node);
     this.nodes.delete(path);
   }

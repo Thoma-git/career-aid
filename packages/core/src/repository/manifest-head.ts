@@ -5,7 +5,10 @@ import { z } from 'zod';
 
 import type { DataFolder } from '../platform/platform';
 import { DATA_FILES } from '../schema/files';
-import { readWith } from './repository';
+import type { Manifest } from '../schema/manifest';
+import { type Repository, RepositoryError, readWith } from './repository';
+
+export const MANIFEST_PATH = DATA_FILES.manifest.path;
 
 const ManifestHead = z.looseObject({
   app: z.literal('career-aid'),
@@ -20,8 +23,16 @@ export interface ManifestHead {
 
 /** Read `app` and `schemaVersion` loosely; throws a RepositoryError like a typed read would. */
 export async function readManifestHead(folder: DataFolder): Promise<ManifestHead> {
-  const raw = (await readWith(folder, DATA_FILES.manifest.path, ManifestHead)) as z.infer<
-    typeof ManifestHead
-  >;
+  const raw = (await readWith(folder, MANIFEST_PATH, ManifestHead)) as z.infer<typeof ManifestHead>;
   return { schemaVersion: raw.schemaVersion, raw };
+}
+
+/** The manifest checked in full against today's schema, or why it doesn't read or fit. */
+export async function checkManifest(repository: Repository): Promise<Manifest | RepositoryError> {
+  try {
+    return await repository.read('manifest', {});
+  } catch (error) {
+    if (error instanceof RepositoryError) return error;
+    throw error;
+  }
 }

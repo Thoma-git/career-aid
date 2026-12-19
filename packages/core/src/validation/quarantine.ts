@@ -11,6 +11,35 @@ import type { RepositoryError } from '../repository/repository';
 import { ISODateTime, RelativePath } from '../schema/shared';
 
 /** `reason.json` in a quarantine folder. App-written, so not in `DATA_FILES`. */
+const FailureIssue = z.strictObject({
+  /** The field, as keys and list positions. */
+  path: z.array(z.union([z.string(), z.int()])),
+  code: z.string(),
+  message: z.string(),
+});
+
+/** Why a file failed, without its content: shown in the app and written to `reason.json`. */
+export interface Failure {
+  /** `parse`: not UTF-8, or not valid YAML or JSON. `schema`: valid, but the wrong shape. */
+  code: 'parse' | 'schema';
+  /** 1-based line of a parse error, or of the bad entry in a JSON Lines file. */
+  line?: number;
+  issues: z.infer<typeof FailureIssue>[];
+}
+
+/** The failure a `parse` or `schema` RepositoryError describes. */
+export function describeFailure(error: RepositoryError): Failure {
+  return {
+    code: error.code === 'schema' ? 'schema' : 'parse',
+    ...(error.line !== undefined && { line: error.line }),
+    issues: error.issues.map(({ path, code, message }) => ({
+      path: path.map((key) => (typeof key === 'number' ? key : String(key))),
+      code,
+      message,
+    })),
+  };
+}
+
 export const QuarantineReason = z.strictObject({
   app: z.literal('career-aid'),
   quarantinedAt: ISODateTime,
@@ -22,13 +51,7 @@ export const QuarantineReason = z.strictObject({
       error: z.enum(['parse', 'schema']),
       /** 1-based line of a parse error, or of the bad entry in a JSON Lines file. */
       line: z.int().positive().optional(),
-      issues: z.array(
-        z.strictObject({
-          path: z.array(z.union([z.string(), z.int()])),
-          code: z.string(),
-          message: z.string(),
-        }),
-      ),
+      issues: z.array(FailureIssue),
       /** The data format the file was checked against: a restore migrates it from there. */
       schemaVersion: z.int().min(1),
     }),
@@ -75,17 +98,10 @@ export async function quarantineFiles(
   const reason: QuarantineReason = {
     app: 'career-aid',
     quarantinedAt: at.toISOString(),
-    files: moved.map(({ error, schemaVersion }) => ({
-      path: error.path,
-      error: error.code === 'schema' ? 'schema' : 'parse',
-      ...(error.line !== undefined && { line: error.line }),
-      issues: error.issues.map(({ path, code, message }) => ({
-        path: path.map((key) => (typeof key === 'number' ? key : String(key))),
-        code,
-        message,
-      })),
-      schemaVersion,
-    })),
+    files: moved.map(({ error, schemaVersion }) => {
+      const { code, ...rest } = describeFailure(error);
+      return { path: error.path, error: code, ...rest, schemaVersion };
+    }),
   };
   await folder.writeAtomic(`${dir}/${REASON_FILE}`, jsonText(reason));
   return { dir, moved: moved.map((entry) => entry.error.path) };

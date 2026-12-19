@@ -195,13 +195,13 @@ class NodeDataFolder implements DataFolder {
   }
 
   async moveToQuarantine(path: string, dest: string): Promise<void> {
-    const segments = assertQuarantineMove(path, dest);
+    const parent = assertQuarantineMove(path, dest);
     const [from, to] = await Promise.all([this.resolve(path, false), this.resolve(dest, false)]);
     const kind = await kindAt(from, path);
     if (kind === null) throw new FileError('not-found', path);
     // A symlink or folder is not a data file this app reads.
     if (kind !== 'file') throw new FileError('not-a-file', path);
-    await this.mkdir(segments.slice(0, -1).join('/'));
+    await this.mkdir(parent);
     // rename() would replace a file at the destination: check first (decision 0029 accepts the race).
     if ((await kindAt(to, dest)) !== null) throw new FileError('exists', dest);
     await fs(path, () => moveFile(from, to));

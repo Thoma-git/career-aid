@@ -17,13 +17,21 @@ export const LAYOUT_DIRS = [
   'usage',
 ] as const;
 
-/** Create the layout folders that are missing and return them; validation step 3 (M1.9) uses it. */
+/** The layout folders that are missing, in layout order. */
+export async function missingLayout(folder: DataFolder): Promise<string[]> {
+  const kinds = await Promise.all(LAYOUT_DIRS.map((dir) => folder.kindOf(dir)));
+  return LAYOUT_DIRS.filter((_, i) => kinds[i] !== 'directory');
+}
+
+/** Create the layout folders that are missing and return them (validation step 3). */
 export async function ensureLayout(folder: DataFolder): Promise<string[]> {
-  const created: string[] = [];
-  for (const dir of LAYOUT_DIRS) {
-    if ((await folder.kindOf(dir)) === 'directory') continue;
-    await folder.mkdir(dir);
-    created.push(dir);
-  }
-  return created;
+  const missing = await missingLayout(folder);
+  for (const dir of missing) await folder.mkdir(dir);
+  return missing;
+}
+
+/** Spec §4 step 1: a folder with `profile/` or `jobs/` is recognisably a data folder. */
+export async function hasLayout(folder: DataFolder): Promise<boolean> {
+  const kinds = await Promise.all(['profile', 'jobs'].map((dir) => folder.kindOf(dir)));
+  return kinds.includes('directory');
 }
