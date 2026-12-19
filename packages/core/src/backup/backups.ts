@@ -9,6 +9,7 @@ import {
   type DataFolder,
   FileError,
   isNoPlainFile,
+  isTempFile,
   type Platform,
   dataPathSegments,
   mkdirParent,
@@ -31,16 +32,13 @@ import { DEFAULT_RETENTION, type RetentionPolicy, backupsToKeep } from './retent
  */
 const EXCLUDED_TOP = new Set(['.lock', GIT_DIR, BACKUPS_DIR, '.quarantine']);
 /** An atomic write's temp file (decision 0029). */
-const TEMP_FILE = /\.tmp-[0-9A-HJKMNP-TV-Z]{26}$/;
 /** Formats that are compressed already: stored as they are, which is faster and no bigger. */
 const STORED = /\.(?:pdf|jpe?g|png|gif|webp|zip|docx|xlsx|pptx|odt|gz)$/i;
 
 /** Whether a data-folder path belongs in a backup. */
 export function isBackedUp(path: string): boolean {
   const segments = path.split('/');
-  return (
-    !EXCLUDED_TOP.has((segments[0] ?? '').toLowerCase()) && !segments.some((s) => TEMP_FILE.test(s))
-  );
+  return !EXCLUDED_TOP.has((segments[0] ?? '').toLowerCase()) && !segments.some(isTempFile);
 }
 
 /**

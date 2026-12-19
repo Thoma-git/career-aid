@@ -21,13 +21,13 @@ const TYPES: Partial<Record<string, WatchEvent['type']>> = {
 
 const slashes = (path: string) => (sep === '/' ? path : path.split(sep).join('/'));
 
-/** A data-folder path, or null for one core would refuse (a Windows device name, say). */
-function dataPath(path: string): string | null {
+/** Whether core takes the path: not "", nor a Windows device name and the like. */
+function isDataPath(path: string): boolean {
   try {
     dataPathSegments(path);
-    return path;
+    return true;
   } catch {
-    return null;
+    return false;
   }
 }
 
@@ -53,13 +53,10 @@ export async function watchFolder(
   let open = true;
   watcher.on('all', (event, path) => {
     const type = TYPES[event];
-    const rel = slashes(path);
     // The watched folder itself is "" (or "." on some backends): only its removal is reported.
-    if (type === 'remove-dir' && (rel === '' || rel === '.')) {
-      if (open) listener({ type, path: '' });
-      return;
-    }
-    if (open && type && dataPath(rel) !== null) listener({ type, path: rel });
+    const rel = path === '.' ? '' : slashes(path);
+    if (!open || !type) return;
+    if (rel === '' ? type === 'remove-dir' : isDataPath(rel)) listener({ type, path: rel });
   });
   // An error before the first scan is done fails the watch instead of leaving it waiting.
   let starting = true;

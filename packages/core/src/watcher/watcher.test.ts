@@ -312,7 +312,11 @@ describe('watchDataFolder', () => {
 
   it('reports a failed read as an error, without content', async () => {
     const { outside, updates, settle } = await setup({
-      folder: (f) => wrapFolder(f, { sha256: (path) => Promise.reject(new FileError('io', path)) }),
+      folder: (f) =>
+        wrapFolder(f, {
+          sha256: (path) =>
+            path.startsWith('jobs/') ? Promise.reject(new FileError('io', path)) : f.sha256(path),
+        }),
     });
     await outside.mkdir(`jobs/${JOB}`);
     await outside.writeAtomic(jobPath(JOB), jobYaml(JOB));

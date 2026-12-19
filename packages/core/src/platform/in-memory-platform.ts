@@ -29,6 +29,7 @@ import {
   dataPathSegments,
   isWatchIgnored,
   readTextIfExists,
+  sha256Hex,
 } from './platform';
 
 type Node = { kind: 'file'; bytes: Uint8Array } | { kind: 'directory' };
@@ -60,7 +61,6 @@ const isWithin = (path: string, dir: string) =>
 interface Watcher {
   root: string;
   listener: (event: WatchEvent) => void;
-  open: boolean;
 }
 
 /** The watches on one disk: every change to a file below a watched root is reported to it. */
@@ -68,11 +68,10 @@ class Watchers {
   private readonly all = new Set<Watcher>();
 
   add(root: string, listener: (event: WatchEvent) => void): Watch {
-    const watcher: Watcher = { root, listener, open: true };
+    const watcher: Watcher = { root, listener };
     this.all.add(watcher);
     return {
       close: () => {
-        watcher.open = false;
         this.all.delete(watcher);
         return Promise.resolve();
       },
@@ -83,13 +82,12 @@ class Watchers {
   emit(type: WatchEvent['type'], abs: string): void {
     for (const watcher of this.all) {
       if (!isWithin(abs, watcher.root)) continue;
-      // The watched folder itself: only its removal is news.
-      if (abs === watcher.root && type !== 'remove-dir') continue;
+      // Only files are set or deleted one by one, so the root itself shows up only as removed.
       const path =
         abs === watcher.root ? '' : abs.slice(watcher.root === '/' ? 1 : watcher.root.length + 1);
       if (isWatchIgnored(path)) continue;
       void Promise.resolve().then(() => {
-        if (watcher.open) watcher.listener({ type, path });
+        if (this.all.has(watcher)) watcher.listener({ type, path });
       });
     }
   }
@@ -278,8 +276,7 @@ class InMemoryFolder implements DataFolder {
   }
 
   async sha256(path: string): Promise<string> {
-    const digest = await crypto.subtle.digest('SHA-256', await this.readBytes(path));
-    return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+    return sha256Hex(await this.readBytes(path));
   }
 
   async writeAtomicBytes(path: string, bytes: Uint8Array): Promise<void> {

@@ -149,8 +149,14 @@ export const QUARANTINE_DIR = '.quarantine';
 
 /** Folders a watch never looks into (spec §4 "Watcher"). */
 const UNWATCHED_DIRS: ReadonlySet<string> = new Set(['.git', BACKUPS_DIR, QUARANTINE_DIR]);
-/** An atomic write's temp file, `<file>.tmp-<ulid>` (decision 0029). */
-const TEMP_FILE = /\.tmp-[0-9A-HJKMNP-TV-Z]{26}$/;
+/** Whether a file name or path ends like an atomic write's temp file, `<file>.tmp-<ulid>` (decision 0029). */
+export const isTempFile = (path: string): boolean => /\.tmp-[0-9A-HJKMNP-TV-Z]{26}$/.test(path);
+
+/** SHA-256 of bytes as lowercase hex, the form `DataFolder.sha256` returns. */
+export async function sha256Hex(bytes: Uint8Array): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+}
 
 /**
  * Whether a watch skips a data-folder path: anything in `.git/`, `.backups/` or `.quarantine/`
@@ -158,7 +164,7 @@ const TEMP_FILE = /\.tmp-[0-9A-HJKMNP-TV-Z]{26}$/;
  */
 export function isWatchIgnored(path: string): boolean {
   const [first] = path.split('/');
-  return (first !== undefined && UNWATCHED_DIRS.has(first)) || TEMP_FILE.test(path);
+  return (first !== undefined && UNWATCHED_DIRS.has(first)) || isTempFile(path);
 }
 
 /**

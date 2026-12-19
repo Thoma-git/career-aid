@@ -4,7 +4,7 @@
 // the references that point nowhere.
 import { type Backups, createBackups } from '../backup/backups';
 import { DEFAULT_RETENTION, type RetentionPolicy } from '../backup/retention';
-import { type DataIndex, INDEXED_KINDS } from '../data-index/data-index';
+import { type DataIndex, NOT_INDEXED_KINDS } from '../data-index/data-index';
 import { loadIndex } from '../data-index/load';
 import { type History, type HistoryOptions, createHistory } from '../history/history';
 import { type MigrationResult, migrateFolder } from '../migration/migrate';
@@ -94,9 +94,6 @@ export type OpenResult =
 type Settings = Required<Omit<OpenOptions, 'history'>> & Pick<OpenOptions, 'history'>;
 
 const KINDS = Object.keys(DATA_FILES) as DataFileKindName[];
-const INDEXED = new Set<DataFileKindName>(INDEXED_KINDS);
-/** Checked in step 4 but not indexed: read by the cost log and the watchlist check. */
-const NOT_INDEXED = KINDS.filter((kind) => kind !== 'manifest' && !INDEXED.has(kind));
 
 /**
  * Open the data folder at `root`, an absolute path, and run the checks of spec §4 in order. The
@@ -251,7 +248,7 @@ function newer(folder: DataFolder, found: number, supported: number): OpenResult
 /** The data files of the kinds the index doesn't read, checked the same way. */
 async function checkNotIndexed(repository: Repository): Promise<RepositoryError[]> {
   const perKind = await Promise.all(
-    NOT_INDEXED.map(async (kind) => {
+    NOT_INDEXED_KINDS.map(async (kind) => {
       const keys = await repository.list(kind);
       const errors = await Promise.all(
         keys.map((key) =>

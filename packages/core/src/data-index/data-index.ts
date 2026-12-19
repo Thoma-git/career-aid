@@ -14,7 +14,7 @@ import type { Criteria } from '../schema/criteria';
 import type { CvVariant, Theme } from '../schema/cv';
 import type { DocumentRecord } from '../schema/document';
 import type { Evaluation } from '../schema/evaluation';
-import type { DataFileKindName } from '../schema/files';
+import { DATA_FILES, type DataFileKindName } from '../schema/files';
 import type { Job } from '../schema/job';
 import type { Letter } from '../schema/letter';
 import type { MasterProfile } from '../schema/profile';
@@ -41,6 +41,11 @@ export const INDEXED_KINDS = [
   'run-log',
 ] as const satisfies readonly DataFileKindName[];
 export type IndexedKind = (typeof INDEXED_KINDS)[number];
+
+/** Data files checked on open and by the watcher but not indexed: the usage log, the watchlist state. */
+export const NOT_INDEXED_KINDS = (Object.keys(DATA_FILES) as DataFileKindName[]).filter(
+  (kind) => kind !== 'manifest' && !(INDEXED_KINDS as readonly string[]).includes(kind),
+);
 
 /** One file's key and checked value. */
 export type IndexEntry = {

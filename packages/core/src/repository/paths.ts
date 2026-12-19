@@ -101,6 +101,13 @@ export function postingTextPath(jobId: string): string {
   return pathFor('job', { 'job-id': jobId }).replace(/job\.yaml$/, 'posting/text.md');
 }
 
+const POSTING_TEXT = new RegExp(`^jobs/(${ULID_PATTERN})/posting/text\\.md$`);
+
+/** The job id of a posting-text path ({@link postingTextPath}), or null for any other path. */
+export function matchPostingTextPath(path: string): string | null {
+  return POSTING_TEXT.exec(path)?.[1] ?? null;
+}
+
 /** A file sent with a submission, `applications/<id>/snapshots/<submission-id>/<file>` (spec §9). */
 export function snapshotPath(appId: string, submissionId: string, file: string): string {
   const dir = pathFor('application', { 'app-id': appId }).replace(

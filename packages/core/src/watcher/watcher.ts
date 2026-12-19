@@ -3,7 +3,12 @@
 // records each file's hash and updates the index at once, so their events are ignored by hash.
 // An outside edit (the user's editor, a sync client) is checked against its schema and reindexed;
 // a broken file is dropped from the index and reported, never quarantined while the app runs.
-import { type DataIndex, INDEXED_KINDS, type IndexKey } from '../data-index/data-index';
+import {
+  type DataIndex,
+  INDEXED_KINDS,
+  type IndexKey,
+  NOT_INDEXED_KINDS,
+} from '../data-index/data-index';
 import { LOCK_PATH } from '../platform/lock';
 import {
   type DataFolder,
@@ -12,11 +17,12 @@ import {
   type Platform,
   type WatchEvent,
   isNoPlainFile,
-  readTextIfExists,
+  sha256Hex,
   wrapFolder,
 } from '../platform/platform';
+import { createSerial } from '../platform/serial';
 import { MANIFEST_PATH } from '../repository/manifest-head';
-import { type FileKey, matchPath, pathFor } from '../repository/paths';
+import { type FileKey, matchPath, matchPostingTextPath, pathFor } from '../repository/paths';
 import {
   type Repository,
   RepositoryError,
@@ -24,7 +30,6 @@ import {
   readText,
 } from '../repository/repository';
 import { DATA_FILES, type DataFileKindName } from '../schema/files';
-import { ULID_PATTERN } from '../schema/shared';
 import type { FileIssue } from '../validation/open-folder';
 import { describeFailure } from '../validation/quarantine';
 
@@ -69,21 +74,18 @@ export interface DataFolderWatcher {
 const INDEXED: ReadonlySet<DataFileKindName> = new Set(INDEXED_KINDS);
 /** Every data-file kind but the manifest, which asks for a reopen instead. */
 const KINDS = (Object.keys(DATA_FILES) as DataFileKindName[]).filter((k) => k !== 'manifest');
-const NOT_INDEXED = KINDS.filter((kind) => !INDEXED.has(kind));
-const POSTING_TEXT = new RegExp(`^jobs/(${ULID_PATTERN})/posting/text\\.md$`);
 
 type Target =
-  | { type: 'lock' }
-  | { type: 'manifest' }
+  /** The manifest or `.lock`: any change to them means "open the folder again". */
+  | { type: 'reopen' }
   | { type: 'posting'; jobId: string }
   | { type: 'data'; kind: DataFileKindName; key: FileKey<DataFileKindName> };
 
 /** What a path is to the watcher, or null for anything else (a note, a PDF, a stray file). */
 function targetOf(path: string): Target | null {
-  if (path === LOCK_PATH) return { type: 'lock' };
-  if (path === MANIFEST_PATH) return { type: 'manifest' };
-  const posting = POSTING_TEXT.exec(path);
-  if (posting?.[1] !== undefined) return { type: 'posting', jobId: posting[1] };
+  if (path === LOCK_PATH || path === MANIFEST_PATH) return { type: 'reopen' };
+  const jobId = matchPostingTextPath(path);
+  if (jobId !== null) return { type: 'posting', jobId };
   for (const kind of KINDS) {
     const key = matchPath(kind, path);
     if (key) return { type: 'data', kind, key };
@@ -93,10 +95,10 @@ function targetOf(path: string): Target | null {
 
 const encoder = new TextEncoder();
 
-async function sha256Hex(bytes: Uint8Array): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', bytes);
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
+const issueOf = (error: RepositoryError): WatcherUpdate => ({
+  type: 'issue',
+  issue: { kind: 'invalid-file', path: error.path, ...describeFailure(error), quarantinedTo: null },
+});
 
 /** Watch the open folder and keep `index` in step with it until `close`. */
 export async function watchDataFolder({
@@ -107,30 +109,86 @@ export async function watchDataFolder({
   debounceMs = 100,
 }: WatcherOptions): Promise<DataFolderWatcher> {
   const base = given.folder;
-  /** Per path, the hash of the content the index reflects: an event that finds it is no change. */
+  /**
+   * Per path, the hash of the content the index reflects (for the manifest and `.lock`, the
+   * content at the start): an event that finds the same hash is no change.
+   */
   const known = new Map<string, string>();
-  /** Paths reported as broken and not yet fixed or gone. */
-  const broken = new Set<string>();
-  /** Data files the index doesn't hold (usage log, watchlist state), for a folder removed by hand. */
+  /** Data files the index doesn't hold that were there at the start, for a folder removed by hand. */
   const others = new Set<string>();
   const pending = new Map<string, () => void>();
-  let queue: Promise<void> = Promise.resolve();
+  const serial = createSerial();
   let closed = false;
 
-  const emit = (update: WatcherUpdate) => {
-    if (!closed) onUpdate(update);
+  const emit = (update: WatcherUpdate | null) => {
+    if (update && !closed) onUpdate(update);
   };
 
-  /** Run checks one at a time, in the order they came due. */
-  const enqueue = (work: () => Promise<void>): Promise<void> => {
-    const run = queue.then(work);
-    queue = run.catch(() => undefined);
-    return run;
-  };
+  async function hashOf(path: string): Promise<string | null> {
+    try {
+      return await base.sha256(path);
+    } catch (error) {
+      if (isNoPlainFile(error)) return null;
+      throw error;
+    }
+  }
+
+  /** Take a file that is gone (or no plain file) out of the index. */
+  function drop(path: string, target: Target): WatcherUpdate | null {
+    if (target.type === 'reopen') return null;
+    if (target.type === 'posting') index.setPostingText(target.jobId, undefined);
+    else if (INDEXED.has(target.kind))
+      index.remove({ kind: target.kind, key: target.key } as IndexKey);
+    others.delete(path);
+    return { type: 'removed', path };
+  }
+
+  /** Read a file that is there and bring the index in step: updated, or an issue. */
+  async function sync(path: string, target: Target): Promise<WatcherUpdate | null> {
+    if (target.type === 'reopen') return null;
+    try {
+      if (target.type === 'posting') {
+        const text = await readText(base, path);
+        if (text === null) return drop(path, target);
+        index.setPostingText(target.jobId, text);
+      } else {
+        const value = await repository.read(target.kind, target.key);
+        if (INDEXED.has(target.kind)) {
+          index.put({ kind: target.kind, key: target.key, value } as Parameters<
+            DataIndex['put']
+          >[0]);
+        }
+      }
+      return { type: 'updated', path };
+    } catch (error) {
+      if (!(error instanceof RepositoryError)) throw error;
+      if (error.code === 'not-found') return drop(path, target);
+      drop(path, target);
+      return issueOf(error);
+    }
+  }
+
+  /** An event's check: skip it if the hash is the one the index reflects, else sync and report. */
+  async function check(path: string): Promise<void> {
+    const target = targetOf(path);
+    if (target === null) return;
+    try {
+      const hash = await hashOf(path);
+      if (hash !== null && hash === known.get(path)) return;
+      // A manifest or lock that was already gone needs no second reopen.
+      if (target.type === 'reopen' && hash === null && !known.has(path)) return;
+      if (hash === null) known.delete(path);
+      else known.set(path, hash);
+      if (target.type === 'reopen') emit({ type: 'reopen-needed', path });
+      else emit(hash === null ? drop(path, target) : await sync(path, target));
+    } catch (error) {
+      emit({ type: 'error', path, code: error instanceof FileError ? error.code : 'io' });
+    }
+  }
 
   /**
    * An own write: its hash is recorded first, so its event is ignored however soon it comes, and
-   * taken back if the write fails. The index is updated before the write resolves.
+   * taken back if the write fails. The index is updated before the write resolves, silently.
    */
   async function ownWrite(path: string, bytes: Uint8Array, write: () => Promise<void>) {
     const before = known.get(path);
@@ -142,7 +200,8 @@ export async function watchDataFolder({
       else known.set(path, before);
       throw error;
     }
-    await enqueue(() => check(path, true));
+    const target = targetOf(path);
+    if (target) await serial(() => sync(path, target));
   }
 
   const folder: DataFolder = wrapFolder(base, {
@@ -153,120 +212,10 @@ export async function watchDataFolder({
   });
   const repository = createRepository(folder);
 
-  async function hashOf(path: string): Promise<string | null> {
-    try {
-      return await base.sha256(path);
-    } catch (error) {
-      if (isNoPlainFile(error)) return null;
-      throw error;
-    }
-  }
-
-  const issue = (error: RepositoryError) => {
-    broken.add(error.path);
-    emit({
-      type: 'issue',
-      issue: {
-        kind: 'invalid-file',
-        path: error.path,
-        ...describeFailure(error),
-        quarantinedTo: null,
-      },
-    });
-  };
-
-  const removed = (path: string) => {
-    known.delete(path);
-    broken.delete(path);
-    others.delete(path);
-    emit({ type: 'removed', path });
-  };
-
-  /** Read a data file and put it in the index, or take it out; `own` writes report nothing. */
-  async function syncData(
-    path: string,
-    target: Extract<Target, { type: 'data' }>,
-    present: boolean,
-    own: boolean,
-  ): Promise<void> {
-    const entry = { kind: target.kind, key: target.key } as IndexKey;
-    const indexed = INDEXED.has(target.kind);
-    try {
-      if (!present) throw new RepositoryError('not-found', path);
-      const value = await repository.read(target.kind, target.key);
-      if (indexed) index.put({ ...entry, value } as Parameters<DataIndex['put']>[0]);
-      else others.add(path);
-      broken.delete(path);
-      if (!own) emit({ type: 'updated', path });
-    } catch (error) {
-      if (!(error instanceof RepositoryError)) throw error;
-      if (indexed) index.remove(entry);
-      if (error.code === 'not-found') removed(path);
-      else {
-        if (!indexed) others.add(path);
-        issue(error);
-      }
-    }
-  }
-
-  async function syncPostingText(
-    path: string,
-    jobId: string,
-    present: boolean,
-    own: boolean,
-  ): Promise<void> {
-    try {
-      const text = present ? await readText(base, path) : null;
-      index.setPostingText(jobId, text ?? undefined);
-      if (text === null) removed(path);
-      else {
-        broken.delete(path);
-        if (!own) emit({ type: 'updated', path });
-      }
-    } catch (error) {
-      if (!(error instanceof RepositoryError)) throw error;
-      index.setPostingText(jobId, undefined);
-      issue(error);
-    }
-  }
-
-  /** Bring one path's index entries in step with the file; `own`: just written by this app. */
-  async function check(path: string, own = false): Promise<void> {
-    const target = targetOf(path);
-    if (target === null) return;
-    try {
-      if (target.type === 'lock') {
-        // Gone, or someone else's now (a takeover replaces it within milliseconds).
-        const text = await readTextIfExists(base, path);
-        if (text !== lockText) emit({ type: 'reopen-needed', path });
-        lockText = text;
-        return;
-      }
-      let present = true;
-      if (!own) {
-        const hash = await hashOf(path);
-        if (hash !== null && hash === known.get(path)) return;
-        if (hash === null) known.delete(path);
-        else known.set(path, hash);
-        present = hash !== null;
-      }
-      if (target.type === 'manifest') {
-        if (!own) emit({ type: 'reopen-needed', path });
-      } else if (target.type === 'posting') {
-        await syncPostingText(path, target.jobId, present, own);
-      } else {
-        await syncData(path, target, present, own);
-      }
-    } catch (error) {
-      const code = error instanceof FileError ? error.code : 'io';
-      emit({ type: 'error', path, code });
-    }
-  }
-
   /** A folder went: everything the index or the watcher knows under it is checked again. */
   async function checkFolder(dir: string): Promise<void> {
     const prefix = `${dir}/`;
-    const paths = new Set([...index.paths(), ...known.keys(), ...broken, ...others]);
+    const paths = new Set([...index.paths(), ...known.keys(), ...others]);
     for (const path of [...paths].filter((p) => p.startsWith(prefix)).sort()) await check(path);
   }
 
@@ -276,7 +225,7 @@ export async function watchDataFolder({
       key,
       platform.setTimer(debounceMs, () => {
         pending.delete(key);
-        if (!closed) void enqueue(work);
+        if (!closed) void serial(work);
       }),
     );
   }
@@ -284,32 +233,38 @@ export async function watchDataFolder({
   const onEvent = ({ type, path }: WatchEvent) => {
     if (closed) return;
     if (type === 'remove-dir' && path === '') {
-      void enqueue(() => {
-        emit({ type: 'reopen-needed', path });
-        return Promise.resolve();
-      });
+      // The folder itself went: nothing in it needs checking, it must be opened again.
+      emit({ type: 'reopen-needed', path });
     } else if (type === 'remove-dir') schedule(`${path}/`, () => checkFolder(path));
     else schedule(path, () => check(path));
   };
 
-  /** What `.lock` held when the watch started: the lock this app holds or was shown. */
-  let lockText = await readTextIfExists(base, LOCK_PATH);
-  for (const kind of NOT_INDEXED) {
-    for (const key of await repository.list(kind)) others.add(pathFor(kind, key));
-  }
+  // The manifest and the lock as they are now, so only a real change to them asks for a reopen.
+  const [lockHash, manifestHash, listed] = await Promise.all([
+    hashOf(LOCK_PATH),
+    hashOf(MANIFEST_PATH),
+    Promise.all(
+      NOT_INDEXED_KINDS.map(async (kind) =>
+        (await repository.list(kind)).map((key) => pathFor(kind, key)),
+      ),
+    ),
+  ]);
+  if (lockHash !== null) known.set(LOCK_PATH, lockHash);
+  if (manifestHash !== null) known.set(MANIFEST_PATH, manifestHash);
+  for (const path of listed.flat()) others.add(path);
   const watch = await base.watch(onEvent, (error) => {
     emit({ type: 'error', path: '', code: error.code });
   });
 
   return {
     repository,
-    idle: () => queue,
+    idle: () => serial(() => Promise.resolve()),
     async close() {
       closed = true;
       for (const cancel of pending.values()) cancel();
       pending.clear();
       await watch.close();
-      await queue;
+      await serial(() => Promise.resolve());
     },
   };
 }
