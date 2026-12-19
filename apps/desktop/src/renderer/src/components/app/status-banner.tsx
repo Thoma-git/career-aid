@@ -7,7 +7,13 @@ import { useTranslation } from 'react-i18next';
 
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { applyResult, type Banner, bannerFor, workspaceStateQuery } from '@/lib/workspace';
+import {
+  applyResult,
+  type Banner,
+  bannerFor,
+  pageAfterOpen,
+  workspaceStateQuery,
+} from '@/lib/workspace';
 import { trpc } from '@/trpc';
 import { cn } from 'cn';
 
@@ -26,8 +32,13 @@ function BannerAlert({ banner }: { banner: Banner }) {
   const takeOver = useMutation({
     mutationKey: ['workspace', 'takeOver'],
     mutationFn: () => trpc.workspace.takeOver.mutate(),
-    onSuccess: (result) => applyResult(client, result),
+    onSuccess: async (result) => {
+      await applyResult(client, result);
+      // Opened in full: its files may need the Repair Center, like any other open.
+      if (result.outcome === 'opened') await navigate({ to: pageAfterOpen(result.state) });
+    },
   });
+  const stillLocked = takeOver.data?.outcome === 'still-locked';
   const leaveDemo = useMutation({
     mutationKey: ['workspace', 'close'],
     mutationFn: () => trpc.workspace.close.mutate(),
@@ -91,6 +102,7 @@ function BannerAlert({ banner }: { banner: Banner }) {
       <Icon aria-hidden className="size-4 flex-none" />
       <AlertDescription className="flex-1 text-current">
         {text}
+        {stillLocked && <span className="block">{t('banner.stillLocked')}</span>}
         {failed && <span className="block">{t('workspace.failed')}</span>}
       </AlertDescription>
       {action}

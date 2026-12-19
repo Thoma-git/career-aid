@@ -9,6 +9,7 @@
     "heldElsewhere": "Schreibgeschützt geöffnet: career-aid auf {{host}} hat diesen Ordner offen.",
     "heldHere": "Schreibgeschützt geöffnet: Ein anderes career-aid auf diesem Computer hat diesen Ordner offen.",
     "newerSchema": "Schreibgeschützt geöffnet: Eine neuere Version von career-aid hat diesen Ordner gespeichert. Aktualisieren Sie die App, um Änderungen zu machen.",
+    "stillLocked": "Er wird dort noch genutzt. Schliessen Sie ihn im anderen career-aid und versuchen Sie es erneut.",
     "takeOver": "Übernehmen"
   },
   "cvs": {
@@ -158,6 +159,10 @@
         "action": "Weiter",
         "description": "Was Sie pushen, landet auch dort. Halten Sie persönliche Daten aus geteilten Repositorys heraus.",
         "title": "Dieser Ordner liegt in einem Git-Repository mit Remote."
+      },
+      "inUse": {
+        "description": "Schliessen Sie ihn dort und öffnen Sie den Ordner erneut.",
+        "title": "Ein anderes career-aid hat diesen Ordner offen."
       },
       "locked": {
         "description": "Wenn Sie übernehmen, kann dieses Fenster schreiben; das andere kann dann nicht mehr speichern. Ihre Daten bleiben unverändert.",

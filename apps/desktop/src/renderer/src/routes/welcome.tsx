@@ -32,7 +32,11 @@ const CHOICE: Record<Action, Choice> = {
 
 /** What the last action left to say: a result that opened nothing, a warning, or a failure. */
 type Notice = { choice: Choice } & (
-  | { kind: 'result'; result: Exclude<ActionResult, { outcome: 'opened' | 'cancelled' }> }
+  | {
+      kind: 'result';
+      from: Action;
+      result: Exclude<ActionResult, { outcome: 'opened' | 'cancelled' }>;
+    }
   | { kind: 'git-remote'; next: '/' | '/repair' }
   | { kind: 'failed' }
 );
@@ -72,7 +76,7 @@ function Welcome() {
       const choice = CHOICE[name];
       if (result.outcome === 'cancelled') return;
       if (result.outcome !== 'opened') {
-        setNotice({ choice, kind: 'result', result });
+        setNotice({ choice, kind: 'result', from: name, result });
         return;
       }
       const next = pageAfterOpen(result.state);
@@ -87,6 +91,9 @@ function Welcome() {
     },
   });
   const busy = action.isPending;
+  // After a create that warned, the new folder is open: only Continue leads on, so another choice
+  // can't close it unseen.
+  const choicesBusy = busy || notice?.kind === 'git-remote';
   const under = (choice: Choice) =>
     notice?.choice === choice ? (
       <NoticeAlert
@@ -150,7 +157,7 @@ function Welcome() {
             </div>
             <Button
               focusableWhenDisabled
-              disabled={busy}
+              disabled={choicesBusy}
               onClick={() => {
                 action.mutate('create');
               }}
@@ -175,7 +182,7 @@ function Welcome() {
             <Button
               variant="outline"
               focusableWhenDisabled
-              disabled={busy}
+              disabled={choicesBusy}
               onClick={() => {
                 action.mutate('open');
               }}
@@ -192,7 +199,7 @@ function Welcome() {
               variant="link"
               className="h-auto p-0"
               focusableWhenDisabled
-              disabled={busy}
+              disabled={choicesBusy}
               onClick={() => {
                 action.mutate('openDemo');
               }}
@@ -276,8 +283,14 @@ function NoticeAlert({
           </Button>
         );
         break;
-      case 'locked-needs-migration':
       case 'still-locked':
+      case 'locked-needs-migration':
+        // Writing a new manifest found the folder in use: there is no lock to take over.
+        if (result.outcome === 'still-locked' && notice.from === 'recreateManifest') {
+          title = t('welcome.notice.inUse.title');
+          description = t('welcome.notice.inUse.description');
+          break;
+        }
         title =
           result.reason.kind === 'held-elsewhere'
             ? t('welcome.notice.locked.elsewhere', { host: result.reason.holder.hostname })

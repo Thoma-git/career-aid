@@ -33,9 +33,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   // reachable with one open: it shows a warning after create, and the demo banner leads back.
   beforeLoad: async ({ context, location }) => {
     if (location.pathname === WELCOME) return;
-    const state = await context.queryClient.query(workspaceStateQuery);
+    // If the state can't be read (the failure is logged), the welcome screen still works.
+    const state = await context.queryClient.query(workspaceStateQuery).catch(() => null);
     // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router's redirect API
-    if (state.status === 'none') throw redirect({ to: WELCOME, replace: true });
+    if (state?.status !== 'open') throw redirect({ to: WELCOME, replace: true });
   },
   component: Root,
   notFoundComponent: NotFound,

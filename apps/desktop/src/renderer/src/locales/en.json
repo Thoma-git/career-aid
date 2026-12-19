@@ -9,6 +9,7 @@
     "heldElsewhere": "Opened read-only: career-aid on {{host}} has this folder open.",
     "heldHere": "Opened read-only: another career-aid on this computer has this folder open.",
     "newerSchema": "Opened read-only: a newer version of career-aid saved this folder. Update the app to make changes.",
+    "stillLocked": "It's still in use there. Close it in the other career-aid, then try again.",
     "takeOver": "Take over"
   },
   "cvs": {
@@ -158,6 +159,10 @@
         "action": "Continue",
         "description": "Anything you push goes to that remote too. Keep personal data out of shared repositories.",
         "title": "This folder is inside a git repository with a remote."
+      },
+      "inUse": {
+        "description": "Close it there, then open the folder again.",
+        "title": "Another career-aid has this folder open."
       },
       "locked": {
         "description": "Taking over lets this window write; the other one then can't save. Your data is unchanged.",
