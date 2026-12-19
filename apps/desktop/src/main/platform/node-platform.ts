@@ -2,8 +2,8 @@
 // process. This part covers the clock, randomness, data-folder files, what the lock needs
 // (decision 0030) and where a new data folder may go (decision 0031); later steps add the watcher,
 // keychain, HTTP and the Typst CLI. Binary files and the zip-backup delete are decision 0032; git
-// and the timer for version history are decision 0033.
-import { randomBytes } from 'node:crypto';
+// and the timer for version history are decision 0033; file hashes are decision 0037.
+import { createHash, randomBytes } from 'node:crypto';
 import { lstat, mkdir, open, readFile, readdir, realpath, stat, unlink } from 'node:fs/promises';
 import { hostname } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
@@ -123,6 +123,23 @@ class NodeDataFolder implements DataFolder {
     return this.write(path, bytes);
   }
 
+  async sha256(path: string): Promise<string> {
+    const abs = await this.resolve(path, false);
+    await assertPlainFile(abs, path);
+    return fs(path, async () => {
+      const handle = await open(abs, 'r');
+      try {
+        const hash = createHash('sha256');
+        for await (const chunk of handle.createReadStream({ autoClose: false })) {
+          hash.update(chunk as Buffer);
+        }
+        return hash.digest('hex');
+      } finally {
+        await handle.close();
+      }
+    });
+  }
+
   async list(dir: string): Promise<DirEntry[]> {
     const abs = await this.resolve(dir, true);
     const entries = await fs(dir, () => readdir(abs, { withFileTypes: true }));
@@ -197,10 +214,7 @@ class NodeDataFolder implements DataFolder {
   async moveToQuarantine(path: string, dest: string): Promise<void> {
     const parent = assertQuarantineMove(path, dest);
     const [from, to] = await Promise.all([this.resolve(path, false), this.resolve(dest, false)]);
-    const kind = await kindAt(from, path);
-    if (kind === null) throw new FileError('not-found', path);
-    // A symlink or folder is not a data file this app reads.
-    if (kind !== 'file') throw new FileError('not-a-file', path);
+    await assertPlainFile(from, path);
     await this.mkdir(parent);
     // rename() would replace a file at the destination: check first (decision 0029 accepts the race).
     if ((await kindAt(to, dest)) !== null) throw new FileError('exists', dest);
@@ -315,6 +329,16 @@ async function configHasRemote(dir: string, dotGit: string, kind: EntryKind): Pr
 function isInside(root: string, path: string): boolean {
   const rel = relative(root, path);
   return rel === '' || (rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel));
+}
+
+/**
+ * Something must be at the path, and a plain file: a folder or link is no data file this app wrote,
+ * a link may stand for a file it doesn't own, and opening a named pipe blocks until a writer comes.
+ */
+async function assertPlainFile(abs: string, path: string): Promise<void> {
+  const kind = await kindAt(abs, path);
+  if (kind === null) throw new FileError('not-found', path);
+  if (kind !== 'file') throw new FileError('not-a-file', path);
 }
 
 async function kindAt(abs: string, path: string): Promise<EntryKind | null> {

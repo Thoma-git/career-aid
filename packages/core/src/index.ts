@@ -205,3 +205,11 @@ export {
   quarantineFiles,
 } from './validation/quarantine';
 export { type RecreateResult, recreateManifest } from './validation/recreate-manifest';
+export {
+  type ReferenceIssue,
+  type RemoveReferenceFix,
+  type RestoreFileFix,
+  type SetIdFix,
+  type VariantRef,
+  checkReferences,
+} from './validation/references';

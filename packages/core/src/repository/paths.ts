@@ -100,3 +100,12 @@ export function matchPath<K extends DataFileKindName>(kind: K, path: string): Fi
 export function postingTextPath(jobId: string): string {
   return pathFor('job', { 'job-id': jobId }).replace(/job\.yaml$/, 'posting/text.md');
 }
+
+/** A file sent with a submission, `applications/<id>/snapshots/<submission-id>/<file>` (spec §9). */
+export function snapshotPath(appId: string, submissionId: string, file: string): string {
+  const dir = pathFor('application', { 'app-id': appId }).replace(
+    /application\.yaml$/,
+    'snapshots',
+  );
+  return `${dir}/${submissionId}/${file}`;
+}

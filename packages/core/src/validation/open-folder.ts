@@ -1,6 +1,7 @@
 // Validation on open (spec §4, decision 0036): every time a data folder opens, check the manifest,
 // take the lock (clearing a stale one), bring the version up to date, recreate missing folders,
-// check every data file and quarantine those that fail, and build the index from the rest.
+// check every data file and quarantine those that fail, build the index from the rest, and find
+// the references that point nowhere.
 import { type Backups, createBackups } from '../backup/backups';
 import { DEFAULT_RETENTION, type RetentionPolicy } from '../backup/retention';
 import { type DataIndex, INDEXED_KINDS } from '../data-index/data-index';
@@ -27,6 +28,7 @@ import {
   describeFailure,
   quarantineFiles,
 } from './quarantine';
+import { type ReferenceIssue, checkReferences } from './references';
 
 export interface OpenOptions {
   history?: HistoryOptions;
@@ -65,6 +67,8 @@ export interface OpenedFolder {
   missingDirs: string[];
   /** Sorted by path. */
   issues: FileIssue[];
+  /** Step 5: dangling references with a suggested fix each, sorted by path (decision 0037). */
+  references: ReferenceIssue[];
   quarantine: QuarantineResult | null;
   /** For the caller to `open()` once the folder is shown, and for the daily backup. */
   history: History;
@@ -188,24 +192,29 @@ async function validate(
   const missingDirs = writable ? [] : await missingLayout(folder);
 
   // Steps 4 and 6: one read of every file builds the index from those that pass; the rest are
-  // quarantined. Step 5 (references) is M1.9b.
+  // quarantined.
   const [{ index, skipped }, notIndexed] = await Promise.all([
     loadIndex(repository),
     checkNotIndexed(repository),
   ]);
   const failed = [...skipped, ...notIndexed].sort((a, b) => compareCodeUnits(a.path, b.path));
-  const quarantine = writable
-    ? await quarantineFiles(
-        platform,
-        folder,
-        failed
-          .filter((error) => isDataFile(error.path))
-          .map((error) => ({
-            error,
-            schemaVersion: unreadableAt.get(error.path) ?? manifest.schemaVersion,
-          })),
-      )
-    : null;
+  // Step 5 needs the parsed values, so it runs on the index (decision 0036); it reads only
+  // snapshot files, which the quarantine never moves, so the two run side by side.
+  const [quarantine, references] = await Promise.all([
+    writable
+      ? quarantineFiles(
+          platform,
+          folder,
+          failed
+            .filter((error) => isDataFile(error.path))
+            .map((error) => ({
+              error,
+              schemaVersion: unreadableAt.get(error.path) ?? manifest.schemaVersion,
+            })),
+        )
+      : null,
+    checkReferences(index, folder),
+  ]);
   const moved = new Set(quarantine?.moved);
   const issues = failed.map((error): FileIssue => ({
     kind: 'invalid-file',
@@ -224,6 +233,7 @@ async function validate(
     createdDirs,
     missingDirs,
     issues,
+    references,
     quarantine,
     history,
     backups,

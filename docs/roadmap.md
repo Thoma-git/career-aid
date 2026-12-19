@@ -4,7 +4,7 @@ Started 2026-12-08 · Owner: Thoma-git · Decisions: [0012](decisions/0012-roadm
 
 This is the single place that tracks progress from an empty repository to a polished v1.0. The spec says **what** to build; this file says **in which order, in which steps, and how each step is checked**. Evidence (spike results, demo notes) goes to [`milestones.md`](milestones.md); decisions go to [`decisions/`](decisions/).
 
-> **▶ Current step:** M1.9b — Reference checks
+> **▶ Current step:** M1.10 — Watcher
 
 ---
 
@@ -212,12 +212,13 @@ Spec §4, §5, §15 (profiles, locale presets), §17 M1. 🔒
 - [x] **M1.7** · M · Migration framework: ordered migrations, backup before migrating (M1.6a), a sample v1 → v2 migration with tests; newer version → read-only + "update the app". — 2026-12-18, PR #65
 - [x] **M1.8** · M · In-memory index: typed maps and a MiniSearch index built from validated files. Scale test: 500 jobs < 2 s. — 2026-12-18, PR #68
 - [x] **M1.9a** · L · Validation on open, steps 1–4, 6 and 7 (split from M1.9 on 2026-12-19, decision 0036): manifest (offer to recreate it when the layout is recognisable), lock right after the manifest check (stale locks cleared), version (migrations from M1.7; newer → read-only), structure, file validation with quarantine + `reason.json` (never delete), index build (M1.8); a held lock checks without writing. 🔒 — 2026-12-19, PR #69
-- [ ] **M1.9b** · M · Validation on open, step 5: reference checks with suggested fixes (application whose job is missing, variant pointing to a deleted profile item, snapshot with missing files or a changed hash, file `id` differing from its folder), with `Platform.sha256`. 🔒
+- [x] **M1.9b** · M · Validation on open, step 5: reference checks with suggested fixes (application whose job is missing, variant pointing to a deleted profile item, snapshot with missing files or a changed hash, file `id` differing from its folder), with `DataFolder.sha256` (decision 0037). 🔒 — 2026-12-19, PR #70
 - [ ] **M1.10** · M · Watcher (chokidar): ignores own writes by hash, temp files, `.lock`, `.git/`, `.backups/`, `.quarantine/`; external edits are revalidated and reindexed.
 - [ ] **M1.11** · M · App config in the OS config dir (known folders, display name, last opened); sync-folder detection (iCloud, Dropbox, OneDrive, Google Drive) with a one-time note; conflict-copy detection into the Repair Center.
 - [ ] **M1.12** · M · Locale presets: the preset mechanism with `de-CH` (default) and `en-international`, and `Intl` formatting helpers; the manifest's `locale` picks the preset. M8.3 adds the other three.
 - [ ] **M1.13** · M · The ten corruption fixtures in `tests/fixtures/` (missing manifest, invalid YAML, wrong field type, newer/older `schemaVersion`, missing directory, dangling reference, tampered snapshot, stale lock, sync conflict copy), each with a test of its expected outcome. No test deletes or overwrites user data.
 - [ ] **M1.14** · M · First-run UI: welcome, UI language, Create / Open / Try with example data (temp copy of Jane Doe, clearly marked demo). Opening takes the lock (M1.4); a held lock shows the read-only banner with its reason and **Take over** (`takeOver()`), and a cleared stale lock is logged (decision 0030).
+- [ ] **M1.15a** · M · Apply suggested fixes (added on 2026-12-19, decision 0037), in core: `restore-file` from a backup or the version history, `remove-reference` from a CV variant, `set-id` to the folder or file name; each re-reads the file first and writes under the lock. 🔒
 - [ ] **M1.15** · M · Repair Center UI: each issue with what is wrong, the file, and actions (open in system editor, restore from backup, revalidate, accept suggested fix, discard after explicit confirmation). The rest of the app stays usable.
 - [ ] **M1.16** · M · Profiles: switcher in the sidebar, clean close (lock released on switch and on quit) and full validation on open, window title + accent stripe per profile, remove-from-list never deletes files.
 - [ ] **M1.17** · S · Jane Doe grows: manifest, profile and criteria filled; folder validated in CI.

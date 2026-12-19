@@ -8,6 +8,7 @@ import {
   BACKUPS_DIR,
   type DataFolder,
   FileError,
+  isNoPlainFile,
   type Platform,
   dataPathSegments,
   mkdirParent,
@@ -180,7 +181,7 @@ export function createBackups(
     const contents = await Promise.all(
       files.map((path) =>
         folder.readBytes(path).catch((error: unknown) => {
-          if (!changedMeanwhile(error)) throw error;
+          if (!isNoPlainFile(error)) throw error;
           return null;
         }),
       ),
@@ -293,7 +294,7 @@ async function collect(folder: DataFolder): Promise<{ files: string[]; skipped: 
     try {
       entries = await folder.list(dir);
     } catch (error) {
-      if (dir === '' || !changedMeanwhile(error)) throw error;
+      if (dir === '' || !isNoPlainFile(error)) throw error;
       skipped.push(dir);
       return;
     }
@@ -313,15 +314,4 @@ async function collect(folder: DataFolder): Promise<{ files: string[]; skipped: 
   }
   await walk('');
   return { files: files.sort(), skipped };
-}
-
-/**
- * The file or folder was deleted, replaced (by a folder, a file, or a symlink leading out) since
- * it was listed: there is nothing left there to back up.
- */
-function changedMeanwhile(error: unknown): boolean {
-  return (
-    error instanceof FileError &&
-    ['not-found', 'not-a-file', 'not-a-directory', 'outside-folder'].includes(error.code)
-  );
 }
