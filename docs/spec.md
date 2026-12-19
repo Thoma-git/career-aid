@@ -226,7 +226,7 @@ The app runs these checks every time a folder is opened, in order:
 4. **Files.** Every YAML/JSON file is parsed and validated against its schema. A file that fails is moved to `.quarantine/<timestamp>/` with `reason.json` (path, error, schema version), and never deleted.
 5. **References.** Find dangling references: an application whose job is missing, a variant pointing to a deleted profile item, a snapshot with missing files or a changed hash. Each is listed with a suggested fix.
 6. **Index.** Build the in-memory index from the files that passed validation.
-7. **Lock.** Clear stale locks.
+7. **Lock.** Clear stale locks. The lock is taken right after step 1, before anything is written, and clearing a stale one is part of taking it (decision 0036).
 
 If anything was found, show a **Repair Center** listing each issue with: what is wrong, the affected file, and actions (open file in system editor, restore from backup, revalidate, accept the suggested fix, discard after explicit confirmation). The app stays usable for everything not affected.
 

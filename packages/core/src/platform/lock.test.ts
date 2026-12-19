@@ -58,6 +58,7 @@ describe('acquireLock', () => {
     await expectCode(lock.folder.removeIfUnchanged(LOCK_PATH, lockText()), 'read-only');
     await expectCode(lock.folder.writeAtomicBytes('a.pdf', new Uint8Array()), 'read-only');
     await expectCode(lock.folder.removeBackup('.backups/a.zip'), 'read-only');
+    await expectCode(lock.folder.moveToQuarantine('a.yaml', '.quarantine/s/a.yaml'), 'read-only');
     await expectCode(lock.folder.git().init(), 'read-only');
     await expectCode(lock.folder.git().commitAll('x', new Date()), 'read-only');
     expect(await lock.folder.git().state()).toMatchObject({ state: 'no-repository' });

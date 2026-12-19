@@ -219,6 +219,10 @@ function writeGuard(folder: DataFolder, check: (path: string) => Promise<void>):
       await check(path);
       return folder.removeBackup(path);
     },
+    async moveToQuarantine(path, dest) {
+      await check(dest);
+      return folder.moveToQuarantine(path, dest);
+    },
     git() {
       const repo = folder.git();
       return wrapRepo(repo, {

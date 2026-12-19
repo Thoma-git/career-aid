@@ -1,0 +1,56 @@
+// Roadmap M1.9a on a real disk: validation on open through NodePlatform (spec §4). The example
+// folder opens clean; a broken file is moved to quarantine with its reason, and nothing is deleted.
+import { cp, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { QuarantineReason, openDataFolder } from '@career-aid/core';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import { createNodePlatform } from './node-platform';
+
+const EXAMPLE = join(import.meta.dirname, '../../../../../examples/jane-doe');
+
+let dir = '';
+beforeEach(async () => {
+  dir = await mkdtemp(join(tmpdir(), 'career-aid-open-'));
+  await cp(EXAMPLE, dir, { recursive: true });
+});
+afterEach(async () => {
+  await rm(dir, { recursive: true, force: true });
+});
+
+describe('openDataFolder on NodePlatform', () => {
+  it('opens the Jane Doe example clean, and releases the lock', async () => {
+    const result = await openDataFolder(createNodePlatform({ appDirs: [] }), dir);
+    expect(result).toMatchObject({ outcome: 'opened', issues: [], quarantine: null });
+    if (result.outcome !== 'opened' || result.lock.mode !== 'write')
+      throw new Error(result.outcome);
+    expect(await readdir(dir)).toContain('.lock');
+    expect(await result.lock.release()).toBe(true);
+    expect(await readdir(dir)).not.toContain('.lock');
+  });
+
+  it('moves a broken file to quarantine with reason.json', async () => {
+    await writeFile(join(dir, 'profile', 'criteria.yaml'), 'weights: [\n');
+    const result = await openDataFolder(createNodePlatform({ appDirs: [] }), dir);
+    if (result.outcome !== 'opened' || result.lock.mode !== 'write')
+      throw new Error(result.outcome);
+    await result.lock.release();
+
+    const [issue] = result.issues;
+    expect(issue).toMatchObject({ path: 'profile/criteria.yaml', code: 'parse' });
+    expect(await readdir(join(dir, 'profile'))).not.toContain('criteria.yaml');
+    const moved = join(dir, ...(issue?.quarantinedTo ?? '').split('/'));
+    expect(await readFile(moved, 'utf8')).toBe('weights: [\n');
+    const reason = QuarantineReason.parse(
+      JSON.parse(
+        await readFile(
+          join(dir, ...(result.quarantine?.dir ?? '').split('/'), 'reason.json'),
+          'utf8',
+        ),
+      ),
+    );
+    expect(reason.files).toMatchObject([{ path: 'profile/criteria.yaml', error: 'parse' }]);
+  });
+});

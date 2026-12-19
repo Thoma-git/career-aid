@@ -30,7 +30,8 @@ export async function loadIndex(repository: Repository): Promise<LoadedIndex> {
       return await read();
     } catch (error) {
       if (!(error instanceof RepositoryError)) throw error;
-      skipped.push(error);
+      // A file removed between listing and reading is gone, not broken.
+      if (error.code !== 'not-found') skipped.push(error);
       return undefined;
     }
   };

@@ -63,9 +63,7 @@ export function createRepository(folder: DataFolder): Repository {
 
     async read(kind, key) {
       const path = pathFor(kind, key);
-      const text = await readText(folder, path);
-      if (text === null) throw new RepositoryError('not-found', path);
-      return decode(kind, path, text);
+      return decode(kind, path, await readDataText(folder, path));
     },
 
     async write(kind, key, value) {
@@ -123,6 +121,24 @@ export async function readText(folder: DataFolder, path: string): Promise<string
 }
 
 /**
+ * A data file's text for a read. Missing is `not-found`; a folder or symlink at its path can't be
+ * read as data, so like bytes that aren't UTF-8 it is a `parse` error (decision 0036).
+ */
+async function readDataText(folder: DataFolder, path: string): Promise<string> {
+  let text: string | null;
+  try {
+    text = await readText(folder, path);
+  } catch (error) {
+    if (error instanceof FileError && error.code === 'not-a-file') {
+      throw new RepositoryError('parse', path);
+    }
+    throw error;
+  }
+  if (text === null) throw new RepositoryError('not-found', path);
+  return text;
+}
+
+/**
  * The file is checked with the parser reads use, so it fails here exactly when a read would;
  * a failure of the merge itself is a bug, not a parse error.
  */
@@ -177,9 +193,7 @@ export async function readWith(
   path: string,
   schema: z.ZodType,
 ): Promise<unknown> {
-  const text = await readText(folder, path);
-  if (text === null) throw new RepositoryError('not-found', path);
-  return decodeWith(schema, path, text);
+  return decodeWith(schema, path, await readDataText(folder, path));
 }
 
 /** Run a parser; its error (which may quote the file) is reduced to the line it names. */

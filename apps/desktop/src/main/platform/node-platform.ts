@@ -18,6 +18,7 @@ import {
   type GitRepo,
   type Platform,
   assertBackupPath,
+  assertQuarantineMove,
   byName,
   dataPathSegments,
   newId,
@@ -25,7 +26,7 @@ import {
 } from '@career-aid/core';
 
 import { codeOf } from '../error-tag';
-import { writeFileAtomic } from './atomic-write';
+import { moveFile, writeFileAtomic } from './atomic-write';
 import { type GitRunner, NodeGit, createGitRunner } from './node-git';
 
 export interface NodePlatformOptions {
@@ -191,6 +192,19 @@ class NodeDataFolder implements DataFolder {
       if (isMissing(error)) return false;
       throw toFileError(path, error);
     }
+  }
+
+  async moveToQuarantine(path: string, dest: string): Promise<void> {
+    const parent = assertQuarantineMove(path, dest);
+    const [from, to] = await Promise.all([this.resolve(path, false), this.resolve(dest, false)]);
+    const kind = await kindAt(from, path);
+    if (kind === null) throw new FileError('not-found', path);
+    // A symlink or folder is not a data file this app reads.
+    if (kind !== 'file') throw new FileError('not-a-file', path);
+    await this.mkdir(parent);
+    // rename() would replace a file at the destination: check first (decision 0029 accepts the race).
+    if ((await kindAt(to, dest)) !== null) throw new FileError('exists', dest);
+    await fs(path, () => moveFile(from, to));
   }
 
   private async write(path: string, content: string | Uint8Array): Promise<void> {

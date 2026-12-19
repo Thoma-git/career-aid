@@ -147,4 +147,10 @@ describe('Repository', () => {
     await rejectsWith(repo.read('profile', {}), 'parse');
     await rejectsWith(repo.write('profile', {}, valueFor('profile')), 'parse');
   });
+
+  it("reports a folder at a data file's path as a parse error", async () => {
+    const { folder, repo } = open();
+    await folder.mkdir('profile/profile.yaml');
+    await rejectsWith(repo.read('profile', {}), 'parse');
+  });
 });

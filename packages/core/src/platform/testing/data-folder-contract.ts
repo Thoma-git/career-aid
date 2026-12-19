@@ -209,5 +209,41 @@ export function describeDataFolderContract(name: string, open: () => Promise<Dat
       await expectCode(f.removeBackup('.backups/sub.zip'), 'not-a-file');
       expect(await f.readText('profile.yaml')).toBe('x');
     });
+
+    it('moves a file into quarantine, creating the folders on the way', async () => {
+      const f = await open();
+      await f.mkdir('jobs/a');
+      await f.writeAtomicBytes('jobs/a/job.yaml', new Uint8Array([0xff, 0x0a]));
+      await f.moveToQuarantine('jobs/a/job.yaml', '.quarantine/2026-01-01T000000Z/jobs/a/job.yaml');
+      expect(await f.kindOf('jobs/a/job.yaml')).toBeNull();
+      expect(await f.list('jobs/a')).toEqual([]);
+      expect(await f.readBytes('.quarantine/2026-01-01T000000Z/jobs/a/job.yaml')).toEqual(
+        new Uint8Array([0xff, 0x0a]),
+      );
+    });
+
+    it('moves only a file, never over another, and only into quarantine', async () => {
+      const f = await open();
+      await f.mkdir('jobs');
+      await f.mkdir('.quarantine/s');
+      await f.writeAtomic('profile.yaml', 'x');
+      await f.writeAtomic('.quarantine/s/taken.yaml', 'old');
+      await expectCode(f.moveToQuarantine('missing.yaml', '.quarantine/s/m.yaml'), 'not-found');
+      await expectCode(f.moveToQuarantine('jobs', '.quarantine/s/jobs'), 'not-a-file');
+      await expectCode(f.moveToQuarantine('profile.yaml', '.quarantine/s/taken.yaml'), 'exists');
+      expect(await f.readText('.quarantine/s/taken.yaml')).toBe('old');
+      for (const [from, to] of [
+        ['profile.yaml', 'jobs/profile.yaml'],
+        ['profile.yaml', '.quarantine/profile.yaml'],
+        ['profile.yaml', '.quarantine'],
+        ['profile.yaml', 'jobs/.quarantine/s/profile.yaml'],
+        ['profile.yaml', '.quarantine/../profile.yaml'],
+        ['.quarantine/s/taken.yaml', '.quarantine/t/taken.yaml'],
+        ['', '.quarantine/s/root'],
+      ] as const) {
+        await expectCode(f.moveToQuarantine(from, to), 'invalid-path');
+      }
+      expect(await f.readText('profile.yaml')).toBe('x');
+    });
   });
 }
