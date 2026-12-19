@@ -1,6 +1,6 @@
 // Creating a data folder (spec §4 "First run", decision 0031): pick the folder, refuse the app's
 // own folders, take the lock, create the layout and write the manifest.
-import { type LockResult, acquireLock } from '../platform/lock';
+import { type WriteLock, acquireLock } from '../platform/lock';
 import { type DataFolder, FileError, type Platform } from '../platform/platform';
 import { Manifest, SCHEMA_VERSION } from '../schema/manifest';
 import { ensureLayout } from './layout';
@@ -10,20 +10,23 @@ import { type Repository, createRepository } from './repository';
 /** The manifest fields the person (or the app) chooses; the rest are filled in. */
 export type ManifestFields = Omit<Manifest, 'app' | 'schemaVersion' | 'createdAt'>;
 
-/** Created anyway, but worth telling the person. */
-export type CreateWarning = 'git-remote';
+/** Created anyway, but worth telling the person: inside a git repository with a remote. */
+export const CREATE_WARNINGS = ['git-remote'] as const;
+export type CreateWarning = (typeof CREATE_WARNINGS)[number];
 
-export type CreateFolderErrorCode =
+export const CREATE_FOLDER_ERROR_CODES = [
   /** Inside the app's install folder or source tree (spec §4: MUST refuse). */
-  | 'inside-app'
+  'inside-app',
   /** The chosen folder isn't empty and its `career-aid` subfolder isn't either. */
-  | 'not-empty'
+  'not-empty',
   /** The chosen folder already holds a manifest: offer to open it instead. */
-  | 'already-data-folder'
+  'already-data-folder',
   /** A file where the folder should be. */
-  | 'not-a-directory'
+  'not-a-directory',
   /** Another process locked the folder between the check and the lock. */
-  | 'locked';
+  'locked',
+] as const;
+export type CreateFolderErrorCode = (typeof CREATE_FOLDER_ERROR_CODES)[number];
 
 export class CreateFolderError extends Error {
   override readonly name = 'CreateFolderError';
@@ -39,7 +42,7 @@ export class CreateFolderError extends Error {
 export interface CreatedFolder {
   /** The data folder: the chosen one, or its `career-aid` subfolder. */
   root: string;
-  lock: Extract<LockResult, { mode: 'write' }>;
+  lock: WriteLock;
   repository: Repository;
   warnings: CreateWarning[];
 }

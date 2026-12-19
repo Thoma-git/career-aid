@@ -9,6 +9,7 @@ export {
 } from './app-config/app-config';
 export { SYNC_SERVICES, type SyncService, syncServiceOf } from './platform/sync';
 export { assertNever } from './assert-never';
+export { errorTag } from './error-tag';
 export {
   BackupError,
   type BackupErrorCode,
@@ -94,11 +95,13 @@ export {
   type ClearedLock,
   LOCK_PATH,
   LockFile,
-  type LockHeldReason,
+  LockHeldReason,
   type LockResult,
-  type NewerSchemaReason,
+  NewerSchemaReason,
   lockText,
-  type ReadOnlyReason,
+  type ReadOnlyLock,
+  ReadOnlyReason,
+  type WriteLock,
   acquireLock,
   readOnlyFolder,
 } from './platform/lock';
@@ -118,6 +121,8 @@ export {
   type Transform,
 } from './migration/migration';
 export {
+  CREATE_FOLDER_ERROR_CODES,
+  CREATE_WARNINGS,
   CreateFolderError,
   type CreateFolderErrorCode,
   type CreateWarning,
@@ -151,7 +156,7 @@ export {
 export { Company } from './schema/company';
 export { Contact, ContactsFile } from './schema/contact';
 export { Criteria, DEFAULT_WEIGHTS, SOFT_DIMENSIONS, SoftDimension } from './schema/criteria';
-export { CV_SECTION_KINDS, CvSectionKind, CvVariant, Theme } from './schema/cv';
+export { CV_SECTION_KINDS, CvSectionKind, CvVariant, DEFAULT_THEME_ID, Theme } from './schema/cv';
 export { DocumentRecord } from './schema/document';
 export { Evaluation, FitLabel, SalaryEstimate } from './schema/evaluation';
 export { DATA_FILES, type DataFileKindName, formatOf } from './schema/files';
@@ -251,3 +256,19 @@ export {
   type WatcherUpdate,
   watchDataFolder,
 } from './watcher/watcher';
+export {
+  type FolderPurpose,
+  LOCALE_FOR_LANGUAGE,
+  type WorkspaceDeps,
+  type WorkspaceSession,
+  createWorkspaceSession,
+} from './workspace/session';
+export {
+  ActionResult,
+  IssueCounts,
+  OpenFolderState,
+  START_PROBLEMS,
+  SessionState,
+  type StartProblem,
+  UiLanguage,
+} from './workspace/state';

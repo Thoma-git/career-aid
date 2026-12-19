@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { jsonText } from '../json';
 import type { Migration } from '../migration/migration';
 import { InMemoryPlatform } from '../platform/in-memory-platform';
-import { LOCK_PATH, lockText } from '../platform/lock';
+import { LOCK_PATH, acquireLock, lockText } from '../platform/lock';
 import { type DataFolder, FileError, wrapFolder } from '../platform/platform';
 import { createDataFolder } from '../repository/create';
 import { LAYOUT_DIRS } from '../repository/layout';
@@ -355,6 +355,35 @@ describe('openDataFolder: steps 3 to 7', () => {
       mode: 'write',
       cleared: { why: 'dead-process', holder: stale },
     });
+  });
+
+  it('opens with a write lock the caller already holds, without taking another', async () => {
+    const platform = newPlatform();
+    const made = await createDataFolder(platform, ROOT, FIELDS);
+    const result = opened(await openDataFolder(platform, ROOT, { lock: made.lock }));
+    expect(result.lock).toBe(made.lock);
+    expect(result.issues).toEqual([]);
+  });
+
+  it('opens in full with a lock taken over from a live holder', async () => {
+    const { platform } = await created();
+    await lockByOther(platform, ROOT);
+    const first = opened(await openDataFolder(platform, ROOT));
+    if (first.lock.mode !== 'read-only') throw new Error('expected read-only');
+    const taken = await first.lock.takeOver();
+    if (taken.mode !== 'write') throw new Error('expected the lock');
+    const second = opened(await openDataFolder(platform, ROOT, { lock: taken }));
+    expect(second.lock.mode).toBe('write');
+  });
+
+  it('releases a given lock when the open does not end in opened', async () => {
+    const { platform, folder } = await created();
+    await folder.writeAtomic('career-aid.json', '{');
+    const lock = await acquireLock(platform, folder);
+    if (lock.mode !== 'write') throw new Error('expected the lock');
+    const result = await openDataFolder(platform, ROOT, { lock });
+    expect(result.outcome).toBe('manifest-invalid');
+    expect(await folder.kindOf(LOCK_PATH)).toBeNull();
   });
 
   it('checks a folder locked by someone else without changing it', async () => {

@@ -3,8 +3,10 @@
 // security-baseline.test.ts. The dev server's CSP is set in electron.vite.config.ts.
 // IPC: ipc/router.ts (procedures) and ipc/handler.ts (sender check, logging).
 import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { tmpdir, userInfo } from 'node:os';
+import { join, resolve } from 'node:path';
 
+import { type WorkspaceSession, createWorkspaceSession, loadAppConfig } from '@career-aid/core';
 import { app, BrowserWindow, dialog, protocol, session, shell } from 'electron';
 
 import {
@@ -19,6 +21,9 @@ import {
 import { errorTag } from './error-tag';
 import { hardenSession, hardenWebContents } from './harden';
 import { startIpcHandler } from './ipc/handler';
+import { appDirsFor } from './platform/app-dirs';
+import { createDemoCopy, discardDemoCopy } from './platform/demo-copy';
+import { createNodePlatform } from './platform/node-platform';
 import { sandboxRefusal } from './sandbox-guard';
 import { showWhenReady } from './show-window';
 import { startupFailure } from './startup-failure';
@@ -32,6 +37,10 @@ const appOrigin = appOriginFor(devServerUrl);
 const isAppUrl = (url: string) => isSameOrigin(appOrigin, url);
 
 let mainWindow: BrowserWindow | null = null;
+let workspace: WorkspaceSession | null = null;
+
+/** How long quitting waits for the open folder to close (history saved, lock released). */
+const CLOSE_TIMEOUT_MS = 5_000;
 
 function log(line: string): void {
   console.error(`career-aid: ${line}`);
@@ -52,6 +61,80 @@ function failStartup(error: unknown): void {
   // The full error only in development: packaged logs keep to classes and codes.
   if (!app.isPackaged) console.error(error);
   explainAndQuit(failure);
+}
+
+/** The computer's user name, for a new folder's profile name; empty if the OS won't say. */
+function userName(): string {
+  try {
+    return userInfo().username;
+  } catch {
+    return '';
+  }
+}
+
+/** The workspace session (decision 0041): the app's one open data folder. */
+async function startWorkspace(): Promise<WorkspaceSession> {
+  const platform = createNodePlatform({
+    appDirs: appDirsFor({
+      isPackaged: app.isPackaged,
+      appPath: app.getAppPath(),
+      execPath: process.execPath,
+      resourcesPath: process.resourcesPath,
+      platform: process.platform,
+    }),
+    appConfigDir: app.getPath('userData'),
+  });
+  const config = await loadAppConfig(platform);
+  if (config.issue) log(`app config: ${config.issue.kind}`);
+  // Packaged: an extra resource (electron-builder.config.ts); in development: the repository's.
+  const example = app.isPackaged
+    ? join(process.resourcesPath, 'examples', 'jane-doe')
+    : resolve(app.getAppPath(), '../../examples/jane-doe');
+  const temp = tmpdir();
+  const session = createWorkspaceSession({
+    platform,
+    config,
+    appVersion: app.getVersion(),
+    userName: userName(),
+    // The renderer never sends a path: the dialog runs here (decision 0041).
+    pickFolder: async () => {
+      const options: Electron.OpenDialogOptions = {
+        properties: ['openDirectory', 'createDirectory'],
+      };
+      const picked = await (mainWindow
+        ? dialog.showOpenDialog(mainWindow, options)
+        : dialog.showOpenDialog(options));
+      return picked.canceled ? null : (picked.filePaths[0] ?? null);
+    },
+    demo: {
+      create: () => createDemoCopy(example, temp),
+      discard: (root) => discardDemoCopy(root, temp),
+    },
+    log,
+  });
+  // Not awaited: the window opens meanwhile, and `workspace.state` waits for it.
+  session.start().catch((error: unknown) => {
+    log(`reopening the last folder failed: ${errorTag(error)}`);
+  });
+  return session;
+}
+
+/** Close the open folder before quitting: history saved, lock released, demo copy removed. */
+function closeWorkspaceOnQuit(): void {
+  let closed = false;
+  app.on('before-quit', (event) => {
+    if (closed || !workspace) return;
+    event.preventDefault();
+    const timeout = new Promise<void>((done) => setTimeout(done, CLOSE_TIMEOUT_MS));
+    void Promise.race([workspace.close(), timeout])
+      .catch((error: unknown) => {
+        log(`closing the data folder failed: ${errorTag(error)}`);
+      })
+      .finally(() => {
+        closed = true;
+        app.quit();
+      });
+  });
 }
 
 function createWindow(): void {
@@ -127,19 +210,23 @@ if (refusal) {
     app.quit();
   });
 
+  closeWorkspaceOnQuit();
+
   void app
     .whenReady()
-    .then(() => {
+    .then(async () => {
       // Also hardened directly, so the baseline doesn't depend on when the default session is created.
       hardenSession(session.defaultSession);
       protocol.handle(APP_SCHEME, (request) =>
         appResponse(rendererDir, request.url, readFile, log),
       );
+      workspace = await startWorkspace();
       startIpcHandler({
         isAppUrl,
         isDev: !app.isPackaged,
         appInfo: { version: app.getVersion(), platform: process.platform },
         log,
+        workspace,
       });
       createWindow();
     })

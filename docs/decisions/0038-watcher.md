@@ -1,6 +1,6 @@
 # 0038 — The data-folder watcher
 
-Status: accepted · 2026-12-19 · Roadmap: M1.10, M1.14, M1.15 · Spec: §4 "Writing safely" · Amends: [0029](0029-platform-and-file-io.md) (DataFolder members), [0035](0035-in-memory-index.md) (DataIndex members), spec §4 (`.lock`) · Builds on: [0005](0005-files-and-in-memory-index.md), [0036](0036-validation-on-open.md), [0037](0037-reference-checks.md) · Amended by: [0039](0039-app-config-and-sync-folders.md)
+Status: accepted · 2026-12-19 · Roadmap: M1.10, M1.14, M1.15 · Spec: §4 "Writing safely" · Amends: [0029](0029-platform-and-file-io.md) (DataFolder members), [0035](0035-in-memory-index.md) (DataIndex members), spec §4 (`.lock`) · Builds on: [0005](0005-files-and-in-memory-index.md), [0036](0036-validation-on-open.md), [0037](0037-reference-checks.md) · Amended by: [0039](0039-app-config-and-sync-folders.md), [0041](0041-workspace-session-and-first-run.md)
 
 ## Context
 

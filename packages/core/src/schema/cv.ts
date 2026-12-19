@@ -80,6 +80,12 @@ export const CvVariant = z
   });
 export type CvVariant = z.infer<typeof CvVariant>;
 
+/**
+ * The id kept for the built-in default theme M3 ships: a new data folder's `defaultThemeId`
+ * (decision 0041). The Jane Doe manifest uses it too.
+ */
+export const DEFAULT_THEME_ID = '01M8R9W90068460E9K0C5E11NM';
+
 export const Theme = z
   .strictObject({
     id: Id,

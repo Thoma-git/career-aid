@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { APP_ORIGIN, isSameOrigin } from '../app-protocol';
 import { startIpcHandler } from './handler';
+import { testWorkspace } from './test-workspace';
 
 vi.mock('electron', async () => {
   const events = await import('node:events');
@@ -49,6 +50,7 @@ function fakeFrame(url: string, parent: unknown = null) {
 const appPage = `${APP_ORIGIN}/index.html`;
 const log = vi.fn<(line: string) => void>();
 let handler: Disposable;
+const { session: workspace } = await testWorkspace();
 
 beforeEach(() => {
   log.mockClear();
@@ -57,6 +59,7 @@ beforeEach(() => {
     isDev: false,
     appInfo: { version: '1.2.3', platform: 'linux' },
     log,
+    workspace,
   });
 });
 afterEach(() => {

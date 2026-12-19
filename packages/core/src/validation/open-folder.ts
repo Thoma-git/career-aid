@@ -12,6 +12,8 @@ import { MIGRATIONS, type Migration } from '../migration/migration';
 import {
   type LockResult,
   type NewerSchemaReason,
+  type ReadOnlyLock,
+  type WriteLock,
   acquireLock,
   readOnlyFolder,
 } from '../platform/lock';
@@ -37,6 +39,11 @@ export interface OpenOptions {
   migrations?: readonly Migration[];
   /** Default: `SCHEMA_VERSION`. */
   target?: number;
+  /**
+   * A write lock the caller already holds on this folder: just created, or taken over (decision
+   * 0041). It is used instead of taking one, and released like one on any outcome but `opened`.
+   */
+  lock?: WriteLock;
 }
 
 /** A file that failed step 4: not UTF-8, not valid YAML or JSON, or the wrong shape. */
@@ -50,8 +57,6 @@ export interface FileIssue extends Failure {
    */
   quarantinedTo: string | null;
 }
-
-type ReadOnlyLock = Extract<LockResult, { mode: 'read-only' }>;
 
 export interface OpenedFolder {
   outcome: 'opened';
@@ -93,7 +98,7 @@ export type OpenResult =
   | { outcome: 'locked-needs-migration'; lock: ReadOnlyLock; found: number; supported: number }
   | OpenedFolder;
 
-type Settings = Required<Omit<OpenOptions, 'history'>> & Pick<OpenOptions, 'history'>;
+type Settings = Required<Omit<OpenOptions, 'history' | 'lock'>> & Pick<OpenOptions, 'history'>;
 
 /**
  * Open the data folder at `root`, an absolute path, and run the checks of spec §4 in order. The
@@ -104,7 +109,7 @@ type Settings = Required<Omit<OpenOptions, 'history'>> & Pick<OpenOptions, 'hist
 export async function openDataFolder(
   platform: Platform,
   root: string,
-  options: OpenOptions = {},
+  { lock: given, ...options }: OpenOptions = {},
 ): Promise<OpenResult> {
   const settings: Settings = {
     retention: DEFAULT_RETENTION,
@@ -112,35 +117,46 @@ export async function openDataFolder(
     target: SCHEMA_VERSION,
     ...options,
   };
-  const folder = platform.folder(root);
-  if ((await folder.kindOf('')) !== 'directory') return { outcome: 'not-a-data-folder' };
-
-  // Step 1: the manifest, read loosely, since an older one may not fit today's schema.
-  let version: number;
+  // One rule for the lock, given or taken here: released unless the outcome is `opened`.
+  let lock: LockResult | undefined = given;
   try {
-    version = (await readManifestHead(folder)).schemaVersion;
-  } catch (error) {
-    if (!(error instanceof RepositoryError)) throw error;
-    if (!(await hasLayout(folder))) return { outcome: 'not-a-data-folder' };
-    return error.code === 'not-found'
-      ? { outcome: 'manifest-missing' }
-      : { outcome: 'manifest-invalid', error };
-  }
-  // Step 2, the newer case: nothing to write, so no lock.
-  if (version > settings.target) return newer(folder, version, settings.target);
-
-  // Step 7 moved up: the lock clears a stale one, and must be held before anything is written.
-  const lock = await acquireLock(platform, folder);
-  if (lock.mode === 'read-only' && version < settings.target) {
-    return { outcome: 'locked-needs-migration', lock, found: version, supported: settings.target };
-  }
-  try {
-    const result = await validate(platform, lock, version, settings);
-    if (result.outcome !== 'opened') await release(lock);
+    const result = await open();
+    if (lock && result.outcome !== 'opened') await release(lock);
     return result;
   } catch (error) {
-    await release(lock);
+    if (lock) await release(lock);
     throw error;
+  }
+
+  async function open(): Promise<OpenResult> {
+    const folder = given?.folder ?? platform.folder(root);
+    if ((await folder.kindOf('')) !== 'directory') return { outcome: 'not-a-data-folder' };
+
+    // Step 1: the manifest, read loosely, since an older one may not fit today's schema.
+    let version: number;
+    try {
+      version = (await readManifestHead(folder)).schemaVersion;
+    } catch (error) {
+      if (!(error instanceof RepositoryError)) throw error;
+      if (!(await hasLayout(folder))) return { outcome: 'not-a-data-folder' };
+      return error.code === 'not-found'
+        ? { outcome: 'manifest-missing' }
+        : { outcome: 'manifest-invalid', error };
+    }
+    // Step 2, the newer case: nothing to write, so no lock.
+    if (version > settings.target) return newer(folder, version, settings.target);
+
+    // Step 7 moved up: the lock clears a stale one, and must be held before anything is written.
+    lock ??= await acquireLock(platform, folder);
+    if (lock.mode === 'read-only' && version < settings.target) {
+      return {
+        outcome: 'locked-needs-migration',
+        lock,
+        found: version,
+        supported: settings.target,
+      };
+    }
+    return validate(platform, lock, version, settings);
   }
 }
 

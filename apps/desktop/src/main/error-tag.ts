@@ -1,3 +1,5 @@
+// Kept apart from core's `errorTag` (same format): electron.vite.config.ts loads this file through
+// app-protocol.ts before anything is bundled, where core's sources can't be imported.
 /** The errno code (`ENOENT`, `EBUSY` …) of a thrown value, if it has one. */
 export function codeOf(error: unknown): string | undefined {
   const code = error instanceof Error ? (error as NodeJS.ErrnoException).code : undefined;
