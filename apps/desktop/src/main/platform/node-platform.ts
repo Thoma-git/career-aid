@@ -2,7 +2,8 @@
 // process. This part covers the clock, randomness, data-folder files, what the lock needs
 // (decision 0030) and where a new data folder may go (decision 0031); later steps add the watcher,
 // keychain, HTTP and the Typst CLI. Binary files and the zip-backup delete are decision 0032; git
-// and the timer for version history are decision 0033; file hashes are decision 0037.
+// and the timer for version history are decision 0033; file hashes are decision 0037; the watch
+// is decision 0038.
 import { createHash, randomBytes } from 'node:crypto';
 import { lstat, mkdir, open, readFile, readdir, realpath, stat, unlink } from 'node:fs/promises';
 import { hostname } from 'node:os';
@@ -17,6 +18,8 @@ import {
   type FolderLocation,
   type GitRepo,
   type Platform,
+  type Watch,
+  type WatchEvent,
   assertBackupPath,
   assertQuarantineMove,
   byName,
@@ -28,6 +31,7 @@ import {
 import { codeOf } from '../error-tag';
 import { moveFile, writeFileAtomic } from './atomic-write';
 import { type GitRunner, NodeGit, createGitRunner } from './node-git';
+import { watchFolder } from './node-watch';
 
 export interface NodePlatformOptions {
   /**
@@ -219,6 +223,17 @@ class NodeDataFolder implements DataFolder {
     // rename() would replace a file at the destination: check first (decision 0029 accepts the race).
     if ((await kindAt(to, dest)) !== null) throw new FileError('exists', dest);
     await fs(path, () => moveFile(from, to));
+  }
+
+  async watch(
+    listener: (event: WatchEvent) => void,
+    onError?: (error: FileError) => void,
+  ): Promise<Watch> {
+    const realRoot = await fs('', () => this.resolveRoot());
+    const kind = await kindAt(realRoot, '');
+    if (kind === null) throw new FileError('not-found', '');
+    if (kind !== 'directory') throw new FileError('not-a-directory', '');
+    return watchFolder(realRoot, listener, onError);
   }
 
   private async write(path: string, content: string | Uint8Array): Promise<void> {

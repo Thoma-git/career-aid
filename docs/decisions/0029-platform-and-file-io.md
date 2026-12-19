@@ -1,6 +1,6 @@
 # 0029 — Platform interface and data-folder file I/O
 
-Status: accepted · 2026-12-13 · Roadmap: M1.3, M1.4, M1.5, M1.10 · Spec: §3, §4 · Amends: [0005](0005-files-and-in-memory-index.md) (ids) · Builds on: [0016](0016-workspace-conventions.md), [0027](0027-data-schema-conventions.md) · Amended by: [0030](0030-data-folder-lock.md) (lock methods), [0031](0031-repository-layer.md) (location check, missing root), [0032](0032-zip-backups-and-restore.md) (binary files, a delete for backups), [0033](0033-version-history.md) (git, a timer)
+Status: accepted · 2026-12-13 · Roadmap: M1.3, M1.4, M1.5, M1.10 · Spec: §3, §4 · Amends: [0005](0005-files-and-in-memory-index.md) (ids) · Builds on: [0016](0016-workspace-conventions.md), [0027](0027-data-schema-conventions.md) · Amended by: [0030](0030-data-folder-lock.md) (lock methods), [0031](0031-repository-layer.md) (location check, missing root), [0032](0032-zip-backups-and-restore.md) (binary files, a delete for backups), [0033](0033-version-history.md) (git, a timer), [0037](0037-reference-checks.md) (file hashes), [0038](0038-watcher.md) (a watch)
 
 ## Context
 

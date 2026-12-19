@@ -213,7 +213,7 @@ One data folder holds everything about one person. Files are the source of truth
 
 - **Atomic writes:** write to `<file>.tmp-<ulid>`, fsync it, rename it over the target, then fsync the parent directory (macOS, Linux). On Windows, retry the rename on `EPERM` or `EBUSY`.
 - **Lock:** a process creates `.lock` exclusively (holding pid, hostname, start time) before writing. A lock whose pid is not alive on the same host is stale and is cleared with a log entry. If the lock is held, the UI opens read-only and says why.
-- **Watcher:** the app watches the folder (chokidar). It ignores its own writes (by hash), temp files, `.lock`, `.git/`, `.backups/` and `.quarantine/`. External edits (the user editing YAML by hand, a sync client) are validated and reindexed.
+- **Watcher:** the app watches the folder (chokidar). It ignores its own writes (by hash), temp files, `.git/`, `.backups/` and `.quarantine/`, and a `.lock` rewritten unchanged. External edits (the user editing YAML by hand, a sync client) are validated and reindexed; a file an edit breaks is reported and left in place until the next open. An outside change to the manifest, a `.lock` removed or replaced, or the folder itself removed makes the app open the folder again (decision 0038).
 - **Sync clients:** if the folder is inside iCloud Drive, Dropbox, OneDrive or Google Drive, show a one-time note that two machines must not run the app on it at the same time. Detect conflict copies (e.g. `profile (conflicted copy).yaml`, `profile-DESKTOP-1.yaml`) and list them in the Repair Center.
 
 ### Validation on open

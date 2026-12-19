@@ -23,9 +23,13 @@ import {
   assertQuarantineMove,
   type Platform,
   type ProcessInfo,
+  type Watch,
+  type WatchEvent,
   byName,
   dataPathSegments,
+  isWatchIgnored,
   readTextIfExists,
+  sha256Hex,
 } from './platform';
 
 type Node = { kind: 'file'; bytes: Uint8Array } | { kind: 'directory' };
@@ -54,11 +58,47 @@ const trimSlashes = (path: string) => (path.length > 1 ? path.replace(/\/+$/, ''
 const isWithin = (path: string, dir: string) =>
   path === dir || path.startsWith(dir === '/' ? '/' : `${dir}/`);
 
+interface Watcher {
+  root: string;
+  listener: (event: WatchEvent) => void;
+}
+
+/** The watches on one disk: every change to a file below a watched root is reported to it. */
+class Watchers {
+  private readonly all = new Set<Watcher>();
+
+  add(root: string, listener: (event: WatchEvent) => void): Watch {
+    const watcher: Watcher = { root, listener };
+    this.all.add(watcher);
+    return {
+      close: () => {
+        this.all.delete(watcher);
+        return Promise.resolve();
+      },
+    };
+  }
+
+  /** Report a change at an absolute path, after the current task, like a real watch. */
+  emit(type: WatchEvent['type'], abs: string): void {
+    for (const watcher of this.all) {
+      if (!isWithin(abs, watcher.root)) continue;
+      // Only files are set or deleted one by one, so the root itself shows up only as removed.
+      const path =
+        abs === watcher.root ? '' : abs.slice(watcher.root === '/' ? 1 : watcher.root.length + 1);
+      if (isWatchIgnored(path)) continue;
+      void Promise.resolve().then(() => {
+        if (this.all.has(watcher)) watcher.listener({ type, path });
+      });
+    }
+  }
+}
+
 export class InMemoryPlatform implements Platform {
   private time: number;
   private state: number;
   /** Every file and folder, by absolute path, like one disk: nested roots see each other's files. */
   private nodes = new Map<string, Node>([['/', { kind: 'directory' }]]);
+  private watchers = new Watchers();
   private readonly self: ProcessInfo;
   private readonly alive = new Set<number>();
   private readonly appDirs: string[];
@@ -105,6 +145,19 @@ export class InMemoryPlatform implements Platform {
   shareFilesWith(other: InMemoryPlatform): void {
     this.nodes = other.nodes;
     this.repos = other.repos;
+    this.watchers = other.watchers;
+  }
+
+  /**
+   * Delete a file or a folder with everything in it, as another program would. A watch sees one
+   * `remove-dir` for a folder, the least a real one reports.
+   */
+  removeTree(path: string): void {
+    path = trimSlashes(path);
+    const node = this.nodes.get(path);
+    if (!node) return;
+    for (const key of [...this.nodes.keys()]) if (isWithin(key, path)) this.nodes.delete(key);
+    this.watchers.emit(node.kind === 'file' ? 'remove' : 'remove-dir', path);
   }
 
   joinPath(base: string, name: string): string {
@@ -166,7 +219,7 @@ export class InMemoryPlatform implements Platform {
       const key = `/${segments.slice(0, i).join('/')}`;
       if (!this.nodes.has(key)) this.nodes.set(key, { kind: 'directory' });
     }
-    return new InMemoryFolder(root, this.nodes, this.repos, this.gitVersion);
+    return new InMemoryFolder(root, this.nodes, this.repos, this.gitVersion, this.watchers);
   }
 
   // mulberry32: small, fast and good enough for repeatable test ids.
@@ -187,8 +240,14 @@ class InMemoryFolder implements DataFolder {
     nodes: Map<string, Node>,
     private readonly repos: Map<string, FakeCommit[]>,
     private readonly gitVersion: string | null,
+    private readonly watchers: Watchers,
   ) {
-    this.nodes = new RootedNodes(root, nodes);
+    this.nodes = new RootedNodes(root, nodes, watchers);
+  }
+
+  async watch(listener: (event: WatchEvent) => void): Promise<Watch> {
+    if (this.nodes.get('')?.kind !== 'directory') throw new FileError('not-found', '');
+    return this.watchers.add(this.root, listener);
   }
 
   git(): GitRepo {
@@ -217,8 +276,7 @@ class InMemoryFolder implements DataFolder {
   }
 
   async sha256(path: string): Promise<string> {
-    const digest = await crypto.subtle.digest('SHA-256', await this.readBytes(path));
-    return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+    return sha256Hex(await this.readBytes(path));
   }
 
   async writeAtomicBytes(path: string, bytes: Uint8Array): Promise<void> {
@@ -460,11 +518,15 @@ function isIgnored(path: string, rules: IgnoreRule[]): boolean {
   );
 }
 
-/** A view of the shared nodes with keys relative to `root` ("" is the root itself). */
+/**
+ * A view of the shared nodes with keys relative to `root` ("" is the root itself). Every file it
+ * sets or deletes is reported to the watches.
+ */
 class RootedNodes {
   constructor(
     private readonly root: string,
     private readonly all: Map<string, Node>,
+    private readonly watchers: Watchers,
   ) {}
 
   private abs(key: string): string {
@@ -482,10 +544,13 @@ class RootedNodes {
 
   set(key: string, node: Node): void {
     this.all.set(this.abs(key), node);
+    if (node.kind === 'file') this.watchers.emit('change', this.abs(key));
   }
 
   delete(key: string): void {
+    const node = this.all.get(this.abs(key));
     this.all.delete(this.abs(key));
+    if (node) this.watchers.emit(node.kind === 'file' ? 'remove' : 'remove-dir', this.abs(key));
   }
 
   /** The nodes below the root, with relative keys. */
