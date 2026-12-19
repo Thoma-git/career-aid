@@ -167,7 +167,6 @@ export {
 } from './locale/format';
 export {
   DEFAULT_LOCALE,
-  FINISHED_PRESETS,
   type LocaleDefaults,
   type ResolvedPreset,
   presetFor,
