@@ -92,6 +92,9 @@ describe('watchDataFolder on NodePlatform', () => {
   it('drops a job folder removed by hand', async () => {
     const { index, watcher } = await watching();
     await watcher.repository.write('job', { 'job-id': JOB }, sampleValue('job', { id: JOB }));
+    // Let the watch see the new folder first: macOS (FSEvents) may report nothing for a folder
+    // removed before its creation was seen (decision 0038).
+    await new Promise((r) => setTimeout(r, 400));
     await rm(join(dir, 'jobs', JOB), { recursive: true });
     await waitFor(() => !index.jobs.has(JOB));
   });

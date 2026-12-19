@@ -75,6 +75,8 @@ export function describeWatchContract(name: string, open: () => Promise<WatchHar
       await folder.mkdir('.backups');
       await folder.writeAtomic('.backups/a.zip', 'x\n');
       await folder.writeAtomic('jobs/job.yaml', 'x\n');
+      // macOS (FSEvents) may report nothing for a file removed before its creation was seen.
+      await waitFor(wait, () => has(events, 'change', 'jobs/job.yaml'));
       await folder.moveToQuarantine('jobs/job.yaml', '.quarantine/run/jobs/job.yaml');
       await folder.writeAtomic('marker.yaml', 'x\n');
       await waitFor(wait, () => has(events, 'change', 'marker.yaml'));
