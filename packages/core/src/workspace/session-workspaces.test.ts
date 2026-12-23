@@ -125,10 +125,7 @@ describe('workspaces: accent and known folders', () => {
   });
 
   it('saves the accent the open showed, even when another folder was opened meanwhile', async () => {
-    let letGo = () => undefined as void;
-    const gate = new Promise<void>((done) => {
-      letGo = done;
-    });
+    const { promise: gate, resolve: letGo } = Promise.withResolvers<undefined>();
     const { session, config, open } = await setup({
       // Recording waits, as a slow disk would: both opens happen before either is saved.
       config: (store) => ({
@@ -141,7 +138,7 @@ describe('workspaces: accent and known folders', () => {
     // B's accent is chosen before A's record is saved; closing A then waits for that save.
     const openingB = open(B);
     await flush();
-    letGo();
+    letGo(undefined);
     const shownB = await openingB;
     await session.close();
     const saved = new Map(config.folders().map((f) => [f.path, f.accent]));

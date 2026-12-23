@@ -8,6 +8,7 @@ import {
   ForgetOutcome,
   KnownWorkspace,
   SessionState,
+  SwitchResult,
   UiLanguage,
   WorkspaceChange,
   type WorkspaceSession,
@@ -28,19 +29,20 @@ export async function* changesOf(
   session: Pick<WorkspaceSession, 'onChange'>,
   signal: AbortSignal | undefined,
 ): AsyncGenerator<WorkspaceChange> {
-  const queue: WorkspaceChange[] = [];
+  const waiting = new Set<WorkspaceChange['changed']>();
   let wake: (() => void) | null = null;
-  const stop = session.onChange((change) => {
-    if (!queue.some((queued) => queued.changed === change.changed)) queue.push(change);
+  const stop = session.onChange(({ changed }) => {
+    waiting.add(changed);
     wake?.();
   });
   const onAbort = () => wake?.();
   signal?.addEventListener('abort', onAbort);
   try {
     while (!signal?.aborted) {
-      const next = queue.shift();
+      const [next] = waiting;
       if (next) {
-        yield next;
+        waiting.delete(next);
+        yield { changed: next };
         continue;
       }
       await new Promise<void>((resolve) => {
@@ -71,7 +73,7 @@ export function workspaceRouter(
     takeOver: mutation({ input: z.void(), output: ActionResult }, () => session.takeOver()),
     close: mutation({ input: z.void(), output: z.void() }, () => session.close()),
     known: query({ input: z.void(), output: z.array(KnownWorkspace) }, () => session.known()),
-    switchTo: mutation({ input: knownPath, output: ActionResult }, ({ input }) =>
+    switchTo: mutation({ input: knownPath, output: SwitchResult }, ({ input }) =>
       session.switchTo(input.path),
     ),
     forget: mutation({ input: knownPath, output: ForgetOutcome }, ({ input }) =>

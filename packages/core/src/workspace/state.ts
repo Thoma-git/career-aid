@@ -86,8 +86,6 @@ export const ActionResult = z.union([
    * to offer, so the person closes it there and opens it again.
    */
   z.strictObject({ outcome: z.literal('in-use'), reason: LockHeldReason }),
-  /** `switchTo()` was given a path the app config doesn't list. */
-  z.strictObject({ outcome: z.literal('not-known') }),
   /** `recreateManifest()` or `takeOver()` with nothing to act on. */
   z.strictObject({ outcome: z.literal('nothing-to-do') }),
   z.strictObject({
@@ -99,6 +97,13 @@ export const ActionResult = z.union([
 export type ActionResult = z.infer<typeof ActionResult>;
 
 // Workspaces (spec §15 "Multiple profiles", decision 0044).
+
+/** `switchTo()`: an open's outcome, or `not-known` for a path the app config doesn't list. */
+export const SwitchResult = z.union([
+  ActionResult,
+  z.strictObject({ outcome: z.literal('not-known') }),
+]);
+export type SwitchResult = z.infer<typeof SwitchResult>;
 
 /** A data folder the app config lists, for the switcher and Settings → Workspaces. */
 export const KnownWorkspace = z.strictObject({

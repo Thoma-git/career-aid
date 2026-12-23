@@ -19,7 +19,7 @@ import {
   restorePath,
   restoreSources,
 } from '../validation/fixes';
-import type { DataFolder, Platform } from '../platform/platform';
+import { type DataFolder, type Platform, compareCodeUnits } from '../platform/platform';
 import { createSerial } from '../platform/serial';
 import {
   CreateFolderError,
@@ -39,6 +39,7 @@ import {
   openDataFolder,
 } from '../validation/open-folder';
 import { recreateManifest as recreate } from '../validation/recreate-manifest';
+import type { Repository } from '../repository/repository';
 import { type DataFolderWatcher, type WatcherUpdate, watchDataFolder } from '../watcher/watcher';
 import {
   type Findings,
@@ -55,6 +56,7 @@ import {
 import type {
   ActionResult,
   ForgetOutcome,
+  SwitchResult,
   IssueCounts,
   KnownWorkspace,
   OpenFolderState,
@@ -123,7 +125,7 @@ export interface WorkspaceSession {
   /** The app config's folders, newest first, the open one marked (decision 0044). */
   known(): Promise<KnownWorkspace[]>;
   /** Open the known folder at `path`; the current one closes once it has opened. */
-  switchTo(path: string): Promise<ActionResult>;
+  switchTo(path: string): Promise<SwitchResult>;
   /** Remove a known folder from the list; its files are never touched. Not the open folder. */
   forget(path: string): Promise<ForgetOutcome>;
   /** Record the open folder's sync note as shown, and clear it from the state. */
@@ -192,8 +194,8 @@ function countsOf({ findings, dismissed }: Pick<Current, 'findings' | 'dismissed
   };
 }
 
-const byPath = (a: { path: string }, b: { path: string }) =>
-  a.path < b.path ? -1 : a.path > b.path ? 1 : 0;
+/** The order the open sorts its findings in. */
+const byPath = (a: { path: string }, b: { path: string }) => compareCodeUnits(a.path, b.path);
 
 const sameItems = <T>(a: readonly T[], b: readonly T[]) =>
   a.length === b.length && a.every((item, i) => item === b[i]);
@@ -283,6 +285,13 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
     return { outcome: 'opened', state, warnings };
   }
 
+  /**
+   * Where the session writes: the watcher's repository, so its own writes never come back as
+   * outside edits (decision 0044); the open's while no watcher runs.
+   */
+  const repositoryOf = (entry: Current, opened: OpenedFolder): Repository =>
+    entry.watcher?.repository ?? opened.repository;
+
   /** Start watching the folder `entry` has open; a failure leaves it open without a watcher. */
   async function watch(entry: Current): Promise<void> {
     const { opened } = entry;
@@ -315,45 +324,18 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
     if (run !== watchRun || !current?.opened) return;
     const entry = current;
     const { files, conflicts } = entry.findings;
-    /** Drop file issues matching `drop`; their ids no longer hide a new issue at that path. */
+    /** The file issues without those `drop` matches, whose ids then no longer hide a new issue. */
     const withoutFiles = (drop: (issue: FileIssue) => boolean) => {
-      for (const issue of files.filter(drop)) entry.dismissed.delete(issueId(issue));
-      return files.filter((issue) => !drop(issue));
+      const kept: FileIssue[] = [];
+      for (const issue of files) {
+        if (drop(issue)) entry.dismissed.delete(issueId(issue));
+        else kept.push(issue);
+      }
+      return kept;
     };
-    let findings: Findings = entry.findings;
+    let nextFiles = files;
+    let nextConflicts = conflicts;
     switch (update.type) {
-      case 'updated':
-        findings = { ...findings, files: withoutFiles((f) => f.path === update.path) };
-        signal('data');
-        break;
-      case 'removed':
-        findings = {
-          ...findings,
-          files: withoutFiles((f) => f.path === update.path && f.quarantinedTo === null),
-        };
-        signal('data');
-        break;
-      case 'issue':
-        findings = {
-          ...findings,
-          files: [...withoutFiles((f) => f.path === update.issue.path), update.issue].sort(byPath),
-        };
-        // The file left the index.
-        signal('data');
-        break;
-      case 'conflict-copy':
-        if (conflicts.some((c) => c.path === update.path)) return;
-        findings = {
-          ...findings,
-          conflicts: [
-            ...conflicts,
-            { kind: 'conflict-copy' as const, path: update.path, original: update.original },
-          ].sort(byPath),
-        };
-        break;
-      case 'conflict-copy-removed':
-        findings = { ...findings, conflicts: conflicts.filter((c) => c.path !== update.path) };
-        break;
       case 'reopen-needed':
         log(`watcher: reopen needed${update.path === LOCK_PATH ? ' (lock)' : ''}`);
         await recheck({ relock: update.path === LOCK_PATH });
@@ -362,9 +344,34 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
       case 'error':
         log(`watcher: error ${update.code}`);
         return;
+      case 'conflict-copy':
+        if (conflicts.some((c) => c.path === update.path)) return;
+        nextConflicts = [
+          ...conflicts,
+          { kind: 'conflict-copy', path: update.path, original: update.original },
+        ];
+        nextConflicts.sort(byPath);
+        break;
+      case 'conflict-copy-removed':
+        nextConflicts = conflicts.filter((c) => c.path !== update.path);
+        break;
+      // The index took the change (or, for `issue`, dropped the file).
+      case 'updated':
+        nextFiles = withoutFiles((f) => f.path === update.path);
+        signal('data');
+        break;
+      case 'removed':
+        nextFiles = withoutFiles((f) => f.path === update.path && f.quarantinedTo === null);
+        signal('data');
+        break;
+      case 'issue':
+        nextFiles = [...withoutFiles((f) => f.path === update.issue.path), update.issue];
+        nextFiles.sort(byPath);
+        signal('data');
+        break;
     }
-    if (sameItems(findings.files, files) && sameItems(findings.conflicts, conflicts)) return;
-    entry.findings = findings;
+    if (sameItems(nextFiles, files) && sameItems(nextConflicts, conflicts)) return;
+    entry.findings = { ...entry.findings, files: nextFiles, conflicts: nextConflicts };
     entry.state = { ...entry.state, issues: countsOf(entry) };
     // The counts are in the state.
     signal('issues', 'state');
@@ -598,12 +605,11 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
 
   /** What a fix needs, with the open it came from; null without the write lock. */
   function fixDeps(): Fixing | null {
-    const opened = current?.opened;
-    if (opened?.lock.mode !== 'write') return null;
+    const entry = current;
+    const opened = entry?.opened;
+    if (!entry || opened?.lock.mode !== 'write') return null;
     const { lock, backups, history } = opened;
-    // The watcher's repository, so a fix's writes don't come back as outside edits.
-    const repository = current?.watcher?.repository ?? opened.repository;
-    return { platform, lock, repository, backups, history, opened };
+    return { platform, lock, repository: repositoryOf(entry, opened), backups, history, opened };
   }
 
   /** Run a repair action on the issue with `id`, in the queue. */
@@ -765,7 +771,7 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
             path: folder.path,
             name: folder.displayName,
             lastOpenedAt: folder.lastOpenedAt,
-            accent: folder.accent ?? deps.config.accentFor(folder.path),
+            accent: deps.config.accentFor(folder.path),
             open: current?.state.root === folder.path,
           })),
         ),

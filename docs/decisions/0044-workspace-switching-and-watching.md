@@ -29,7 +29,7 @@ Spec §15 says the sidebar shows the active workspace (the spec's "profile", dec
 
 ## Consequences
 
-- `OpenFolderState` gains `accent` and `syncNote`; `ActionResult` gains `not-known`.
+- `OpenFolderState` gains `accent` and `syncNote`; `switchTo` answers `SwitchResult`, an `ActionResult` or `not-known`, so the welcome screen's outcomes stay as they were.
 - The state's accent comes from `accentFor(path)`: the entry's colour, or the one its first `recordOpen` will give it, so the open needn't wait for the config to be saved (decision 0041).
 - Watcher updates arrive outside the session's queue and are applied in it, one at a time. An update from a watcher already closed is dropped.
 - A fix still checks the whole folder again (decision 0043); the watcher's updates don't replace that yet.

@@ -298,6 +298,7 @@ export {
   START_PROBLEMS,
   SessionState,
   type StartProblem,
+  SwitchResult,
   UiLanguage,
   VariantRefSchema,
   WorkspaceChange,
