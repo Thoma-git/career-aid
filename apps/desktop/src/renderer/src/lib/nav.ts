@@ -30,7 +30,7 @@ export interface NavItem {
   icon: LucideIcon;
   /** The key pressed with Ctrl (⌘ on macOS). */
   shortcut?: string;
-  /** Repair Center shows only while issues exist (IA §2); with none yet, never. */
+  /** In the sidebar only while the open folder has issues, with their count (IA §2); the palette always lists it. */
   hidden?: true;
   /** Current only on this exact route; others stay current on their detail pages (IA §3). */
   exact?: true;

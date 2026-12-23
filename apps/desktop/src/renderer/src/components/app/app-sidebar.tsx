@@ -1,5 +1,6 @@
 // The app sidebar (IA §2, mock-up shell): brand, workspace card, nav groups, AI status.
 // Below 900 px it collapses to icons; labels stay as screen-reader text, tooltips show them.
+import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { BotOffIcon, LaptopIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -8,12 +9,15 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { Badge } from '@/components/ui/badge';
 import { APP_MONOGRAM, APP_NAME } from '@/lib/app-name';
 import { NAV_GROUPS, type NavItem } from '@/lib/nav';
+import { issueTotal } from '@/lib/repair';
+import { workspaceStateQuery } from '@/lib/workspace';
 
 import { KeyHint } from './key-hint';
 
 const COLLAPSED = 'collapsed:sr-only';
 
-function NavLink({ item }: { item: NavItem }) {
+/** `count`: things there that need action (IA §2 badges), shown beside the label. */
+function NavLink({ item, count }: { item: NavItem; count?: number | undefined }) {
   const { t } = useTranslation();
   const Icon = item.icon;
   const label = item.label(t);
@@ -30,9 +34,16 @@ function NavLink({ item }: { item: NavItem }) {
       >
         <Icon aria-hidden className="size-4 shrink-0" />
         <span className={`flex-1 whitespace-nowrap ${COLLAPSED}`}>{label}</span>
+        {count !== undefined && (
+          <Badge variant="secondary" className="collapsed:sr-only">
+            <span aria-hidden>{count}</span>
+            <span className="sr-only">{t('repair.left', { count })}</span>
+          </Badge>
+        )}
       </TooltipTrigger>
       <TooltipContent side="right">
         {label}
+        {count !== undefined && ` · ${String(count)}`}
         {item.shortcut && <KeyHint shortcut={item.shortcut} />}
       </TooltipContent>
     </Tooltip>
@@ -41,6 +52,8 @@ function NavLink({ item }: { item: NavItem }) {
 
 export function AppSidebar() {
   const { t } = useTranslation();
+  const { data } = useQuery(workspaceStateQuery);
+  const issues = issueTotal(data);
   return (
     <aside className="flex w-(--layout-sidebar-width) flex-none flex-col gap-5 overflow-y-auto border-r border-sidebar-border bg-sidebar px-3 py-5 text-sidebar-foreground collapsed:w-(--layout-sidebar-collapsed-width) collapsed:items-center collapsed:px-2">
       <div className="flex items-center gap-2.5 px-1.5 text-card-title text-foreground collapsed:px-0">
@@ -78,10 +91,11 @@ export function AppSidebar() {
             )}
             <ul className="flex flex-col gap-0.5" aria-label={label?.(t)}>
               {items
-                .filter((item) => !item.hidden)
+                // The one hidden item, the Repair Center, shows while issues exist (IA §2).
+                .filter((item) => !item.hidden || issues > 0)
                 .map((item) => (
                   <li key={item.to}>
-                    <NavLink item={item} />
+                    <NavLink item={item} count={item.hidden ? issues : undefined} />
                   </li>
                 ))}
             </ul>
