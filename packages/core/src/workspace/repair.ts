@@ -2,7 +2,7 @@
 // with an id and the actions each allows, and putting a quarantined file back once it passes.
 // The session (session.ts) keeps the issues and runs the actions.
 import type { History } from '../history/history';
-import { type Migration, MigrationError } from '../migration/migration';
+import type { Migration } from '../migration/migration';
 import { migrateText } from '../migration/migrate';
 import type { WriteLock } from '../platform/lock';
 import { type DataFolder, mkdirParent } from '../platform/platform';
@@ -186,11 +186,15 @@ export async function putBack(deps: PutBackDeps, issue: FileIssue): Promise<PutB
       target: deps.target,
       ...(deps.migrations && { migrations: deps.migrations }),
     });
+  } catch {
+    // No way from the recorded version, or a transform that fails on this broken shape (it runs
+    // in memory, so nothing else can fail here): the file stays as it was found.
+    return { outcome: 'still-invalid', failure: issue };
+  }
+  try {
     decode(kind, path, next);
   } catch (error) {
     if (error instanceof RepositoryError) return stillInvalid(error);
-    // No way from the recorded version: it stays as it was found.
-    if (error instanceof MigrationError) return { outcome: 'still-invalid', failure: issue };
     throw error;
   }
   await mkdirParent(folder, path);

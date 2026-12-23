@@ -142,6 +142,23 @@ describe('putBack', () => {
     ).resolves.toEqual({ outcome: 'still-invalid', failure: quarantined });
   });
 
+  it('reports a copy a transform fails on as still invalid, as found', async () => {
+    const { lock, history } = await world('- a list\n', 1);
+    const throws: Migration = {
+      to: 2,
+      description: 'expects an object',
+      files: {
+        job: (value) => {
+          if (!isRecord(value)) throw new TypeError('not an object');
+          return value;
+        },
+      },
+    };
+    await expect(
+      putBack({ lock, history, target: 2, migrations: [throws] }, quarantined),
+    ).resolves.toEqual({ outcome: 'still-invalid', failure: quarantined });
+  });
+
   it('is blocked by a folder at the path and stale once a file is there', async () => {
     const { lock, folder, history } = await world(await jobText());
     await folder.mkdir(JOB_PATH);

@@ -61,32 +61,44 @@ export async function restoreSources(
   return holding(deps, issue.fix.path, expectedHash(issue));
 }
 
+/** Which copies a restore may use, by their SHA-256; null takes any. */
+type Accept = ((sha256: string) => boolean) | null;
+
 /**
  * The backups and commits that hold `path`, newest first, for a file that isn't a reference
- * issue's: one the quarantine took (Repair Center, decision 0043). Writes nothing.
+ * issue's: one the quarantine took, or one left in place broken (Repair Center, decision 0043).
+ * A copy with the same bytes as the file now at `path` isn't one: it would restore the same
+ * broken file. Writes nothing.
  */
-export function pathRestoreSources(
-  deps: Pick<FixDeps, 'backups' | 'history'>,
+export async function pathRestoreSources(
+  deps: Pick<FixDeps, 'backups' | 'history' | 'lock'>,
   path: string,
 ): Promise<RestoreSource[]> {
-  return holding(deps, path, null);
+  return holding(deps, path, await notCurrent(deps.lock, path));
+}
+
+/** Accepts any copy but one with the bytes of the plain file now at `path`. */
+async function notCurrent(lock: WriteLock, path: string): Promise<Accept> {
+  if ((await lock.folder.kindOf(path)) !== 'file') return null;
+  const current = await lock.folder.sha256(path);
+  return (sha256) => sha256 !== current;
 }
 
 async function holding(
   deps: Pick<FixDeps, 'backups' | 'history'>,
   path: string,
-  sha256: string | null,
+  accept: Accept,
 ): Promise<RestoreSource[]> {
   const sources: RestoreSource[] = [];
   for (const source of await candidates(deps, path)) {
-    if (await holds(deps, source, path, sha256)) sources.push(source);
+    if (await holds(deps, source, path, accept)) sources.push(source);
   }
   return sources;
 }
 
-/** The hash a restored copy must have: a snapshot file's recorded one (spec §9). */
-const expectedHash = (issue: RestoreIssue): string | null =>
-  issue.kind === 'missing-job' ? null : issue.sha256;
+/** A snapshot file's copy must have the recorded hash (spec §9); a job file any. */
+const expectedHash = (issue: RestoreIssue): Accept =>
+  issue.kind === 'missing-job' ? null : (sha256) => sha256 === issue.sha256;
 
 /** Every backup, and every commit that changed `path` while history is on, newest first; unread. */
 async function candidates(
@@ -110,12 +122,12 @@ const sameSource = (a: RestoreSourceRef, b: RestoreSourceRef): boolean =>
     ? b.kind === 'backup' && a.name === b.name
     : b.kind === 'commit' && a.id === b.id;
 
-/** Whether `source` holds the file, with `sha256` if given. */
+/** Whether `source` holds the file, in a copy `accept` takes. */
 async function holds(
   { backups, history }: Pick<FixDeps, 'backups' | 'history'>,
   source: RestoreSourceRef,
   path: string,
-  sha256: string | null,
+  accept: Accept,
 ): Promise<boolean> {
   let bytes: Uint8Array | null;
   try {
@@ -130,7 +142,7 @@ async function holds(
     throw error;
   }
   if (bytes === null) return false;
-  return sha256 === null || (await sha256Hex(bytes)) === sha256;
+  return accept === null || accept(await sha256Hex(bytes));
 }
 
 /**
@@ -220,12 +232,12 @@ async function restore(
 async function pickSource(
   deps: Pick<FixDeps, 'backups' | 'history'>,
   path: string,
-  sha256: string | null,
+  accept: Accept,
   given: RestoreSourceRef | undefined,
 ): Promise<RestoreSourceRef | undefined> {
   const pool = await candidates(deps, path);
   for (const candidate of given ? pool.filter((c) => sameSource(c, given)) : pool) {
-    if (await holds(deps, candidate, path, sha256)) return candidate;
+    if (await holds(deps, candidate, path, accept)) return candidate;
   }
   return undefined;
 }
@@ -242,19 +254,22 @@ async function restoreFrom(
 }
 
 /**
- * Restore `path`, a file the quarantine took or one that stayed in place broken, from `source` or
- * else the newest backup or commit holding it (Repair Center, decision 0043). The backups and the
- * history save the current state first, so a broken file in place isn't lost. A folder or link
- * at `path` gives `blocked`.
+ * Restore `path` from `source`, or else the newest backup or commit holding a copy other than the
+ * file there now (Repair Center, decision 0043). `quarantined`: the quarantine took the file, so
+ * a file at `path` now was written since, and the answer is `stale` rather than overwriting it.
+ * Otherwise the broken file is still in place; the backups and the history save it first. A
+ * folder or link at `path` gives `blocked`.
  */
 export async function restorePath(
   deps: Pick<FixDeps, 'backups' | 'history' | 'lock'>,
   path: string,
-  given?: RestoreSourceRef,
+  { quarantined, source: given }: { quarantined: boolean; source?: RestoreSourceRef },
 ): Promise<FixResult> {
-  const source = await pickSource(deps, path, null, given);
+  const source = await pickSource(deps, path, await notCurrent(deps.lock, path), given);
+  // Checked after the sources, which may take a while to read, so it is as fresh as it can be.
   const kind = await deps.lock.folder.kindOf(path);
   if (kind !== null && kind !== 'file') return { outcome: 'blocked', path };
+  if (kind === 'file' && quarantined) return STALE;
   return restoreFrom(deps, path, source);
 }
 

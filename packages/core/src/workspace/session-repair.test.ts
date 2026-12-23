@@ -199,6 +199,22 @@ describe('repair center: references and conflict copies', () => {
     await expect(session.state()).resolves.toMatchObject({ issues: { references: 0 } });
   });
 
+  it('keeps version history recording after the folder was checked again', async () => {
+    const { folder, session, open } = await setup();
+    const repository = createRepository(folder);
+    const manifest = await repository.read('manifest', {});
+    await repository.write('manifest', {}, { ...manifest, versionHistory: true });
+    await repository.write('job', { 'job-id': JOB }, sampleValue('job', { id: OTHER }));
+    await open();
+    await session.repair.revalidateAll();
+    const issue = await only(session);
+    await expect(session.repair.applyFix(issue.id)).resolves.toMatchObject({ outcome: 'applied' });
+    await session.close();
+    const commits = await folder.git().log(JOB_PATH);
+    expect(commits[0]?.subject).toMatch(/job/i);
+    expect(commits.length).toBeGreaterThan(1);
+  });
+
   it('moves a discarded conflict copy to the quarantine', async () => {
     const { folder, session, open } = await setup();
     await folder.writeAtomic(COPY, 'name: x\n');

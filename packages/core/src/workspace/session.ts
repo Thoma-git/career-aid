@@ -377,6 +377,10 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
       };
       // A read-only folder whose lock came free is now writable: remember it, back it up.
       const gotLock = !held && result.lock.mode === 'write';
+      // The new open's history starts closed: open it before any fix notes a save to it.
+      if (held && !state.demo && result.manifest.versionHistory === true) {
+        await result.history.open().then(() => undefined, failed('history open'));
+      }
       current = {
         ...was,
         opened: result,
@@ -616,7 +620,12 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
         act(id, 'restore', async (issue, fix) => {
           if (!fix) return 'not-allowed';
           if (issue.kind === 'invalid-file') {
-            return afterFix(await restorePath(fix, issue.path, source));
+            return afterFix(
+              await restorePath(fix, issue.path, {
+                quarantined: issue.quarantinedTo !== null,
+                ...(source && { source }),
+              }),
+            );
           }
           if (
             issue.kind === 'missing-job' ||
