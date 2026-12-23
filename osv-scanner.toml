@@ -126,3 +126,8 @@ reason = "tar 7 via app-builder-lib and node-gyp: electron-builder packaging onl
 id = "GHSA-xm6h-2993-3ch9"
 ignoreUntil = 2027-03-09T00:00:00Z
 reason = "tar 7 via app-builder-lib and node-gyp: electron-builder packaging only, never in the app bundle; no fix in electron-builder 26.18.0"
+
+[[IgnoredVulns]]
+id = "GHSA-rwwr-mcmf-whxp"
+ignoreUntil = 2027-03-09T00:00:00Z
+reason = "plist 3.1.0 via app-builder-lib and @electron/osx-sign: electron-builder packaging only, never in the app bundle; app-builder-lib 26.18.0 pins it (reviewed 2026-12-23)"
