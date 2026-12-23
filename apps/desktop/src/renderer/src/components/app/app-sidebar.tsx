@@ -13,6 +13,7 @@ import { issueTotal } from '@/lib/repair';
 import { workspaceStateQuery } from '@/lib/workspace';
 
 import { KeyHint } from './key-hint';
+import { WorkspaceSwitcher } from './workspace-switcher';
 
 const COLLAPSED = 'collapsed:sr-only';
 
@@ -66,16 +67,7 @@ export function AppSidebar() {
         <span className={COLLAPSED}>{APP_NAME}</span>
       </div>
 
-      {/* WorkspaceSwitcher: its menu (and chevron), name and folder arrive with workspaces in M1 (decision 0023). */}
-      <div className="flex w-full items-center gap-2.5 rounded-lg border border-border bg-card px-3 py-2.5 collapsed:w-auto collapsed:p-2">
-        <span
-          aria-hidden
-          className="h-7 w-(--stroke-stripe-width) flex-none rounded-xs bg-workspace-indigo"
-        />
-        <span className={`min-w-0 flex-1 font-semibold text-foreground ${COLLAPSED}`}>
-          {t('sidebar.noWorkspace')}
-        </span>
-      </div>
+      <WorkspaceSwitcher />
 
       <nav aria-label={t('nav.label')} className="flex w-full flex-col gap-4">
         {NAV_GROUPS.map(({ label, items }, index) => (

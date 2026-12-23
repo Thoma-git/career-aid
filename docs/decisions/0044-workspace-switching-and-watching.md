@@ -34,3 +34,4 @@ Spec §15 says the sidebar shows the active workspace (the spec's "profile", dec
 - Watcher updates arrive outside the session's queue and are applied in it, one at a time. An update from a watcher already closed is dropped.
 - A fix still checks the whole folder again (decision 0043); the watcher's updates don't replace that yet.
 - M1.16b adds the switcher's menu and Settings → Workspaces on top of these procedures; neither sends a path that isn't in the list.
+- M1.16b added `workspace.show({ path })`: it opens a listed folder in the file manager (main process, only while it is a folder), so Settings → Workspaces sends no path that isn't in the list either. Take over now prefers the folder a failed switch offered it for (`locked-needs-migration`) over a read-only folder still open, since the offer is the newer of the two.

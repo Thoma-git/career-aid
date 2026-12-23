@@ -25,9 +25,14 @@ test('every sidebar item opens its page and is marked current', async ({ page })
   await expect(nav.getByRole('link', { name: 'Repair Center' })).toHaveCount(0);
 });
 
-test('Settings opens on Language; Appearance has the theme', async ({ page }) => {
+test('Settings opens on Workspaces; Language and Appearance have their switches', async ({
+  page,
+}) => {
   await goTo(page, '/settings');
-  await expect(page).toHaveURL(/#\/settings\/language$/);
+  await expect(page).toHaveURL(/#\/settings\/workspaces$/);
+  // The example data is never in the list of workspaces.
+  await expect(page.getByText('No workspaces yet.', { exact: false })).toBeVisible();
+  await page.getByRole('link', { name: 'Language' }).click();
   await expect(page.getByRole('group', { name: 'Language' })).toBeVisible();
   await page.getByRole('link', { name: 'Appearance' }).click();
   await expect(page.getByRole('group', { name: 'Theme' })).toBeVisible();

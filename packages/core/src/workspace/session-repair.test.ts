@@ -37,6 +37,7 @@ async function setup() {
     demo: { create: () => Promise.reject(new Error('no demo')), discard: () => Promise.resolve() },
     log: () => undefined,
     reveal,
+    showFolder: () => Promise.resolve(true),
   });
   const open = async () => {
     picks.push(ROOT);

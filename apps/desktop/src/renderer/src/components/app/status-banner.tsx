@@ -1,8 +1,8 @@
 // The one banner at the top of the main area (IA §5, components.md `StatusBanner`): read-only
-// first, then demo data. One sentence and at most one action.
+// first, then demo data, then the one-time sync note. One sentence and at most one action.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { FlaskConicalIcon, LockIcon } from 'lucide-react';
+import { CloudIcon, FlaskConicalIcon, LockIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { ActionButton, type NoticeAction } from './action-button';
@@ -12,6 +12,7 @@ import {
   type Banner,
   bannerFor,
   pageAfterOpen,
+  SYNC_SERVICE_NAMES,
   workspaceStateQuery,
 } from '@/lib/workspace';
 import { trpc } from '@/trpc';
@@ -47,10 +48,15 @@ function BannerAlert({ banner }: { banner: Banner }) {
       await navigate({ to: '/welcome' });
     },
   });
-  const failed = takeOver.isError || leaveDemo.isError;
+  const dismissSync = useMutation({
+    mutationKey: ['workspace', 'dismissSyncNote'],
+    mutationFn: () => trpc.workspace.dismissSyncNote.mutate(),
+    onSuccess: () => client.invalidateQueries({ queryKey: workspaceStateQuery.queryKey }),
+  });
+  const failed = takeOver.isError || leaveDemo.isError || dismissSync.isError;
 
-  const readOnly = banner.kind !== 'demo';
-  const Icon = readOnly ? LockIcon : FlaskConicalIcon;
+  const readOnly = banner.kind !== 'demo' && banner.kind !== 'sync';
+  const Icon = readOnly ? LockIcon : banner.kind === 'sync' ? CloudIcon : FlaskConicalIcon;
   const takeOverAction: NoticeAction = {
     label: t('banner.takeOver'),
     run: () => {
@@ -80,6 +86,16 @@ function BannerAlert({ banner }: { banner: Banner }) {
           leaveDemo.mutate();
         },
         busy: leaveDemo.isPending,
+      };
+      break;
+    case 'sync':
+      text = t('banner.sync', { service: SYNC_SERVICE_NAMES[banner.service] });
+      action = {
+        label: t('banner.dismissSync'),
+        run: () => {
+          dismissSync.mutate();
+        },
+        busy: dismissSync.isPending,
       };
       break;
   }
