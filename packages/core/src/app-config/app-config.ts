@@ -33,6 +33,23 @@ const AbsolutePath = z
   .string()
   .regex(/^(?:\/|[A-Za-z]:[\\/]|\\\\[^\\])/, 'Expected an absolute path');
 
+/**
+ * The workspace accent stripe's colours (design tokens `workspace.*`, decision 0044), in the order
+ * a new folder gets them: indigo, the app's own accent, first.
+ */
+export const WORKSPACE_ACCENTS = [
+  'indigo',
+  'teal',
+  'graphite',
+  'plum',
+  'ochre',
+  'rose',
+  'sky',
+  'olive',
+] as const;
+export const WorkspaceAccent = z.enum(WORKSPACE_ACCENTS);
+export type WorkspaceAccent = z.infer<typeof WorkspaceAccent>;
+
 export const KnownFolder = z.strictObject({
   /** The data folder's absolute path, as it was opened; compared exactly. */
   path: AbsolutePath,
@@ -41,6 +58,8 @@ export const KnownFolder = z.strictObject({
   lastOpenedAt: ISODateTime,
   /** When the one-time sync-folder note was shown (spec §4 "Sync clients"). */
   syncNoteShownAt: ISODateTime.optional(),
+  /** Its accent stripe colour, given on its first open; absent in entries saved before M1.16a. */
+  accent: WorkspaceAccent.optional(),
 });
 export type KnownFolder = z.infer<typeof KnownFolder>;
 
@@ -81,7 +100,12 @@ export interface AppConfigStore {
   folders(): KnownFolder[];
   /** The folder opened last, to offer again at start; null if none is known. */
   lastOpened(): KnownFolder | null;
-  /** Remember that the folder at `path` was opened now, under this display name. */
+  /** The folder's accent colour, or for a folder without one, the colour its next open gives it. */
+  accentFor(path: string): WorkspaceAccent;
+  /**
+   * Remember that the folder at `path` was opened now, under this display name; a folder without
+   * an accent gets `accentFor(path)`.
+   */
   recordOpen(path: string, displayName: string): Promise<void>;
   /** Forget a folder; its files are never touched. False if it wasn't listed. */
   remove(path: string): Promise<boolean>;
@@ -118,6 +142,14 @@ export async function loadAppConfig(
       folders = updated;
     });
 
+  /** The colour the fewest folders use; the palette's order breaks a tie. */
+  const accentFor = (path: string): WorkspaceAccent => {
+    const own = folders.find((f) => f.path === path)?.accent;
+    if (own) return own;
+    const uses = (accent: WorkspaceAccent) => folders.filter((f) => f.accent === accent).length;
+    return WORKSPACE_ACCENTS.reduce((best, accent) => (uses(accent) < uses(best) ? accent : best));
+  };
+
   const sorted = () =>
     [...folders].sort((a, b) => Date.parse(b.lastOpenedAt) - Date.parse(a.lastOpenedAt));
 
@@ -126,16 +158,17 @@ export async function loadAppConfig(
     saves: loaded.saves,
     folders: sorted,
     lastOpened: () => sorted()[0] ?? null,
+    accentFor,
     recordOpen: async (path, displayName) => {
       const entry = KnownFolder.parse({
         path,
         displayName,
         lastOpenedAt: platform.now().toISOString(),
       });
-      // The old entry's `syncNoteShownAt` stays; everything else is the new entry's.
+      // The old entry's `syncNoteShownAt` and accent stay; everything else is the new entry's.
       await change((current) => [
         ...current.filter((f) => f.path !== path),
-        { ...current.find((f) => f.path === path), ...entry },
+        { accent: accentFor(path), ...current.find((f) => f.path === path), ...entry },
       ]);
     },
     remove: async (path) => {

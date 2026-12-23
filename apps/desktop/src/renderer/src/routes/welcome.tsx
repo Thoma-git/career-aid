@@ -339,6 +339,8 @@ function noticeText(
         description: t('welcome.notice.locked.description'),
         action: actions.takeOver,
       };
+    // Only the switcher sends `switchTo`, which `not-known` answers; here it means the same.
+    case 'not-known':
     case 'nothing-to-do':
       return { title: t('welcome.notice.nothingToDo') };
   }

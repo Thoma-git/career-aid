@@ -5,6 +5,8 @@ export {
   type AppConfigIssue,
   type AppConfigStore,
   KnownFolder,
+  WORKSPACE_ACCENTS,
+  WorkspaceAccent,
   loadAppConfig,
 } from './app-config/app-config';
 export { SYNC_SERVICES, type SyncService, syncServiceOf } from './platform/sync';
@@ -278,7 +280,9 @@ export {
 } from './workspace/session';
 export {
   ActionResult,
+  ForgetOutcome,
   IssueCounts,
+  KnownWorkspace,
   OpenFolderState,
   REPAIR_ACTIONS,
   REPAIR_OUTCOMES,
@@ -296,4 +300,5 @@ export {
   type StartProblem,
   UiLanguage,
   VariantRefSchema,
+  WorkspaceChange,
 } from './workspace/state';

@@ -1,15 +1,61 @@
-// The workspace procedures (decision 0041): the welcome screen's create, open, try the example
-// data, recreate a manifest and take over, plus the session's state and close. The folder picker
-// runs in the main process, so no input names a path. Outputs use core's own schemas.
-import { ActionResult, SessionState, UiLanguage, type WorkspaceSession } from '@career-aid/core';
+// The workspace procedures (decisions 0041, 0044): the welcome screen's create, open, try the
+// example data, recreate a manifest and take over; the session's state and close; the known
+// folders, switching and forgetting; the sync note; and the change signals. The folder picker runs
+// in the main process. The only path an input carries names an entry of the app config's list,
+// which the session checks. Outputs use core's own schemas.
+import {
+  ActionResult,
+  ForgetOutcome,
+  KnownWorkspace,
+  SessionState,
+  UiLanguage,
+  WorkspaceChange,
+  type WorkspaceSession,
+} from '@career-aid/core';
 import { z } from 'zod';
 
 import type { createTrpc } from './trpc';
 
 const language = z.strictObject({ language: UiLanguage });
+/** A known folder's path, as `known` gave it; the session refuses any other. */
+const knownPath = z.strictObject({ path: z.string().min(1).max(4096) });
+
+/**
+ * The session's changes until `signal` aborts. A change already waiting isn't queued again: the
+ * renderer refetches what it shows, so one signal covers a burst.
+ */
+export async function* changesOf(
+  session: Pick<WorkspaceSession, 'onChange'>,
+  signal: AbortSignal | undefined,
+): AsyncGenerator<WorkspaceChange> {
+  const queue: WorkspaceChange[] = [];
+  let wake: (() => void) | null = null;
+  const stop = session.onChange((change) => {
+    if (!queue.some((queued) => queued.changed === change.changed)) queue.push(change);
+    wake?.();
+  });
+  const onAbort = () => wake?.();
+  signal?.addEventListener('abort', onAbort);
+  try {
+    while (!signal?.aborted) {
+      const next = queue.shift();
+      if (next) {
+        yield next;
+        continue;
+      }
+      await new Promise<void>((resolve) => {
+        wake = resolve;
+      });
+      wake = null;
+    }
+  } finally {
+    stop();
+    signal?.removeEventListener('abort', onAbort);
+  }
+}
 
 export function workspaceRouter(
-  { router, query, mutation }: ReturnType<typeof createTrpc>,
+  { router, query, mutation, subscription }: ReturnType<typeof createTrpc>,
   session: WorkspaceSession,
 ) {
   return router({
@@ -24,5 +70,18 @@ export function workspaceRouter(
     ),
     takeOver: mutation({ input: z.void(), output: ActionResult }, () => session.takeOver()),
     close: mutation({ input: z.void(), output: z.void() }, () => session.close()),
+    known: query({ input: z.void(), output: z.array(KnownWorkspace) }, () => session.known()),
+    switchTo: mutation({ input: knownPath, output: ActionResult }, ({ input }) =>
+      session.switchTo(input.path),
+    ),
+    forget: mutation({ input: knownPath, output: ForgetOutcome }, ({ input }) =>
+      session.forget(input.path),
+    ),
+    dismissSyncNote: mutation({ input: z.void(), output: z.void() }, () =>
+      session.dismissSyncNote(),
+    ),
+    changes: subscription({ input: z.void(), output: WorkspaceChange }, ({ signal }) =>
+      changesOf(session, signal),
+    ),
   });
 }
