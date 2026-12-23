@@ -208,7 +208,7 @@
   "switcher": {
     "create": "Create a new workspace…",
     "demoFolder": "Example data",
-    "label": "Workspace {{name}}: switch or manage workspaces",
+    "hint": "Switch or manage workspaces",
     "lastOpened": "Last opened {{date, datetime(dateStyle: medium)}}",
     "manage": "Manage workspaces",
     "openAnother": "Open another folder…",

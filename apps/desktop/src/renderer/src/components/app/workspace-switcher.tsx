@@ -54,10 +54,7 @@ export function WorkspaceSwitcher() {
       <Tooltip>
         <TooltipTrigger
           render={
-            <DropdownMenuTrigger
-              className="flex w-full items-center gap-2.5 rounded-lg border border-border bg-card px-3 py-2.5 text-left outline-none transition-colors duration-(--duration-fast) hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50 data-popup-open:bg-muted/60 collapsed:w-auto collapsed:gap-1.5 collapsed:px-1.5 collapsed:py-2"
-              aria-label={t('switcher.label', { name })}
-            />
+            <DropdownMenuTrigger className="flex w-full items-center gap-2.5 rounded-lg border border-border bg-card px-3 py-2.5 text-left outline-none transition-colors duration-(--duration-fast) hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50 data-popup-open:bg-muted/60 collapsed:w-auto collapsed:gap-1.5 collapsed:px-1.5 collapsed:py-2" />
           }
         >
           <WorkspaceStripe accent={state.accent} className="h-8" />
@@ -66,9 +63,18 @@ export function WorkspaceSwitcher() {
           </span>
           <span className={`flex min-w-0 flex-1 flex-col ${COLLAPSED}`}>
             <span className="truncate font-semibold text-foreground">{name}</span>
-            <span className="truncate text-caption text-muted-foreground">
-              {state.demo ? t('switcher.demoFolder') : middleTruncate(state.root, PATH_CHARS)}
-            </span>
+            {state.demo ? (
+              <span className="truncate text-caption text-muted-foreground">
+                {t('switcher.demoFolder')}
+              </span>
+            ) : (
+              // The cut path is for the eye; the tooltip holds the whole one.
+              <span aria-hidden className="truncate text-caption text-muted-foreground">
+                {middleTruncate(state.root, PATH_CHARS)}
+              </span>
+            )}
+            {/* The button is named by what it shows (WCAG 2.5.3), then what it does. */}
+            <span className="sr-only">{t('switcher.hint')}</span>
           </span>
           <ChevronsUpDownIcon
             aria-hidden

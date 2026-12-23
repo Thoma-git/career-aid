@@ -37,7 +37,7 @@ test('switch between two workspaces; the first one’s lock is released', async 
   expect(await exists(join(first, '.lock'))).toBe(true);
 
   // The second, from the switcher: the first closes once it has opened.
-  const switcher = page.getByRole('button', { name: /^Workspace .*: switch or manage/ });
+  const switcher = page.getByRole('button', { name: /Switch or manage workspaces$/ });
   await answerFolderDialog(app, second);
   await switcher.click();
   await page.getByRole('menuitem', { name: 'Create a new workspace…' }).click();
@@ -70,7 +70,7 @@ test('Settings → Workspaces forgets a workspace and keeps its files', async ({
   await page.getByRole('button', { name: 'Choose folder…' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
 
-  const switcher = page.getByRole('button', { name: /^Workspace .*: switch or manage/ });
+  const switcher = page.getByRole('button', { name: /Switch or manage workspaces$/ });
   await switcher.click();
   await page.getByRole('menuitem', { name: 'Manage workspaces' }).click();
   await expect(page.getByRole('heading', { level: 2, name: 'Workspaces' })).toBeVisible();

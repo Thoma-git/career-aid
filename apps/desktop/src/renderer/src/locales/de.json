@@ -208,7 +208,7 @@
   "switcher": {
     "create": "Neuen Arbeitsbereich erstellen …",
     "demoFolder": "Beispieldaten",
-    "label": "Arbeitsbereich {{name}}: wechseln oder verwalten",
+    "hint": "Arbeitsbereich wechseln oder verwalten",
     "lastOpened": "Zuletzt geöffnet am {{date, datetime(dateStyle: medium)}}",
     "manage": "Arbeitsbereiche verwalten",
     "openAnother": "Anderen Ordner öffnen …",
