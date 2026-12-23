@@ -103,10 +103,10 @@ export interface AppConfigStore {
   /** The folder's accent colour, or for a folder without one, the colour its next open gives it. */
   accentFor(path: string): WorkspaceAccent;
   /**
-   * Remember that the folder at `path` was opened now, under this display name; a folder without
-   * an accent gets `accentFor(path)`.
+   * Remember that the folder at `path` was opened now, under this display name. A folder without
+   * an accent gets `accent` (the one its open showed), else `accentFor(path)`.
    */
-  recordOpen(path: string, displayName: string): Promise<void>;
+  recordOpen(path: string, displayName: string, accent?: WorkspaceAccent): Promise<void>;
   /** Forget a folder; its files are never touched. False if it wasn't listed. */
   remove(path: string): Promise<boolean>;
   /** The sync service to warn about once, or null: outside a sync folder, or already shown. */
@@ -159,7 +159,7 @@ export async function loadAppConfig(
     folders: sorted,
     lastOpened: () => sorted()[0] ?? null,
     accentFor,
-    recordOpen: async (path, displayName) => {
+    recordOpen: async (path, displayName, accent) => {
       const entry = KnownFolder.parse({
         path,
         displayName,
@@ -168,7 +168,7 @@ export async function loadAppConfig(
       // The old entry's `syncNoteShownAt` and accent stay; everything else is the new entry's.
       await change((current) => [
         ...current.filter((f) => f.path !== path),
-        { accent: accentFor(path), ...current.find((f) => f.path === path), ...entry },
+        { accent: accent ?? accentFor(path), ...current.find((f) => f.path === path), ...entry },
       ]);
     },
     remove: async (path) => {

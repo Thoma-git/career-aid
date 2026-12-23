@@ -338,6 +338,8 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
           ...findings,
           files: [...withoutFiles((f) => f.path === update.issue.path), update.issue].sort(byPath),
         };
+        // The file left the index.
+        signal('data');
         break;
       case 'conflict-copy':
         if (conflicts.some((c) => c.path === update.path)) return;
@@ -378,7 +380,7 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
   ) {
     if (state.demo) return;
     await deps.config
-      .recordOpen(state.root, manifest.profileName)
+      .recordOpen(state.root, manifest.profileName, state.accent)
       .catch(failed('recording the folder'));
     if (lock.mode !== 'write') return;
     if (manifest.versionHistory === true) {
@@ -508,10 +510,21 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
       await held.release().catch(failed('lock release'));
       held = undefined;
     }
-    const result = await openDataFolder(platform, state.root, {
-      ...deps.openOptions,
-      ...(held && { lock: held }),
-    });
+    let result: OpenResult;
+    try {
+      // A thrown error releases a lock passed in.
+      result = await openDataFolder(platform, state.root, {
+        ...deps.openOptions,
+        ...(held && { lock: held }),
+      });
+    } catch (error) {
+      failed('data folder check')(error);
+      await closeChecked(state);
+      if (!state.demo) {
+        lastFolder = { name: state.name ?? state.root, path: state.root, problem: 'failed' };
+      }
+      return 'closed';
+    }
     if (result.outcome === 'opened') {
       const findings = await carryQuarantined(
         result.lock.folder,
@@ -545,11 +558,8 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
     }
     // Any other outcome released the lock.
     log(`data folder check: ${result.outcome}`);
-    current = null;
-    if (state.demo) {
-      await deps.demo.discard(state.root).catch(failed('demo discard'));
-      return 'closed';
-    }
+    await closeChecked(state);
+    if (state.demo) return 'closed';
     const settled = await settle(result, state.root, { demo: false, warnings: [] });
     if (settled.outcome === 'opened') return 'checked';
     lastFolder = {
@@ -558,6 +568,12 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
       problem: settled.outcome as StartProblem,
     };
     return 'closed';
+  }
+
+  /** Forget a folder whose check didn't open it; its lock is gone already. */
+  async function closeChecked(state: OpenFolderState): Promise<void> {
+    current = null;
+    if (state.demo) await deps.demo.discard(state.root).catch(failed('demo discard'));
   }
 
   function repairList(): RepairList {

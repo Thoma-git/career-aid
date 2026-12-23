@@ -2,9 +2,10 @@
 // accent and the sync note, and the watcher that runs while a folder is open.
 import { describe, expect, it, vi } from 'vitest';
 
-import { loadAppConfig } from '../app-config/app-config';
+import { type AppConfigStore, loadAppConfig } from '../app-config/app-config';
 import { InMemoryPlatform } from '../platform/in-memory-platform';
 import { LOCK_PATH } from '../platform/lock';
+import { FileError, wrapFolder } from '../platform/platform';
 import { createDataFolder } from '../repository/create';
 import { createRepository } from '../repository/repository';
 import { SAMPLE_MANIFEST_FIELDS as FIELDS } from '../repository/testing/manifest-fields';
@@ -49,7 +50,14 @@ async function existing(platform: InMemoryPlatform, root: string, profileName: s
   );
 }
 
-async function setup() {
+interface Setup {
+  /** Wraps the app config the session gets; the test still reads the real one. */
+  config?: (store: AppConfigStore) => AppConfigStore;
+  /** Wait for each open's background part (recording it, the backup); default true. */
+  wait?: boolean;
+}
+
+async function setup({ config: wrap = (store) => store, wait = true }: Setup = {}) {
   const platform = new InMemoryPlatform({ now: NOW });
   await existing(platform, A, 'Jane Doe');
   await existing(platform, B, 'Max Muster');
@@ -59,7 +67,7 @@ async function setup() {
   const log = vi.fn<(line: string) => void>();
   const session = createWorkspaceSession({
     platform,
-    config,
+    config: wrap(config),
     appVersion: '0.2.0',
     userName: 'jane',
     pickFolder: () => Promise.resolve(picks.shift() ?? null),
@@ -84,7 +92,7 @@ async function setup() {
     const result = await session.open();
     if (result.outcome !== 'opened') throw new Error(result.outcome);
     // The background part (recording it, the backup) is done once close or the next call waits.
-    await session.known();
+    if (wait) await session.known();
     return result.state;
   };
   /** Another program's change: let the event arrive, the debounce run out, the check finish. */
@@ -114,6 +122,31 @@ describe('workspaces: accent and known folders', () => {
     expect(demo).toMatchObject({ outcome: 'opened', state: { demo: true, accent: 'graphite' } });
     // The demo is never listed.
     expect((await session.known()).map((k) => k.path)).toEqual([B, A]);
+  });
+
+  it('saves the accent the open showed, even when another folder was opened meanwhile', async () => {
+    let letGo = () => undefined as void;
+    const gate = new Promise<void>((done) => {
+      letGo = done;
+    });
+    const { session, config, open } = await setup({
+      // Recording waits, as a slow disk would: both opens happen before either is saved.
+      config: (store) => ({
+        ...store,
+        recordOpen: (...args) => gate.then(() => store.recordOpen(...args)),
+      }),
+      wait: false,
+    });
+    const shownA = await open(A);
+    // B's accent is chosen before A's record is saved; closing A then waits for that save.
+    const openingB = open(B);
+    await flush();
+    letGo();
+    const shownB = await openingB;
+    await session.close();
+    const saved = new Map(config.folders().map((f) => [f.path, f.accent]));
+    expect(saved.get(A)).toBe(shownA.accent);
+    expect(saved.get(B)).toBe(shownB.accent);
   });
 
   it('lists the known folders, newest first, with the open one marked', async () => {
@@ -226,6 +259,8 @@ describe('workspaces: the watcher', () => {
     await expect(session.state()).resolves.toMatchObject({ issues: { files: 1 } });
     expect(changes).toContain('issues');
     expect(changes).toContain('state');
+    // The file left the index, so what shows it is stale.
+    expect(changes).toContain('data');
     // Still in place: the watcher never quarantines.
     expect(await folder.kindOf(JOB_PATH)).toBe('file');
 
@@ -295,6 +330,28 @@ describe('workspaces: the watcher', () => {
     });
     // The other process's lock is left alone.
     expect(await hasLock(platform, A)).toBe('file');
+  });
+
+  it('closes the folder, and says why, when opening it again fails', async () => {
+    const { session, open, outside, platform, changes } = await setup();
+    await open(A);
+    const folder = platform.folder(A);
+    const lock = await folder.readText(LOCK_PATH);
+    const real = platform.folder.bind(platform);
+    vi.spyOn(platform, 'folder').mockImplementation((root) =>
+      root === A
+        ? wrapFolder(real(root), {
+            readText: (path) => Promise.reject(new FileError('io', path)),
+            readBytes: (path) => Promise.reject(new FileError('io', path)),
+          })
+        : real(root),
+    );
+    await outside(() => folder.removeIfUnchanged(LOCK_PATH, lock));
+    await expect(session.state()).resolves.toEqual({
+      status: 'none',
+      lastFolder: { name: 'Jane Doe', path: A, problem: 'failed' },
+    });
+    expect(changes).toContain('state');
   });
 
   it('closes the folder when its manifest is removed, and says why', async () => {
