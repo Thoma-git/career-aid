@@ -87,9 +87,93 @@
     }
   },
   "repair": {
+    "action": {
+      "applyFix": "Accept suggested fix",
+      "discard": "Discard…",
+      "open": "Open in system editor",
+      "restore": "Restore from backup",
+      "revalidate": "Revalidate",
+      "show": "Show in file manager"
+    },
+    "card": {
+      "blocked": "A folder or link is where this file would go. Move it away, then try again.",
+      "noSource": "No backup or saved version holds this file.",
+      "notAllowed": "This action isn't available for this issue any more.",
+      "revealFailed": "Your system couldn't open it.",
+      "stillInvalid": "It's still invalid. The lines above now say what is wrong."
+    },
+    "conflict": {
+      "detail": "A sync service made this copy of {{original}}. Compare the two in your editor; Discard moves the copy to the quarantine.",
+      "title": "A sync conflict copy was found"
+    },
+    "discard": {
+      "cancel": "Cancel",
+      "confirm": "Discard",
+      "conflictCopy": "The copy moves to .quarantine and stops coming back. Nothing is deleted.",
+      "hidden": "The issue is hidden until the folder opens again. Nothing changes on disk.",
+      "quarantined": "The issue is hidden. The file stays in .quarantine until you delete it there.",
+      "title": "Discard this issue?"
+    },
     "empty": {
-      "description": "The data folder is checked each time it opens; anything wrong shows up here with a fix.",
+      "description": "The data folder was checked when it opened.",
       "title": "No issues"
+    },
+    "field": {
+      "invalidFormat": "has the wrong format",
+      "invalidType": "has the wrong type",
+      "invalidValue": "isn't one of the allowed values",
+      "other": "doesn't match what career-aid expects",
+      "outOfRange": "is too short, too long or out of range",
+      "unknownKeys": "has fields career-aid doesn't know"
+    },
+    "fix": {
+      "label": "Suggested fix:"
+    },
+    "idMismatch": {
+      "detail": "The file says its id is {{fileId}}; its folder says {{folderId}}.",
+      "fix": "Set the id in the file to {{folderId}}.",
+      "title": "A file's id doesn't match its folder"
+    },
+    "intro": "Found when this folder was opened. Everything else works as usual.",
+    "introReadOnly": "Found when this folder was opened. It's open read-only, so you can open, show and revalidate files, but not change them here.",
+    "invalid": {
+      "field": "«{{field}}» {{problem}}.",
+      "parse": "It isn't valid YAML or JSON, or not plain text.",
+      "parseLine": "Line {{line}}: this isn't valid YAML or JSON.",
+      "quarantined": "It was moved to {{copy}}; nothing was deleted. Correct it there in your editor, then choose Revalidate.",
+      "title": "A file is invalid",
+      "titleSetAside": "A file is invalid and was set aside",
+      "wholeFile": "The file {{problem}}."
+    },
+    "left_zero": "No issues left.",
+    "left_one": "1 issue left.",
+    "left_other": "{{count}} issues left.",
+    "missingItem": {
+      "detail": "It uses profile item {{id}}, which no longer exists.",
+      "fix": "Remove the reference from the CV variant.",
+      "title": "A CV variant points to a missing profile item"
+    },
+    "missingJob": {
+      "detail": "Job {{id}} isn't in the jobs folder.",
+      "fix": "Restore the job from the newest backup or saved version.",
+      "title": "An application points to a missing job"
+    },
+    "result": {
+      "changed": "That issue had already changed, so the folder was checked again. {{remaining}}",
+      "checked": "Checked again. {{remaining}}",
+      "discarded": "Discarded. {{remaining}}",
+      "fixed": "Fixed. {{remaining}}",
+      "putBack": "The file is valid again and back in place. {{remaining}}",
+      "restored": "Restored from the newest backup; the state before was saved first. {{remaining}}"
+    },
+    "revalidateAll": "Revalidate all",
+    "snapshotChanged": {
+      "detail": "The checksum no longer matches the one recorded at submission. What the employer has may not be this file any more.",
+      "title": "A submitted copy was changed"
+    },
+    "snapshotMissing": {
+      "detail": "A file recorded at submission is gone from the snapshot.",
+      "title": "A submitted copy is missing"
     }
   },
   "routeError": {

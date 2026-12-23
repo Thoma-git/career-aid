@@ -87,9 +87,93 @@
     }
   },
   "repair": {
+    "action": {
+      "applyFix": "Vorschlag übernehmen",
+      "discard": "Verwerfen…",
+      "open": "Im Editor öffnen",
+      "restore": "Aus Backup wiederherstellen",
+      "revalidate": "Erneut prüfen",
+      "show": "Im Dateimanager zeigen"
+    },
+    "card": {
+      "blocked": "Wo diese Datei hingehört, liegt ein Ordner oder Link. Verschiebe ihn und versuche es noch einmal.",
+      "noSource": "Kein Backup und keine gespeicherte Version enthält diese Datei.",
+      "notAllowed": "Diese Aktion ist für dieses Problem nicht mehr verfügbar.",
+      "revealFailed": "Dein System konnte sie nicht öffnen.",
+      "stillInvalid": "Sie ist noch immer ungültig. Die Zeilen oben sagen jetzt, was falsch ist."
+    },
+    "conflict": {
+      "detail": "Ein Sync-Dienst hat diese Kopie von {{original}} angelegt. Vergleiche die beiden im Editor; Verwerfen verschiebt die Kopie in die Quarantäne.",
+      "title": "Eine Sync-Konfliktkopie wurde gefunden"
+    },
+    "discard": {
+      "cancel": "Abbrechen",
+      "confirm": "Verwerfen",
+      "conflictCopy": "Die Kopie kommt in .quarantine und taucht nicht mehr auf. Nichts wird gelöscht.",
+      "hidden": "Das Problem wird ausgeblendet, bis der Ordner wieder geöffnet wird. Auf der Festplatte ändert sich nichts.",
+      "quarantined": "Das Problem wird ausgeblendet. Die Datei bleibt in .quarantine, bis du sie dort löschst.",
+      "title": "Dieses Problem verwerfen?"
+    },
     "empty": {
-      "description": "Der Datenordner wird bei jedem Öffnen geprüft; Probleme erscheinen hier mit einer Lösung.",
+      "description": "Der Datenordner wurde beim Öffnen geprüft.",
       "title": "Keine Probleme"
+    },
+    "field": {
+      "invalidFormat": "hat das falsche Format",
+      "invalidType": "hat den falschen Typ",
+      "invalidValue": "ist keiner der erlaubten Werte",
+      "other": "entspricht nicht dem, was career-aid erwartet",
+      "outOfRange": "ist zu kurz, zu lang oder ausserhalb des Bereichs",
+      "unknownKeys": "hat Felder, die career-aid nicht kennt"
+    },
+    "fix": {
+      "label": "Vorschlag:"
+    },
+    "idMismatch": {
+      "detail": "Die Datei nennt die ID {{fileId}}, ihr Ordner {{folderId}}.",
+      "fix": "Die ID in der Datei auf {{folderId}} setzen.",
+      "title": "Die ID einer Datei passt nicht zu ihrem Ordner"
+    },
+    "intro": "Beim Öffnen dieses Ordners gefunden. Alles andere funktioniert wie gewohnt.",
+    "introReadOnly": "Beim Öffnen dieses Ordners gefunden. Er ist schreibgeschützt geöffnet: Du kannst Dateien öffnen, zeigen und erneut prüfen, aber hier nicht ändern.",
+    "invalid": {
+      "field": "«{{field}}» {{problem}}.",
+      "parse": "Sie ist kein gültiges YAML oder JSON oder kein reiner Text.",
+      "parseLine": "Zeile {{line}}: Das ist kein gültiges YAML oder JSON.",
+      "quarantined": "Sie wurde nach {{copy}} verschoben; nichts wurde gelöscht. Korrigiere sie dort im Editor und wähle dann «Erneut prüfen».",
+      "title": "Eine Datei ist ungültig",
+      "titleSetAside": "Eine Datei ist ungültig und wurde beiseitegelegt",
+      "wholeFile": "Die Datei {{problem}}."
+    },
+    "left_zero": "Keine Probleme mehr.",
+    "left_one": "Noch 1 Problem.",
+    "left_other": "Noch {{count}} Probleme.",
+    "missingItem": {
+      "detail": "Sie verwendet den Profileintrag {{id}}, den es nicht mehr gibt.",
+      "fix": "Den Verweis aus der Lebenslauf-Variante entfernen.",
+      "title": "Eine Lebenslauf-Variante verweist auf einen fehlenden Profileintrag"
+    },
+    "missingJob": {
+      "detail": "Die Stelle {{id}} fehlt im Ordner jobs.",
+      "fix": "Die Stelle aus dem neuesten Backup oder der neuesten gespeicherten Version wiederherstellen.",
+      "title": "Eine Bewerbung verweist auf eine fehlende Stelle"
+    },
+    "result": {
+      "changed": "Das Problem hatte sich schon geändert, darum wurde der Ordner erneut geprüft. {{remaining}}",
+      "checked": "Erneut geprüft. {{remaining}}",
+      "discarded": "Verworfen. {{remaining}}",
+      "fixed": "Behoben. {{remaining}}",
+      "putBack": "Die Datei ist wieder gültig und zurück an ihrem Platz. {{remaining}}",
+      "restored": "Aus dem neuesten Backup wiederhergestellt; der vorherige Stand wurde zuerst gesichert. {{remaining}}"
+    },
+    "revalidateAll": "Alle erneut prüfen",
+    "snapshotChanged": {
+      "detail": "Die Prüfsumme stimmt nicht mehr mit der beim Einreichen gespeicherten überein. Was der Arbeitgeber hat, ist vielleicht nicht mehr diese Datei.",
+      "title": "Eine eingereichte Kopie wurde geändert"
+    },
+    "snapshotMissing": {
+      "detail": "Eine beim Einreichen gespeicherte Datei fehlt im Snapshot.",
+      "title": "Eine eingereichte Kopie fehlt"
     }
   },
   "routeError": {

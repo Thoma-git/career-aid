@@ -8,6 +8,7 @@ All notable changes to career-aid are documented here. The format follows [Keep 
 
 - A welcome screen on first start: choose the language, then create a data folder, open one, or try the app with Jane Doe's example data. If a folder can't be used, the reason shows under your choice, with a fix where there is one: write a new `career-aid.json`, or take over a folder another career-aid has open. A last folder that didn't reopen is named there.
 - A banner at the top says when a folder opened read-only (another career-aid has it open, with **Take over**; or a newer version saved it) and when you're looking at the example data, with **Create your own workspace**.
+- A Repair Center lists what was wrong when a data folder opened: each problem in plain words, the file, where an unreadable file was set aside, and its fixes: accept the suggested fix, restore from the newest backup, open the file in your editor or show it in the file manager, revalidate, or discard after a confirmation. Nothing is deleted. It appears in the sidebar with a count while problems exist, and the rest of the app keeps working.
 - When a page fails, the app shows an error screen with Try again and Go to Home instead of a blank page; the sidebar keeps working.
 - If your theme or language choice can't be saved, a notice says so once; the choice still applies until you close the app.
 

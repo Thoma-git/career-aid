@@ -60,7 +60,7 @@ The components we take from shadcn (Base UI variant), what they are for in caree
 | shadcn | Used for | Notes |
 | --- | --- | --- |
 | `dialog` | Add a job, Mark as submitted, Catch-up prompt, Create workspace, Save as scheduled search | One primary action in the footer. Esc closes. The footer keeps its top border but not the generated `bg-muted/50` band (`styles/app.css`), so hovered buttons there meet the surface minimum. |
-| `alert-dialog` | Confirmations with consequences: mark a round failed (sets the application to rejected), discard a repair, delete a variant, Confirm all in section (#3) | Says what happens in one sentence; the destructive button names the action ("Mark as failed"), never "OK". Focus starts on Cancel. |
+| `alert-dialog` | Confirmations with consequences: mark a round failed (sets the application to rejected), discard a repair, delete a variant, Confirm all in section (#3) | Says what happens in one sentence; the destructive button names the action ("Mark as failed"), never "OK". Focus starts on Cancel. Its footer loses the `bg-muted/50` band like `dialog`'s. |
 | `sheet` | Round panel (#15) over the Process tab, job quick view from Home | Side sheet from the right; the route changes (`/process/:roundId`), so back closes it. |
 | `popover` | Dismiss… (12 reasons), `ScoreExplainer`, filter menus, date pickers | Dismiss… lists reasons with their 1–9 keys visible. |
 | `hover-card` | Not used | Hover-only content fails keyboard users; `ScoreExplainer` uses `popover` + `tooltip`. |

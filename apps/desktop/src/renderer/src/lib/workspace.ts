@@ -5,6 +5,8 @@ import { queryOptions, type QueryClient } from '@tanstack/react-query';
 
 import { trpc } from '@/trpc';
 
+import { issueTotal } from './repair';
+
 export const workspaceStateQuery = queryOptions({
   queryKey: ['workspace', 'state'],
   queryFn: (): Promise<SessionState> => trpc.workspace.state.query(),
@@ -14,8 +16,7 @@ export const workspaceStateQuery = queryOptions({
 
 /** Where an opened folder leads: the Repair Center while anything needs a look, otherwise Home. */
 export function pageAfterOpen(state: OpenFolderState): '/' | '/repair' {
-  const { files, references, conflicts } = state.issues;
-  return files + references + conflicts > 0 ? '/repair' : '/';
+  return issueTotal(state) > 0 ? '/repair' : '/';
 }
 
 /** Keeps the session's state in the cache in step with an action's result. */
