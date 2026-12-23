@@ -364,7 +364,8 @@ async function configHasRemote(dir: string, dotGit: string, kind: EntryKind): Pr
   return /^\s*\[\s*remote\s+"/im.test(await readFile(join(common, 'config'), 'utf8'));
 }
 
-function isInside(root: string, path: string): boolean {
+/** Whether `path` is `root` or lies inside it; both absolute and already resolved. */
+export function isInside(root: string, path: string): boolean {
   const rel = relative(root, path);
   return rel === '' || (rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel));
 }

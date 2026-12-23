@@ -3,33 +3,37 @@
 // folder once links are followed, and "open" only for the text formats data files use, so a
 // folder's content can never make the app start a program.
 import { realpath } from 'node:fs/promises';
-import { extname, isAbsolute, join, relative } from 'node:path';
+import { extname, join } from 'node:path';
+
+import { type RevealHow, dataPathSegments } from '@career-aid/core';
+
+import { isInside } from './node-platform';
 
 /** The extensions data files, posting texts and their conflict copies have. */
 const OPENABLE = new Set(['.yaml', '.json', '.jsonl', '.md']);
 
+const openable = (path: string) => OPENABLE.has(extname(path).toLowerCase());
+
 /**
- * The real absolute path of `path`, relative to `root` with `/` separators, if it exists and lies
+ * The real absolute path of `path`, a data-folder path relative to `root`, if it exists and lies
  * inside `root` after following links; for `open`, also only a text format data files use. Null
  * otherwise.
  */
 export async function revealPathFor(
   root: string,
   path: string,
-  how: 'open' | 'show',
+  how: RevealHow,
 ): Promise<string | null> {
-  const segments = path.split('/');
-  if (segments.some((s) => s === '' || s === '.' || s === '..' || s.includes('\\'))) return null;
-  if (how === 'open' && !OPENABLE.has(extname(path).toLowerCase())) return null;
-  let realRoot: string;
-  let target: string;
+  if (how === 'open' && !openable(path)) return null;
   try {
-    [realRoot, target] = await Promise.all([realpath(root), realpath(join(root, ...segments))]);
+    const [realRoot, target] = await Promise.all([
+      realpath(root),
+      realpath(join(root, ...dataPathSegments(path))),
+    ]);
+    if (target === realRoot || !isInside(realRoot, target)) return null;
+    return how === 'open' && !openable(target) ? null : target;
   } catch {
+    // An invalid path, or nothing there.
     return null;
   }
-  const inside = relative(realRoot, target);
-  if (inside === '' || inside.startsWith('..') || isAbsolute(inside)) return null;
-  if (how === 'open' && !OPENABLE.has(extname(target).toLowerCase())) return null;
-  return target;
 }

@@ -92,16 +92,15 @@ export type ActionResult = z.infer<typeof ActionResult>;
 
 // The Repair Center (spec §4 "Validation on open", decision 0043).
 
-/** What the Repair Center may do with an issue; a read-only folder allows only the first three. */
-export const REPAIR_ACTIONS = [
-  'open',
-  'show',
-  'revalidate',
-  'apply-fix',
-  'restore',
-  'discard',
-] as const;
+/** What the Repair Center may do with an issue that changes nothing on disk: all a read-only folder allows. */
+export const READ_ONLY_ACTIONS = ['open', 'show', 'revalidate'] as const;
+/** What the Repair Center may do with an issue. */
+export const REPAIR_ACTIONS = [...READ_ONLY_ACTIONS, 'apply-fix', 'restore', 'discard'] as const;
 export type RepairAction = (typeof REPAIR_ACTIONS)[number];
+
+/** Open a file in the system's editor, or show it in the file manager. */
+export const RevealHow = z.enum(['open', 'show']);
+export type RevealHow = z.infer<typeof RevealHow>;
 
 const RepairBase = {
   /** Names the issue in every `repair.*` call; built from what was found, never a counter. */
@@ -141,12 +140,7 @@ export const RepairIssue = z.discriminatedUnion('kind', [
   z.strictObject({ ...RepairBase, kind: z.literal('missing-profile-item'), ref: VariantRefSchema }),
   z.strictObject({
     ...RepairBase,
-    kind: z.literal('snapshot-file-missing'),
-    application: z.string(),
-  }),
-  z.strictObject({
-    ...RepairBase,
-    kind: z.literal('snapshot-file-changed'),
+    kind: z.enum(['snapshot-file-missing', 'snapshot-file-changed']),
     application: z.string(),
   }),
   z.strictObject({
@@ -202,9 +196,16 @@ export const RepairResult = z.strictObject({
 });
 export type RepairResult = z.infer<typeof RepairResult>;
 
+const sourceName = z.string().min(1).max(256);
+const BackupRef = z.strictObject({ kind: z.literal('backup'), name: sourceName });
+const CommitRef = z.strictObject({ kind: z.literal('commit'), id: sourceName });
+
+/** Names a restore source: a zip in `.backups/` or a version-history commit (core's `RestoreSourceRef`). */
+export const RestoreSourceRefSchema = z.union([BackupRef, CommitRef]);
+
 /** A backup or commit holding a file, newest first; `at` is ISO 8601. */
 export const RestoreSourceItem = z.union([
-  z.strictObject({ kind: z.literal('backup'), name: z.string(), at: z.string() }),
-  z.strictObject({ kind: z.literal('commit'), id: z.string(), at: z.string() }),
+  BackupRef.extend({ at: z.string() }),
+  CommitRef.extend({ at: z.string() }),
 ]);
 export type RestoreSourceItem = z.infer<typeof RestoreSourceItem>;

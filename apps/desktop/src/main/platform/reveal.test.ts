@@ -35,6 +35,7 @@ describe('revealPathFor', () => {
     await expect(revealPathFor(root, 'jobs/b/job.yaml', 'open')).resolves.toBeNull();
     await expect(revealPathFor(root, '', 'show')).resolves.toBeNull();
     await expect(revealPathFor(root, 'jobs//a', 'show')).resolves.toBeNull();
+    await expect(revealPathFor(root, 'jobs/a/nul.md', 'open')).resolves.toBeNull();
   });
 
   it('opens only text formats data files use, but shows anything inside', async () => {

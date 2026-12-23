@@ -10,9 +10,9 @@ import { dataKindOf } from '../repository/paths';
 import { RepositoryError, decode, readText } from '../repository/repository';
 import type { ConflictCopy } from '../validation/conflict-copies';
 import type { FileIssue } from '../validation/open-folder';
-import { type Failure, QuarantineReason, describeFailure } from '../validation/quarantine';
+import { type Failure, describeFailure, readQuarantineReason } from '../validation/quarantine';
 import type { ReferenceIssue } from '../validation/references';
-import type { RepairAction, RepairIssue } from './state';
+import { READ_ONLY_ACTIONS, type RepairAction, type RepairIssue, type RevealHow } from './state';
 
 /** Anything an open found. */
 export type Found = FileIssue | ReferenceIssue | ConflictCopy;
@@ -44,7 +44,11 @@ export function issueId(issue: Found): string {
   }
 }
 
-const READ_ONLY_ACTIONS: ReadonlySet<RepairAction> = new Set(['open', 'show', 'revalidate']);
+const readOnlyAction = new Set<RepairAction>(READ_ONLY_ACTIONS);
+
+/** A reference issue (decision 0037): one with a suggested fix. */
+export const isReferenceIssue = (issue: Found): issue is ReferenceIssue =>
+  issue.kind !== 'invalid-file' && issue.kind !== 'conflict-copy';
 
 /** What the Repair Center may do with the issue (decision 0043). */
 export function actionsFor(issue: Found, readOnly: boolean): RepairAction[] {
@@ -65,7 +69,7 @@ export function actionsFor(issue: Found, readOnly: boolean): RepairAction[] {
         return ['open', 'show', 'revalidate', 'discard'];
     }
   })();
-  return readOnly ? all.filter((action) => READ_ONLY_ACTIONS.has(action)) : all;
+  return readOnly ? all.filter((action) => readOnlyAction.has(action)) : all;
 }
 
 /** The issue as the renderer gets it: plain data, no Zod messages, no file content. */
@@ -129,7 +133,7 @@ export async function carryQuarantined(
 export async function revealTarget(
   folder: DataFolder,
   issue: Found,
-  how: 'open' | 'show',
+  how: RevealHow,
 ): Promise<string | null> {
   const path = issue.kind === 'invalid-file' ? (issue.quarantinedTo ?? issue.path) : issue.path;
   if (how === 'open') return (await folder.kindOf(path)) === 'file' ? path : null;
@@ -215,14 +219,6 @@ async function recordedVersion(
   quarantinedTo: string,
 ): Promise<number | null> {
   const dir = quarantinedTo.slice(0, quarantinedTo.length - path.length - 1);
-  try {
-    const reason = QuarantineReason.safeParse(
-      JSON.parse(await folder.readText(`${dir}/reason.json`)),
-    );
-    return reason.success
-      ? (reason.data.files.find((file) => file.path === path)?.schemaVersion ?? null)
-      : null;
-  } catch {
-    return null;
-  }
+  const reason = await readQuarantineReason(folder, dir);
+  return reason?.files.find((file) => file.path === path)?.schemaVersion ?? null;
 }

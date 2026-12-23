@@ -5,6 +5,8 @@ import {
   RepairList,
   RepairResult,
   RestoreSourceItem,
+  RestoreSourceRefSchema,
+  RevealHow,
   type WorkspaceSession,
 } from '@career-aid/core';
 import { z } from 'zod';
@@ -14,12 +16,6 @@ import type { createTrpc } from './trpc';
 /** Issue ids are built from data-folder paths (core's `issueId`): bounded, never empty. */
 const issueId = z.string().min(1).max(4096);
 const byId = z.strictObject({ id: issueId });
-const name = z.string().min(1).max(256);
-
-const source = z.union([
-  z.strictObject({ kind: z.literal('backup'), name }),
-  z.strictObject({ kind: z.literal('commit'), id: name }),
-]);
 
 export function repairRouter(
   { router, query, mutation }: ReturnType<typeof createTrpc>,
@@ -36,7 +32,10 @@ export function repairRouter(
       ({ input }) => repair.restoreSources(input.id),
     ),
     restore: mutation(
-      { input: z.strictObject({ id: issueId, source: source.optional() }), output: RepairResult },
+      {
+        input: z.strictObject({ id: issueId, source: RestoreSourceRefSchema.optional() }),
+        output: RepairResult,
+      },
       ({ input }) => repair.restore(input.id, input.source),
     ),
     revalidate: mutation({ input: byId, output: RepairResult }, ({ input }) =>
@@ -51,7 +50,7 @@ export function repairRouter(
     ),
     reveal: mutation(
       {
-        input: z.strictObject({ id: issueId, how: z.enum(['open', 'show']) }),
+        input: z.strictObject({ id: issueId, how: RevealHow }),
         output: RepairResult,
       },
       ({ input }) => repair.reveal(input.id, input.how),

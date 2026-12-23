@@ -13,6 +13,7 @@ import {
   type FixResult,
   type RestoreSourceRef,
   applyFix,
+  isRestoreIssue,
   pathRestoreSources,
   restorePath,
   restoreSources,
@@ -42,6 +43,7 @@ import {
   actionsFor,
   allFindings,
   carryQuarantined,
+  isReferenceIssue,
   issueId,
   putBack,
   revealTarget,
@@ -56,6 +58,7 @@ import type {
   RepairOutcome,
   RepairResult,
   RestoreSourceItem,
+  RevealHow,
   SessionState,
   StartProblem,
   UiLanguage,
@@ -68,7 +71,6 @@ export const LOCALE_FOR_LANGUAGE: Readonly<Record<UiLanguage, LocalePreset>> = {
 };
 
 export type FolderPurpose = 'create' | 'open';
-export type RevealHow = 'open' | 'show';
 
 export interface WorkspaceDeps {
   platform: Platform;
@@ -143,6 +145,9 @@ interface Current {
   /** Ids of the issues the person discarded; they stay hidden while the folder is open. */
   dismissed: Set<string>;
 }
+
+/** What a fix needs, with the open the session holds the write lock of. */
+type Fixing = FixDeps & { opened: OpenedFolder };
 
 const NO_FINDINGS: Findings = { files: [], references: [], conflicts: [] };
 
@@ -363,11 +368,11 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
       ...(held && { lock: held }),
     });
     if (result.outcome === 'opened') {
-      const findings = await carryQuarantined(result.lock.folder, was.findings.files, {
-        files: result.issues,
-        references: result.references,
-        conflicts: result.conflicts,
-      });
+      const findings = await carryQuarantined(
+        result.lock.folder,
+        was.findings.files,
+        findingsOf(result),
+      );
       const issues = countsOf({ findings, dismissed: was.dismissed });
       const next: OpenFolderState = {
         ...state,
@@ -428,19 +433,19 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
     return actionsFor(issue, readOnly).includes(action) ? issue : 'not-allowed';
   }
 
-  /** What a fix needs; null without the write lock. */
-  function fixDeps(): FixDeps | null {
+  /** What a fix needs, with the open it came from; null without the write lock. */
+  function fixDeps(): Fixing | null {
     const opened = current?.opened;
     if (opened?.lock.mode !== 'write') return null;
     const { lock, repository, backups, history } = opened;
-    return { platform, lock, repository, backups, history };
+    return { platform, lock, repository, backups, history, opened };
   }
 
   /** Run a repair action on the issue with `id`, in the queue. */
   const act = (
     id: string,
     action: RepairAction,
-    run: (issue: Found, deps: FixDeps | null) => Promise<RepairOutcome>,
+    run: (issue: Found, deps: Fixing | null) => Promise<RepairOutcome>,
   ) =>
     serial(async () => {
       const issue = issueFor(id, action);
@@ -448,15 +453,15 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
       return repairResult(await run(issue, fixDeps()));
     });
 
+  const recheckOutcome = async (outcome: RepairOutcome): Promise<RepairOutcome> =>
+    (await recheck()) === 'closed' ? 'closed' : outcome;
+
   /** A fix's answer; written or stale, the folder is checked again. */
   async function afterFix(result: FixResult): Promise<RepairOutcome> {
     log(`repair: ${result.outcome}`);
     if (result.outcome === 'no-source' || result.outcome === 'blocked') return result.outcome;
-    return (await recheck()) === 'closed' ? 'closed' : result.outcome;
+    return recheckOutcome(result.outcome);
   }
-
-  const recheckOutcome = async (outcome: RepairOutcome): Promise<RepairOutcome> =>
-    (await recheck()) === 'closed' ? 'closed' : outcome;
 
   async function createAt(root: string, language: UiLanguage): Promise<ActionResult> {
     let made;
@@ -591,50 +596,37 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
     repair: {
       list: () => serial(() => Promise.resolve(repairList())),
 
+      // `actionsFor` gates each action; the kind checks below only narrow the type.
       applyFix: (id) =>
-        act(id, 'apply-fix', async (issue, fix) => {
-          if (!fix || issue.kind === 'invalid-file' || issue.kind === 'conflict-copy') {
-            return 'not-allowed';
-          }
-          return afterFix(await applyFix(fix, issue));
-        }),
+        act(id, 'apply-fix', async (issue, fix) =>
+          fix && isReferenceIssue(issue) ? afterFix(await applyFix(fix, issue)) : 'not-allowed',
+        ),
 
       restoreSources: (id) =>
         serial(async () => {
           const issue = issueFor(id, 'restore');
           const fix = fixDeps();
           if (typeof issue === 'string' || !fix) return null;
-          let sources;
-          if (issue.kind === 'invalid-file') sources = await pathRestoreSources(fix, issue.path);
-          else if (
-            issue.kind === 'missing-job' ||
-            issue.kind === 'snapshot-file-missing' ||
-            issue.kind === 'snapshot-file-changed'
-          )
-            sources = await restoreSources(fix, issue);
-          else return null;
-          return sources.map(({ at, ...ref }) => ({ ...ref, at: at.toISOString() }));
+          const sources =
+            issue.kind === 'invalid-file'
+              ? await pathRestoreSources(fix, issue.path)
+              : isRestoreIssue(issue)
+                ? await restoreSources(fix, issue)
+                : null;
+          return sources?.map(({ at, ...ref }) => ({ ...ref, at: at.toISOString() })) ?? null;
         }),
 
       restore: (id, source) =>
         act(id, 'restore', async (issue, fix) => {
+          const options = source ? { source } : {};
           if (!fix) return 'not-allowed';
           if (issue.kind === 'invalid-file') {
-            return afterFix(
-              await restorePath(fix, issue.path, {
-                quarantined: issue.quarantinedTo !== null,
-                ...(source && { source }),
-              }),
-            );
+            const quarantined = issue.quarantinedTo !== null;
+            return afterFix(await restorePath(fix, issue.path, { quarantined, ...options }));
           }
-          if (
-            issue.kind === 'missing-job' ||
-            issue.kind === 'snapshot-file-missing' ||
-            issue.kind === 'snapshot-file-changed'
-          ) {
-            return afterFix(await applyFix(fix, issue, source ? { source } : {}));
-          }
-          return 'not-allowed';
+          return isRestoreIssue(issue)
+            ? afterFix(await applyFix(fix, issue, options))
+            : 'not-allowed';
         }),
 
       revalidate: (id) =>
@@ -642,12 +634,11 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
           if (!fix || issue.kind !== 'invalid-file' || issue.quarantinedTo === null) {
             return recheckOutcome('checked');
           }
-          const target = current?.opened?.manifest.schemaVersion;
           const result = await putBack(
             {
               lock: fix.lock,
               history: fix.history,
-              target: target ?? 1,
+              target: fix.opened.manifest.schemaVersion,
               ...(deps.openOptions?.migrations && { migrations: deps.openOptions.migrations }),
             },
             issue,
@@ -658,12 +649,11 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
               return recheckOutcome('applied');
             case 'still-invalid': {
               if (current) {
-                const updated = { ...result.failure, kind: issue.kind, path: issue.path };
+                const { kind, path, quarantinedTo } = issue;
+                const updated = { ...result.failure, kind, path, quarantinedTo };
                 current.findings = {
                   ...current.findings,
-                  files: current.findings.files.map((file) =>
-                    file === issue ? { ...updated, quarantinedTo: issue.quarantinedTo } : file,
-                  ),
+                  files: current.findings.files.map((file) => (file === issue ? updated : file)),
                 };
               }
               return 'still-invalid';
@@ -701,11 +691,11 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
         // Found in the queue, opened outside it: the system's editor may take a while to start.
         const target = await serial(async () => {
           const issue = issueFor(id, how);
-          const folder = current?.opened?.lock.folder;
           if (typeof issue === 'string') return issue;
-          if (!current || !folder) return 'not-found';
-          const path = await revealTarget(folder, issue, how);
-          return path === null ? 'not-found' : { root: current.state.root, path };
+          if (!current?.opened) return 'not-found';
+          const { root } = current.state;
+          const path = await revealTarget(current.opened.lock.folder, issue, how);
+          return path === null ? 'not-found' : { root, path };
         });
         if (typeof target === 'string') return repairResult(target);
         const ok = await deps.reveal(target.root, target.path, how).catch((error: unknown) => {

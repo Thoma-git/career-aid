@@ -47,6 +47,12 @@ export type FixResult =
 
 export type RestoreIssue = Extract<ReferenceIssue, { fix: RestoreFileFix }>;
 
+/** A reference issue whose fix is a restore. */
+export const isRestoreIssue = (issue: { kind: string }): issue is RestoreIssue =>
+  issue.kind === 'missing-job' ||
+  issue.kind === 'snapshot-file-missing' ||
+  issue.kind === 'snapshot-file-changed';
+
 const STALE = { outcome: 'stale' } as const;
 
 /**
@@ -89,11 +95,10 @@ async function holding(
   path: string,
   accept: Accept,
 ): Promise<RestoreSource[]> {
-  const sources: RestoreSource[] = [];
-  for (const source of await candidates(deps, path)) {
-    if (await holds(deps, source, path, accept)) sources.push(source);
-  }
-  return sources;
+  const pool = await candidates(deps, path);
+  // Each check reads one entry of one zip or commit; they run side by side.
+  const held = await Promise.all(pool.map((source) => holds(deps, source, path, accept)));
+  return pool.filter((_, i) => held[i]);
 }
 
 /** A snapshot file's copy must have the recorded hash (spec §9); a job file any. */
