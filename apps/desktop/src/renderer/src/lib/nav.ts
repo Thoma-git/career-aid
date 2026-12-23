@@ -31,7 +31,7 @@ export interface NavItem {
   /** The key pressed with Ctrl (⌘ on macOS). */
   shortcut?: string;
   /** In the sidebar only while the open folder has issues, with their count (IA §2); the palette always lists it. */
-  hidden?: true;
+  issueCount?: true;
   /** Current only on this exact route; others stay current on their detail pages (IA §3). */
   exact?: true;
 }
@@ -66,7 +66,7 @@ export const NAV_GROUPS: { label?: Label; items: NavItem[] }[] = [
   },
   {
     items: [
-      { label: (t) => t('nav.repair'), to: '/repair', icon: WrenchIcon, hidden: true },
+      { label: (t) => t('nav.repair'), to: '/repair', icon: WrenchIcon, issueCount: true },
       { label: (t) => t('nav.settings'), to: '/settings', icon: SettingsIcon, shortcut: ',' },
     ],
   },

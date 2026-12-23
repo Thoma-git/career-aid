@@ -26,9 +26,7 @@ import {
   ItemMedia,
   ItemTitle,
 } from '@/components/ui/item';
-import { type Feedback, fieldPath, shownActions } from '@/lib/repair';
-
-type CardFeedback = Extract<Feedback, { where: 'card' }>['what'];
+import { type CardFeedback, fieldPath, shownActions } from '@/lib/repair';
 
 export function RepairIssueCard({
   issue,
@@ -38,7 +36,7 @@ export function RepairIssueCard({
 }: {
   issue: RepairIssue;
   /** What the last action on this issue left to say, if anything. */
-  feedback: CardFeedback | 'failed' | null;
+  feedback: CardFeedback | null;
   /** An action is running: every button waits, but keeps its focus. */
   busy: boolean;
   run: (action: RepairAction) => void;
@@ -160,7 +158,7 @@ function actionLabel(action: Exclude<RepairAction, 'discard'>, t: TFunction): st
   }
 }
 
-function cardText(feedback: CardFeedback | 'failed', t: TFunction): string {
+function cardText(feedback: CardFeedback, t: TFunction): string {
   switch (feedback) {
     case 'noSource':
       return t('repair.card.noSource');

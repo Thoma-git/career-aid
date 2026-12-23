@@ -5,7 +5,7 @@ import { queryOptions, type QueryClient } from '@tanstack/react-query';
 
 import { trpc } from '@/trpc';
 
-import { issueTotal, repairListQuery } from './repair';
+import { issueTotal } from './repair';
 
 export const workspaceStateQuery = queryOptions({
   queryKey: ['workspace', 'state'],
@@ -26,12 +26,7 @@ export async function applyResult(client: QueryClient, result: ActionResult): Pr
   } else if (result.outcome === 'still-locked' || result.outcome === 'nothing-to-do') {
     // The folder that was open stays open, perhaps with a new reason: ask again.
     await client.invalidateQueries({ queryKey: workspaceStateQuery.queryKey });
-  } else {
-    return;
   }
-  // The issues may be another folder's, or offer only what a read-only folder allows: never show
-  // them from the cache. A mounted Repair Center fetches them again.
-  await client.resetQueries({ queryKey: repairListQuery.queryKey });
 }
 
 /** What the one banner at the top of the shell is about (IA §5): read-only before demo. */

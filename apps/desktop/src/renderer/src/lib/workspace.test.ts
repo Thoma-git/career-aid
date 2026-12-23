@@ -5,7 +5,6 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@/trpc', () => ({ trpc: {} }));
 
 const { applyResult, bannerFor, pageAfterOpen, workspaceStateQuery } = await import('./workspace');
-const { repairListQuery } = await import('./repair');
 
 const holder = {
   app: 'career-aid' as const,
@@ -76,20 +75,6 @@ describe('applyResult', () => {
     });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: workspaceStateQuery.queryKey });
   });
-
-  it.each([
-    ['opened', { outcome: 'opened', state: open(), warnings: [] }],
-    ['still-locked', { outcome: 'still-locked', reason: { kind: 'held-here', holder } }],
-    ['nothing-to-do', { outcome: 'nothing-to-do' }],
-  ] as const)(
-    "drops the cached repair list after %s: it may be another folder's, or read-only",
-    async (_name, result) => {
-      const client = new QueryClient();
-      client.setQueryData(repairListQuery.queryKey, { issues: [], readOnly: true });
-      await applyResult(client, result);
-      expect(client.getQueryData(repairListQuery.queryKey)).toBeUndefined();
-    },
-  );
 
   it('leaves the state alone for a result that opened nothing', async () => {
     const client = new QueryClient();

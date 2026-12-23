@@ -1,7 +1,7 @@
 // The Repair Center (IA #28, wireframe 28, spec §4, decision 0043): every issue the open found,
 // with its actions. A resolved issue leaves the list and one status line says what happened; a
 // failure stays on its card. The rest of the app keeps working, so nothing here blocks navigation.
-import type { RepairAction, RepairResult } from '@career-aid/core';
+import type { OpenFolderState, RepairAction, RepairResult } from '@career-aid/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
@@ -13,25 +13,19 @@ import { PageHeader } from '@/components/app/page-header';
 import { RepairIssueCard } from '@/components/app/repair-issue';
 import { Button } from '@/components/ui/button';
 import { navItem } from '@/lib/nav';
-import { type Feedback, feedbackFor, type PageAction, repairListQuery } from '@/lib/repair';
+import { type CardFeedback, feedbackFor, type PageFeedback, repairListKey } from '@/lib/repair';
 import { workspaceStateQuery } from '@/lib/workspace';
 import { trpc } from '@/trpc';
 
 export const Route = createFileRoute('/repair')({ component: RepairCenter });
 
-type PageFeedback = Extract<Feedback, { where: 'page' }>['what'];
-type CardFeedback = Extract<Feedback, { where: 'card' }>['what'] | 'failed';
+/** Revalidate all in the header, or an action on one issue. */
+type Run = { action: 'revalidate-all' } | { action: RepairAction; id: string };
 
-interface Run {
-  action: PageAction;
-  /** The issue; absent for Revalidate all. */
-  id?: string;
-}
-
-function call({ action, id = '' }: Run): Promise<RepairResult> {
+function call(run: Run): Promise<RepairResult> {
+  if (run.action === 'revalidate-all') return trpc.repair.revalidateAll.mutate();
+  const { action, id } = run;
   switch (action) {
-    case 'revalidate-all':
-      return trpc.repair.revalidateAll.mutate();
     case 'apply-fix':
       return trpc.repair.applyFix.mutate({ id });
     // The newest backup or commit holding the file (owner's choice, 2026-12-23).
@@ -49,10 +43,17 @@ function call({ action, id = '' }: Run): Promise<RepairResult> {
 }
 
 function RepairCenter() {
+  // The root route lets no page in the shell render without an open folder.
+  const { data: state } = useQuery(workspaceStateQuery);
+  return state?.status === 'open' ? <RepairPage folder={state} /> : null;
+}
+
+function RepairPage({ folder }: { folder: OpenFolderState }) {
   const { t } = useTranslation();
   const client = useQueryClient();
   const navigate = useNavigate();
-  const list = useQuery(repairListQuery);
+  const listKey = repairListKey(folder);
+  const list = useQuery({ queryKey: listKey, queryFn: () => trpc.repair.list.query() });
   const [page, setPage] = useState<{ what: PageFeedback; left: number } | null>(null);
   const [card, setCard] = useState<{ id: string; what: CardFeedback } | null>(null);
 
@@ -63,26 +64,27 @@ function RepairCenter() {
       setCard(null);
     },
     onSuccess: async (result, run) => {
-      client.setQueryData(repairListQuery.queryKey, result.list);
-      // The sidebar's count, the read-only banner and a closed folder are in the session's state.
-      await client.invalidateQueries({ queryKey: workspaceStateQuery.queryKey });
+      client.setQueryData(listKey, result.list);
       const feedback = feedbackFor(run.action, result.outcome);
-      if (feedback?.where === 'closed') {
-        await navigate({ to: '/welcome' });
-      } else if (feedback?.where === 'page') {
+      if (feedback?.where === 'page') {
         setPage({ what: feedback.what, left: result.list.issues.length });
-      } else if (feedback?.where === 'card' && run.id !== undefined) {
+      } else if (feedback?.where === 'card' && 'id' in run) {
         setCard({ id: run.id, what: feedback.what });
+      }
+      // The sidebar's count, the read-only banner and a closed folder are in the session's state.
+      const refreshed = client.invalidateQueries({ queryKey: workspaceStateQuery.queryKey });
+      if (feedback?.where === 'closed') {
+        await refreshed;
+        await navigate({ to: '/welcome' });
       }
     },
     onError: (_error, run) => {
-      if (run.id !== undefined) setCard({ id: run.id, what: 'failed' });
+      if ('id' in run) setCard({ id: run.id, what: 'failed' });
       else setPage(null);
     },
   });
-  const allFailed = repair.isError && repair.variables.id === undefined;
+  const allFailed = repair.isError && repair.variables.action === 'revalidate-all';
 
-  const issues = list.data?.issues ?? [];
   const title = navItem('/repair').label(t);
   return (
     <>
@@ -108,7 +110,7 @@ function RepairCenter() {
       </p>
       {list.isError && <p role="alert">{t('workspace.failed')}</p>}
       {list.data &&
-        (issues.length === 0 ? (
+        (list.data.issues.length === 0 ? (
           <EmptyState
             icon={navItem('/repair').icon}
             title={t('repair.empty.title')}
@@ -120,7 +122,7 @@ function RepairCenter() {
               {list.data.readOnly ? t('repair.introReadOnly') : t('repair.intro')}
             </p>
             <div role="list" className="flex flex-col gap-3">
-              {issues.map((issue) => (
+              {list.data.issues.map((issue) => (
                 <RepairIssueCard
                   key={issue.id}
                   issue={issue}

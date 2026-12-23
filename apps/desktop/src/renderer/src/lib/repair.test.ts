@@ -1,9 +1,7 @@
 import type { OpenFolderState, RepairIssue } from '@career-aid/core';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-vi.mock('@/trpc', () => ({ trpc: {} }));
-
-const { feedbackFor, fieldPath, issueTotal, shownActions } = await import('./repair');
+import { feedbackFor, fieldPath, issueTotal, repairListKey, shownActions } from './repair';
 
 const open = (issues: OpenFolderState['issues']): OpenFolderState => ({
   status: 'open',
@@ -22,6 +20,21 @@ describe('issueTotal', () => {
   it('is 0 with no folder open or no state yet', () => {
     expect(issueTotal({ status: 'none', lastFolder: null })).toBe(0);
     expect(issueTotal(undefined)).toBe(0);
+  });
+});
+
+describe('repairListKey', () => {
+  const folder = open({ files: 1, references: 0, conflicts: 0 });
+
+  it('changes with the folder and with read-only, never with the counts', () => {
+    const key = repairListKey(folder);
+    expect(repairListKey({ ...folder, root: '/home/jane/other' })).not.toEqual(key);
+    expect(
+      repairListKey({ ...folder, readOnly: { kind: 'newer-schema', found: 99, supported: 1 } }),
+    ).not.toEqual(key);
+    expect(repairListKey({ ...folder, issues: { files: 0, references: 0, conflicts: 0 } })).toEqual(
+      key,
+    );
   });
 });
 

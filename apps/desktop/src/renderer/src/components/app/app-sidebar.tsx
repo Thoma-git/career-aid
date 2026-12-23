@@ -35,7 +35,7 @@ function NavLink({ item, count }: { item: NavItem; count?: number | undefined })
         <Icon aria-hidden className="size-4 shrink-0" />
         <span className={`flex-1 whitespace-nowrap ${COLLAPSED}`}>{label}</span>
         {count !== undefined && (
-          <Badge variant="secondary" className="collapsed:sr-only">
+          <Badge variant="secondary" className={COLLAPSED}>
             <span aria-hidden>{count}</span>
             <span className="sr-only">{t('repair.left', { count })}</span>
           </Badge>
@@ -91,11 +91,10 @@ export function AppSidebar() {
             )}
             <ul className="flex flex-col gap-0.5" aria-label={label?.(t)}>
               {items
-                // The one hidden item, the Repair Center, shows while issues exist (IA §2).
-                .filter((item) => !item.hidden || issues > 0)
+                .filter((item) => !item.issueCount || issues > 0)
                 .map((item) => (
                   <li key={item.to}>
-                    <NavLink item={item} count={item.hidden ? issues : undefined} />
+                    <NavLink item={item} count={item.issueCount ? issues : undefined} />
                   </li>
                 ))}
             </ul>
