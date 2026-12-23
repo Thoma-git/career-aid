@@ -6,10 +6,12 @@
   "banner": {
     "createOwn": "Eigenen Arbeitsbereich erstellen",
     "demo": "Beispieldaten. Änderungen gehen beim Schliessen der App verloren.",
+    "dismissSync": "Verstanden",
     "heldElsewhere": "Schreibgeschützt geöffnet: career-aid auf {{host}} hat diesen Ordner offen.",
     "heldHere": "Schreibgeschützt geöffnet: Ein anderes career-aid auf diesem Computer hat diesen Ordner offen.",
     "newerSchema": "Schreibgeschützt geöffnet: Eine neuere Version von career-aid hat diesen Ordner gespeichert. Aktualisieren Sie die App, um Änderungen zu machen.",
     "stillLocked": "Er wird dort noch genutzt. Schliessen Sie ihn im anderen career-aid und versuchen Sie es erneut.",
+    "sync": "Dieser Arbeitsbereich liegt in einem {{service}}-Ordner. Öffnen Sie ihn in career-aid immer nur auf einem Computer.",
     "takeOver": "Übernehmen"
   },
   "cvs": {
@@ -190,18 +192,28 @@
   "settings": {
     "about": "Über",
     "appearance": "Darstellung",
-    "language": "Sprache"
+    "language": "Sprache",
+    "workspaces": "Arbeitsbereiche"
   },
   "sidebar": {
     "aiOff": "KI aus",
-    "localOnly": "Nur lokal",
-    "noWorkspace": "Kein Arbeitsbereich geöffnet"
+    "localOnly": "Nur lokal"
   },
   "statistics": {
     "empty": {
       "description": "Die Statistik beginnt, sobald Sie sich auf einige Stellen beworben haben.",
       "title": "Noch keine Statistik"
     }
+  },
+  "switcher": {
+    "create": "Neuen Arbeitsbereich erstellen …",
+    "demoFolder": "Beispieldaten",
+    "hint": "Arbeitsbereich wechseln oder verwalten",
+    "lastOpened": "Zuletzt geöffnet am {{date, datetime(dateStyle: medium)}}",
+    "manage": "Arbeitsbereiche verwalten",
+    "openAnother": "Anderen Ordner öffnen …",
+    "openNow": "Jetzt geöffnet",
+    "workspaces": "Arbeitsbereiche"
   },
   "theme": {
     "dark": "Dunkel",
@@ -299,6 +311,27 @@
     "title": "Ihre Stellensuche, an einem Ort"
   },
   "workspace": {
-    "failed": "career-aid konnte das nicht tun. Ihre Daten bleiben unverändert; versuchen Sie es erneut."
+    "close": "Schliessen",
+    "failed": "career-aid konnte das nicht tun. Ihre Daten bleiben unverändert; versuchen Sie es erneut.",
+    "notice": {
+      "notKnown": {
+        "description": "Öffnen Sie seinen Ordner erneut mit «Anderen Ordner öffnen …».",
+        "title": "Dieser Arbeitsbereich ist nicht mehr in der Liste"
+      }
+    },
+    "opening": "Arbeitsbereich wird geöffnet …",
+    "switching": "{{name}} wird geöffnet …",
+    "windowTitle": "{{name}} — {{app}}"
+  },
+  "workspaces": {
+    "description": "Jeder Arbeitsbereich ist ein Datenordner. Beim Wechseln wird der offene geschlossen und der nächste vor dem Öffnen geprüft.",
+    "forget": "Vergessen",
+    "forgetHint": "Vergessen entfernt ihn nur aus dieser Liste. Sein Ordner und seine Dateien bleiben, wo sie sind.",
+    "none": "Noch keine Arbeitsbereiche. Die Beispieldaten stehen nicht in dieser Liste; erstellen oder öffnen Sie einen eigenen Ordner.",
+    "show": "Im Dateimanager zeigen",
+    "showFailed": "career-aid konnte diesen Ordner nicht im Dateimanager öffnen. Vielleicht wurde er verschoben.",
+    "switch": "Wechseln",
+    "title": "Arbeitsbereiche",
+    "unreadable": "career-aid konnte die Liste der Arbeitsbereiche nicht lesen. Versuchen Sie es später erneut."
   }
 }

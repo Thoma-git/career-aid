@@ -30,6 +30,7 @@ export async function testWorkspace(picks: (string | null)[] = []) {
     Promise.resolve(picks.shift() ?? null),
   );
   const reveal = vi.fn<WorkspaceDeps['reveal']>(() => Promise.resolve(true));
+  const showFolder = vi.fn<WorkspaceDeps['showFolder']>(() => Promise.resolve(true));
   const session = createWorkspaceSession({
     platform,
     config: await loadAppConfig(platform),
@@ -48,6 +49,7 @@ export async function testWorkspace(picks: (string | null)[] = []) {
     },
     log: () => undefined,
     reveal,
+    showFolder,
   });
-  return { platform, pickFolder, reveal, session };
+  return { platform, pickFolder, reveal, showFolder, session };
 }

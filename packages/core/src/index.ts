@@ -281,6 +281,8 @@ export {
 export {
   ActionResult,
   ForgetOutcome,
+  ShowOutcome,
+  TakeOverTarget,
   IssueCounts,
   KnownWorkspace,
   OpenFolderState,

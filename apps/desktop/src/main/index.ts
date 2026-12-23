@@ -24,7 +24,7 @@ import { startIpcHandler } from './ipc/handler';
 import { appDirsFor } from './platform/app-dirs';
 import { createDemoCopy, discardDemoCopy } from './platform/demo-copy';
 import { createNodePlatform } from './platform/node-platform';
-import { revealPathFor } from './platform/reveal';
+import { folderToShow, revealPathFor } from './platform/reveal';
 import { sandboxRefusal } from './sandbox-guard';
 import { showWhenReady } from './show-window';
 import { startupFailure } from './startup-failure';
@@ -121,6 +121,14 @@ async function startWorkspace(): Promise<WorkspaceSession> {
         return true;
       }
       return (await shell.openPath(target)) === '';
+    },
+    // A known folder, checked by the session, shown in its parent: opening it could start a
+    // program (a macOS app bundle is a folder too).
+    showFolder: async (root) => {
+      const target = await folderToShow(root);
+      if (target === null) return false;
+      shell.showItemInFolder(target);
+      return true;
     },
   });
   // Not awaited: the window opens meanwhile, and `workspace.state` waits for it.

@@ -22,7 +22,7 @@ export interface RouterDeps {
 }
 
 /** Where a renderer error was caught (renderer/src/lib/error-reporting.ts). */
-const RENDERER_ERROR_SOURCES = ['window', 'rejection', 'route'] as const;
+const RENDERER_ERROR_SOURCES = ['window', 'rejection', 'route', 'subscription'] as const;
 
 const errorWord = z.string().regex(ERROR_WORD);
 

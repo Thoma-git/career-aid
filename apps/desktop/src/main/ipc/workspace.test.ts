@@ -50,7 +50,9 @@ describe('workspace procedures', () => {
     await expect(caller.workspace.recreateManifest({ language: 'en' })).resolves.toEqual({
       outcome: 'nothing-to-do',
     });
-    await expect(caller.workspace.takeOver()).resolves.toEqual({ outcome: 'nothing-to-do' });
+    await expect(caller.workspace.takeOver({ target: 'open' })).resolves.toEqual({
+      outcome: 'nothing-to-do',
+    });
   });
 
   it.each([
@@ -72,7 +74,7 @@ describe('workspace procedures', () => {
   });
 
   it('list known folders, switch to one and forget the other', async () => {
-    const { caller, platform } = await callerWith(['/home/jane/a', '/home/jane/b']);
+    const { caller, platform, showFolder } = await callerWith(['/home/jane/a', '/home/jane/b']);
     await caller.workspace.create({ language: 'en' });
     platform.advance(1_000);
     await caller.workspace.create({ language: 'en' });
@@ -84,6 +86,9 @@ describe('workspace procedures', () => {
       outcome: 'opened',
       state: { root: '/home/jane/a' },
     });
+    await expect(caller.workspace.show({ path: '/home/jane/b' })).resolves.toBe('shown');
+    expect(showFolder).toHaveBeenCalledWith('/home/jane/b');
+    await expect(caller.workspace.show({ path: '/etc' })).resolves.toBe('not-known');
     await expect(caller.workspace.forget({ path: '/home/jane/a' })).resolves.toBe('is-open');
     await expect(caller.workspace.forget({ path: '/home/jane/b' })).resolves.toBe('forgotten');
     await expect(caller.workspace.switchTo({ path: '/etc' })).resolves.toEqual({
@@ -96,12 +101,15 @@ describe('workspace procedures', () => {
     ['an empty path', { path: '' }],
     ['an extra key', { path: '/home/jane/a', open: true }],
     ['no input', undefined],
-  ])('refuse %s for switchTo and forget as BAD_REQUEST', async (_name, input) => {
+  ])('refuse %s for switchTo, forget and show as BAD_REQUEST', async (_name, input) => {
     const { caller } = await callerWith();
-    const switchTo = caller.workspace.switchTo as (input: unknown) => Promise<unknown>;
-    const forget = caller.workspace.forget as (input: unknown) => Promise<unknown>;
+    const { switchTo, forget, show } = caller.workspace as unknown as Record<
+      'switchTo' | 'forget' | 'show',
+      (input: unknown) => Promise<unknown>
+    >;
     await expect(switchTo(input)).rejects.toMatchObject({ code: 'BAD_REQUEST' });
     await expect(forget(input)).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+    await expect(show(input)).rejects.toMatchObject({ code: 'BAD_REQUEST' });
   });
 });
 

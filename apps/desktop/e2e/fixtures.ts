@@ -141,10 +141,14 @@ type Violation = Awaited<ReturnType<AxeBuilder['analyze']>>['violations'][number
 /**
  * axe's WCAG 2.2 AA findings for the page. Legacy mode runs axe inside the page: Electron can't open
  * the helper page axe's default mode uses for cross-origin frames, and the CSP allows no frames.
+ * Base UI's focus guards are left out: while a popup is open, it puts empty `aria-hidden` spans
+ * with `tabindex="0"` at its edges, which pass focus straight on to the popup or the trigger, so a
+ * screen reader never lands on them. axe can't tell them from content, and nothing else is skipped.
  */
 export async function accessibilityViolations(page: Page): Promise<Violation[]> {
   const results = await new AxeBuilder({ page })
     .setLegacyMode(true)
+    .exclude('[data-base-ui-focus-guard]')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze();
   return results.violations;

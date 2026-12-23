@@ -2,7 +2,7 @@ import { createFileRoute, redirect } from '@tanstack/react-router';
 
 import { SETTINGS_PAGES } from '@/lib/nav';
 
-// Settings opens on its first page until Workspaces exists (M1, IA §3).
+// Settings opens on its first page, Workspaces (IA §3).
 
 export const Route = createFileRoute('/settings/')({
   beforeLoad: () => {

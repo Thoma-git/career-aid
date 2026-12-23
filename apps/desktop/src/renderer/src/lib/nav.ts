@@ -85,6 +85,7 @@ export function navItem(to: NavPath): NavItem {
  * IA §4 #29 lists nine; the others arrive with their milestones (decisions 0023, 0024).
  */
 export const SETTINGS_PAGES = [
+  { to: '/settings/workspaces', label: (t) => t('settings.workspaces') },
   { to: '/settings/language', label: (t) => t('settings.language') },
   { to: '/settings/appearance', label: (t) => t('settings.appearance') },
   { to: '/settings/about', label: (t) => t('settings.about') },

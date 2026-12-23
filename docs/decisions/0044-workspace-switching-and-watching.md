@@ -34,3 +34,4 @@ Spec §15 says the sidebar shows the active workspace (the spec's "profile", dec
 - Watcher updates arrive outside the session's queue and are applied in it, one at a time. An update from a watcher already closed is dropped.
 - A fix still checks the whole folder again (decision 0043); the watcher's updates don't replace that yet.
 - M1.16b adds the switcher's menu and Settings → Workspaces on top of these procedures; neither sends a path that isn't in the list.
+- M1.16b added `workspace.show({ path })`: it shows a listed folder in the file manager, in its parent folder (main process, only while it is a folder; opening it could start a program, as a macOS app bundle is a folder), so Settings → Workspaces sends no path that isn't in the list either. `takeOver` now names its target, `open` (the read-only folder's banner) or `offered` (the folder a failed open or switch offered it for): with the shell open, both can be waiting at once.

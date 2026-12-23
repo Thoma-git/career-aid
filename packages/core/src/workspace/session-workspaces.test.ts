@@ -65,6 +65,7 @@ async function setup({ config: wrap = (store) => store, wait = true }: Setup = {
   const config = await loadAppConfig(platform);
   const picks: string[] = [];
   const log = vi.fn<(line: string) => void>();
+  const showFolder = vi.fn<(root: string) => Promise<boolean>>(() => Promise.resolve(true));
   const session = createWorkspaceSession({
     platform,
     config: wrap(config),
@@ -83,6 +84,7 @@ async function setup({ config: wrap = (store) => store, wait = true }: Setup = {
     },
     log,
     reveal: () => Promise.resolve(true),
+    showFolder,
   });
   const changes: WorkspaceChange['changed'][] = [];
   session.onChange(({ changed }) => changes.push(changed));
@@ -106,7 +108,7 @@ async function setup({ config: wrap = (store) => store, wait = true }: Setup = {
     await flush();
     await session.state();
   };
-  return { platform, config, session, changes, open, outside, log };
+  return { platform, config, session, changes, open, outside, log, showFolder };
 }
 
 const hasLock = (platform: InMemoryPlatform, root: string) =>
@@ -220,6 +222,29 @@ describe('workspaces: forgetting', () => {
     await expect(session.forget(A)).resolves.toBe('is-open');
     await expect(session.forget(B)).resolves.toBe('not-known');
     expect((await session.known()).map((k) => k.path)).toEqual([A]);
+  });
+});
+
+describe('workspaces: showing a folder', () => {
+  it('shows a known folder in the file manager, open or not', async () => {
+    const { session, open, showFolder } = await setup();
+    await open(B);
+    await open(A);
+    await expect(session.show(B)).resolves.toBe('shown');
+    await expect(session.show(A)).resolves.toBe('shown');
+    expect(showFolder.mock.calls).toEqual([[B], [A]]);
+  });
+
+  it('answers not-known for an unlisted path, and show-failed when the system could not', async () => {
+    const { session, open, showFolder, log } = await setup();
+    await open(A);
+    await expect(session.show(B)).resolves.toBe('not-known');
+    expect(showFolder).not.toHaveBeenCalled();
+    showFolder.mockResolvedValueOnce(false);
+    await expect(session.show(A)).resolves.toBe('show-failed');
+    showFolder.mockRejectedValueOnce(new Error('no file manager'));
+    await expect(session.show(A)).resolves.toBe('show-failed');
+    expect(log.mock.calls.flat().join('\n')).not.toContain(A);
   });
 });
 

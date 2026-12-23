@@ -1,28 +1,30 @@
 // Welcome / first run (IA #1, spec §4 "First run", decision 0041): outside the shell. Pick the UI
 // language, then create, open or try the example data. Every outcome that isn't an open folder
 // shows inline under the choice that caused it, never as a dialog (wireframe 01).
-import type { ActionResult, CreateFolderErrorCode, StartProblem } from '@career-aid/core';
+import type { StartProblem } from '@career-aid/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { TriangleAlertIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { ActionButton, type NoticeAction } from '@/components/app/action-button';
 import { LanguageSwitch } from '@/components/app/language-switch';
+import { NoticeAlert, type WorkspaceNotice } from '@/components/app/workspace-notice';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { APP_MONOGRAM, APP_NAME } from '@/lib/app-name';
-import { getLanguage } from '@/lib/language';
 import { systemInfoQuery } from '@/lib/system';
-import { applyResult, pageAfterOpen, workspaceStateQuery } from '@/lib/workspace';
-import { trpc } from '@/trpc';
+import {
+  applyResult,
+  pageAfterOpen,
+  runWorkspaceAction,
+  workspaceStateQuery,
+} from '@/lib/workspace';
 
 export const Route = createFileRoute('/welcome')({ component: Welcome });
 
 type Choice = 'create' | 'open' | 'demo';
 type Action = 'create' | 'open' | 'openDemo' | 'recreateManifest' | 'takeOver';
-type NextPage = '/' | '/repair';
 
 /** Which choice a notice shows under. */
 const CHOICE: Record<Action, Choice> = {
@@ -33,24 +35,8 @@ const CHOICE: Record<Action, Choice> = {
   takeOver: 'open',
 };
 
-/** What the last action left to say: a result that opened nothing, a warning, or a failure. */
-type Notice = { from: Action } & (
-  | { kind: 'result'; result: Exclude<ActionResult, { outcome: 'opened' | 'cancelled' }> }
-  | { kind: 'git-remote'; next: NextPage }
-  | { kind: 'failed' }
-);
-
-function run(action: Action): Promise<ActionResult> {
-  const language = getLanguage();
-  switch (action) {
-    case 'create':
-      return trpc.workspace.create.mutate({ language });
-    case 'recreateManifest':
-      return trpc.workspace.recreateManifest.mutate({ language });
-    default:
-      return trpc.workspace[action].mutate();
-  }
-}
+/** What the last action left to say, and under which choice. */
+type Notice = { from: Action } & WorkspaceNotice;
 
 type T = ReturnType<typeof useTranslation>['t'];
 
@@ -64,7 +50,7 @@ function Welcome() {
 
   const action = useMutation({
     mutationKey: ['workspace', 'welcome'],
-    mutationFn: run,
+    mutationFn: (kind: Action) => runWorkspaceAction({ kind }),
     onMutate: () => {
       setNotice(null);
     },
@@ -228,150 +214,6 @@ function ChoiceCard({
       {children}
     </section>
   );
-}
-
-function NoticeAlert({
-  notice,
-  busy,
-  onAction,
-  onContinue,
-}: {
-  notice: Notice;
-  busy: boolean;
-  onAction: (action: 'recreateManifest' | 'takeOver') => void;
-  onContinue: (to: NextPage) => void;
-}) {
-  const { t } = useTranslation();
-  const { title, description, action } = noticeText(t, notice, {
-    recreate: {
-      label: t('welcome.notice.manifest.action'),
-      run: () => {
-        onAction('recreateManifest');
-      },
-      busy,
-    },
-    takeOver: {
-      label: t('banner.takeOver'),
-      run: () => {
-        onAction('takeOver');
-      },
-      busy,
-    },
-    continue: (to) => ({
-      label: t('welcome.notice.gitRemote.action'),
-      run: () => {
-        onContinue(to);
-      },
-      busy: false,
-    }),
-  });
-
-  return (
-    <Alert className="border-feedback-warning-border bg-feedback-warning-bg">
-      <TriangleAlertIcon aria-hidden className="text-feedback-warning-fg" />
-      <AlertTitle>{title}</AlertTitle>
-      {(description ?? action) && (
-        <AlertDescription className="flex flex-col items-start gap-2 text-foreground-secondary">
-          {description && <span>{description}</span>}
-          {action && <ActionButton action={action} />}
-        </AlertDescription>
-      )}
-    </Alert>
-  );
-}
-
-interface NoticeText {
-  title: string;
-  description?: string;
-  action?: NoticeAction;
-}
-
-function noticeText(
-  t: T,
-  notice: Notice,
-  actions: {
-    recreate: NoticeAction;
-    takeOver: NoticeAction;
-    continue: (to: NextPage) => NoticeAction;
-  },
-): NoticeText {
-  if (notice.kind === 'failed') return { title: t('workspace.failed') };
-  if (notice.kind === 'git-remote') {
-    return {
-      title: t('welcome.notice.gitRemote.title'),
-      description: t('welcome.notice.gitRemote.description'),
-      action: actions.continue(notice.next),
-    };
-  }
-  const { result } = notice;
-  switch (result.outcome) {
-    case 'refused':
-      return refusedText(t, result.code);
-    case 'not-a-data-folder':
-      return {
-        title: t('welcome.notice.notADataFolder.title'),
-        description: t('welcome.notice.notADataFolder.description'),
-      };
-    case 'manifest-missing':
-      return {
-        title: t('welcome.notice.manifestMissing.title'),
-        description: t('welcome.notice.manifest.description'),
-        action: actions.recreate,
-      };
-    case 'manifest-invalid':
-      return {
-        title: t('welcome.notice.manifestInvalid.title'),
-        description: t('welcome.notice.manifest.description'),
-        action: actions.recreate,
-      };
-    case 'in-use':
-      return {
-        title: t('welcome.notice.inUse.title'),
-        description: t('welcome.notice.inUse.description'),
-      };
-    case 'locked-needs-migration':
-    case 'still-locked':
-      return {
-        title:
-          result.reason.kind === 'held-elsewhere'
-            ? t('welcome.notice.locked.elsewhere', { host: result.reason.holder.hostname })
-            : t('welcome.notice.locked.here'),
-        description: t('welcome.notice.locked.description'),
-        action: actions.takeOver,
-      };
-    case 'nothing-to-do':
-      return { title: t('welcome.notice.nothingToDo') };
-  }
-}
-
-function refusedText(t: T, code: CreateFolderErrorCode): NoticeText {
-  switch (code) {
-    case 'inside-app':
-      return {
-        title: t('welcome.notice.refused.insideApp.title'),
-        description: t('welcome.notice.refused.insideApp.description'),
-      };
-    case 'not-empty':
-      return {
-        title: t('welcome.notice.refused.notEmpty.title'),
-        description: t('welcome.notice.refused.notEmpty.description'),
-      };
-    case 'already-data-folder':
-      return {
-        title: t('welcome.notice.refused.alreadyDataFolder.title'),
-        description: t('welcome.notice.refused.alreadyDataFolder.description'),
-      };
-    case 'not-a-directory':
-      return {
-        title: t('welcome.notice.refused.notADirectory.title'),
-        description: t('welcome.notice.refused.notADirectory.description'),
-      };
-    case 'locked':
-      return {
-        title: t('welcome.notice.refused.locked.title'),
-        description: t('welcome.notice.refused.locked.description'),
-      };
-  }
 }
 
 function lastFolderText(t: T, problem: StartProblem): string {

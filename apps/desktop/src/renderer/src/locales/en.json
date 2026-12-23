@@ -6,10 +6,12 @@
   "banner": {
     "createOwn": "Create your own workspace",
     "demo": "Example data. Changes are thrown away when you close the app.",
+    "dismissSync": "Got it",
     "heldElsewhere": "Opened read-only: career-aid on {{host}} has this folder open.",
     "heldHere": "Opened read-only: another career-aid on this computer has this folder open.",
     "newerSchema": "Opened read-only: a newer version of career-aid saved this folder. Update the app to make changes.",
     "stillLocked": "It's still in use there. Close it in the other career-aid, then try again.",
+    "sync": "This workspace is in a {{service}} folder. Open it in career-aid on one computer at a time.",
     "takeOver": "Take over"
   },
   "cvs": {
@@ -190,18 +192,28 @@
   "settings": {
     "about": "About",
     "appearance": "Appearance",
-    "language": "Language"
+    "language": "Language",
+    "workspaces": "Workspaces"
   },
   "sidebar": {
     "aiOff": "AI off",
-    "localOnly": "Local only",
-    "noWorkspace": "No workspace open"
+    "localOnly": "Local only"
   },
   "statistics": {
     "empty": {
       "description": "Statistics start once you've applied to a few jobs.",
       "title": "No statistics yet"
     }
+  },
+  "switcher": {
+    "create": "Create a new workspace…",
+    "demoFolder": "Example data",
+    "hint": "Switch or manage workspaces",
+    "lastOpened": "Last opened {{date, datetime(dateStyle: medium)}}",
+    "manage": "Manage workspaces",
+    "openAnother": "Open another folder…",
+    "openNow": "Open now",
+    "workspaces": "Workspaces"
   },
   "theme": {
     "dark": "Dark",
@@ -299,6 +311,27 @@
     "title": "Your job search, in one place"
   },
   "workspace": {
-    "failed": "career-aid couldn't do that. Your data is unchanged; try again."
+    "close": "Close",
+    "failed": "career-aid couldn't do that. Your data is unchanged; try again.",
+    "notice": {
+      "notKnown": {
+        "description": "Open its folder again with “Open another folder…”.",
+        "title": "This workspace is no longer in the list"
+      }
+    },
+    "opening": "Opening the workspace…",
+    "switching": "Opening {{name}}…",
+    "windowTitle": "{{name}} — {{app}}"
+  },
+  "workspaces": {
+    "description": "Each workspace is one data folder. Switching closes the open one and checks the next before it opens.",
+    "forget": "Forget",
+    "forgetHint": "Forget only removes it from this list. Its folder and files stay where they are.",
+    "none": "No workspaces yet. The example data isn't listed here; create or open a folder of your own.",
+    "show": "Show in file manager",
+    "showFailed": "career-aid couldn't open this folder in the file manager. It may have moved.",
+    "switch": "Switch",
+    "title": "Workspaces",
+    "unreadable": "career-aid couldn't read the list of workspaces. Try again later."
   }
 }

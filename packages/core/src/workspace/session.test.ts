@@ -49,6 +49,7 @@ async function setup({
     },
     log,
     reveal,
+    showFolder: () => Promise.resolve(true),
     ...(openOptions && { openOptions }),
   };
   return {
@@ -331,7 +332,7 @@ describe('workspace session: recreate manifest', () => {
       outcome: 'in-use',
       reason: { kind: 'held-here', holder: { pid: 4242 } },
     });
-    await expect(session.takeOver()).resolves.toEqual({ outcome: 'nothing-to-do' });
+    await expect(session.takeOver('offered')).resolves.toEqual({ outcome: 'nothing-to-do' });
   });
 
   it('has nothing to recreate without such an open first', async () => {
@@ -349,7 +350,7 @@ describe('workspace session: a held lock', () => {
       outcome: 'opened',
       state: { readOnly: { kind: 'held-here', holder: { pid: 4242 } } },
     });
-    await expect(session.takeOver()).resolves.toMatchObject({
+    await expect(session.takeOver('open')).resolves.toMatchObject({
       outcome: 'opened',
       state: { root: '/d', readOnly: null },
     });
@@ -375,9 +376,49 @@ describe('workspace session: a held lock', () => {
       found: SCHEMA_VERSION,
       supported: SCHEMA_VERSION + 1,
     });
-    await expect(session.takeOver()).resolves.toMatchObject({
+    await expect(session.takeOver('offered')).resolves.toMatchObject({
       outcome: 'opened',
       state: { readOnly: null },
+    });
+  });
+
+  it('takes over the folder offered, or the read-only folder open, as asked', async () => {
+    const { session, platform } = await setup({
+      picks: ['/r', '/d', '/r', '/d'],
+      openOptions: {
+        target: SCHEMA_VERSION + 1,
+        migrations: [
+          { to: SCHEMA_VERSION + 1, description: 'test', manifest: (m) => m, files: {} },
+        ],
+      },
+    });
+    // /r is already at the target version, so its held lock only makes it read-only.
+    const r = await existing(platform, '/r', 'Read only');
+    const manifest = JSON.parse(await r.readText('career-aid.json')) as Record<string, unknown>;
+    await r.writeAtomic(
+      'career-aid.json',
+      JSON.stringify({ ...manifest, schemaVersion: SCHEMA_VERSION + 1 }),
+    );
+    await lockByOther(platform, '/r');
+    await existing(platform, '/d');
+    await lockByOther(platform, '/d');
+    await expect(session.open()).resolves.toMatchObject({
+      outcome: 'opened',
+      state: { root: '/r', readOnly: { kind: 'held-here' } },
+    });
+    await expect(session.open()).resolves.toMatchObject({ outcome: 'locked-needs-migration' });
+    // The banner of the folder still open asks for that folder, even with an offer waiting.
+    await expect(session.takeOver('open')).resolves.toMatchObject({
+      outcome: 'opened',
+      state: { root: '/r', readOnly: null },
+    });
+    await lockByOther(platform, '/r');
+    await session.close();
+    await expect(session.open()).resolves.toMatchObject({ state: { root: '/r' } });
+    await expect(session.open()).resolves.toMatchObject({ outcome: 'locked-needs-migration' });
+    await expect(session.takeOver('offered')).resolves.toMatchObject({
+      outcome: 'opened',
+      state: { root: '/d', readOnly: null },
     });
   });
 
@@ -388,7 +429,7 @@ describe('workspace session: a held lock', () => {
     await session.open();
     const other = { app: 'career-aid', pid: 5151, hostname: 'elsewhere', startedAt: NOW } as const;
     await folder.writeAtomic(LOCK_PATH, lockText(other));
-    await expect(session.takeOver()).resolves.toMatchObject({
+    await expect(session.takeOver('open')).resolves.toMatchObject({
       outcome: 'still-locked',
       reason: { kind: 'held-elsewhere', holder: { pid: 5151 } },
     });
@@ -401,7 +442,7 @@ describe('workspace session: a held lock', () => {
     const { session, platform } = await setup({ picks: ['/d'] });
     await existing(platform, '/d');
     await session.open();
-    await expect(session.takeOver()).resolves.toEqual({ outcome: 'nothing-to-do' });
+    await expect(session.takeOver('open')).resolves.toEqual({ outcome: 'nothing-to-do' });
   });
 });
 
@@ -454,6 +495,7 @@ describe('workspace session: the demo', () => {
       },
       log: () => undefined,
       reveal: () => Promise.resolve(true),
+      showFolder: () => Promise.resolve(true),
     });
     await expect(broken.openDemo()).resolves.toMatchObject({ outcome: 'manifest-missing' });
     expect(discard).toHaveBeenCalledWith(DEMO);

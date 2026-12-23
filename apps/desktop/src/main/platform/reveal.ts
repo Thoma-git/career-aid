@@ -1,8 +1,9 @@
 // "Open in system editor" and "Show in file manager" from the Repair Center (decision 0043). Core
 // names a file relative to the open data folder; it is opened only if it really lies inside that
 // folder once links are followed, and "open" only for the text formats data files use, so a
-// folder's content can never make the app start a program.
-import { realpath } from 'node:fs/promises';
+// folder's content can never make the app start a program. Settings → Workspaces shows a known
+// data folder in its parent folder, only while it is a folder.
+import { realpath, stat } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 
 import { type RevealHow, dataPathSegments } from '@career-aid/core';
@@ -34,6 +35,16 @@ export async function revealPathFor(
     return how === 'open' && !openable(target) ? null : target;
   } catch {
     // An invalid path, or nothing there.
+    return null;
+  }
+}
+
+/** The real path of `root` if it is a folder, else null. */
+export async function folderToShow(root: string): Promise<string | null> {
+  try {
+    const real = await realpath(root);
+    return (await stat(real)).isDirectory() ? real : null;
+  } catch {
     return null;
   }
 }
