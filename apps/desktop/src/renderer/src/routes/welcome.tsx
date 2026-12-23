@@ -42,6 +42,8 @@ function run(action: Action): Promise<ActionResult> {
       return trpc.workspace.create.mutate({ language });
     case 'recreateManifest':
       return trpc.workspace.recreateManifest.mutate({ language });
+    case 'takeOver':
+      return trpc.workspace.takeOver.mutate({ target: 'offered' });
     default:
       return trpc.workspace[action].mutate();
   }

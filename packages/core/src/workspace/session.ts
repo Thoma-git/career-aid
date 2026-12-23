@@ -58,6 +58,7 @@ import type {
   ForgetOutcome,
   ShowOutcome,
   SwitchResult,
+  TakeOverTarget,
   IssueCounts,
   KnownWorkspace,
   OpenFolderState,
@@ -121,8 +122,12 @@ export interface WorkspaceSession {
   openDemo(): Promise<ActionResult>;
   /** Write a new manifest for the folder the last open found without a usable one, and open it. */
   recreateManifest(language: UiLanguage): Promise<ActionResult>;
-  /** Take the lock of the last `locked-needs-migration`, else of the open read-only folder. */
-  takeOver(): Promise<ActionResult>;
+  /**
+   * Take the lock of the open read-only folder (`open`, its banner), or of the folder the last
+   * `locked-needs-migration` offered it for (`offered`, that notice). The caller names it, since
+   * both can be waiting at once.
+   */
+  takeOver(target: TakeOverTarget): Promise<ActionResult>;
   /** Save pending history, release the lock, discard a demo copy. Nothing open is fine. */
   close(): Promise<void>;
   /** The app config's folders, newest first, the open one marked (decision 0044). */
@@ -752,16 +757,14 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
         return reopened;
       }),
 
-    takeOver: () =>
+    takeOver: (target) =>
       serial(async () => {
-        // A pending take-over is newer than the open folder: an open that succeeds clears it.
-        if (pending?.kind === 'take-over') {
-          return takeOverLock(pending.root, pending.lock, false);
-        }
-        if (current?.opened?.lock.mode === 'read-only') {
+        if (target === 'open') {
+          if (current?.opened?.lock.mode !== 'read-only') return { outcome: 'nothing-to-do' };
           return takeOverLock(current.state.root, current.opened.lock, current.state.demo);
         }
-        return { outcome: 'nothing-to-do' };
+        if (pending?.kind !== 'take-over') return { outcome: 'nothing-to-do' };
+        return takeOverLock(pending.root, pending.lock, false);
       }),
 
     close: () =>

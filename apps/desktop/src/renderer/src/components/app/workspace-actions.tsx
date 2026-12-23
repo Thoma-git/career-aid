@@ -47,9 +47,11 @@ function run(action: WorkspaceAction): Promise<SwitchResult> {
       return trpc.workspace.create.mutate({ language: getLanguage() });
     case 'recreateManifest':
       return trpc.workspace.recreateManifest.mutate({ language: getLanguage() });
-    case 'open':
     case 'takeOver':
-      return trpc.workspace[action.kind].mutate();
+      // Offered by the notice of an open that didn't work, not the open folder's banner.
+      return trpc.workspace.takeOver.mutate({ target: 'offered' });
+    case 'open':
+      return trpc.workspace.open.mutate();
   }
 }
 

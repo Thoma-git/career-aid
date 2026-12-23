@@ -122,6 +122,10 @@ export type KnownWorkspace = z.infer<typeof KnownWorkspace>;
 export const ForgetOutcome = z.enum(['forgotten', 'not-known', 'is-open']);
 export type ForgetOutcome = z.infer<typeof ForgetOutcome>;
 
+/** Which lock `takeOver()` takes: the open read-only folder's, or the one a failed open offered. */
+export const TakeOverTarget = z.enum(['open', 'offered']);
+export type TakeOverTarget = z.infer<typeof TakeOverTarget>;
+
 /** `show()`: opened in the file manager, the system couldn't, or not listed. */
 export const ShowOutcome = z.enum(['shown', 'show-failed', 'not-known']);
 export type ShowOutcome = z.infer<typeof ShowOutcome>;

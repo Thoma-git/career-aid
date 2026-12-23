@@ -5,6 +5,7 @@ import type { KnownWorkspace, ShowOutcome } from '@career-aid/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { FolderOpenIcon, FolderPlusIcon } from 'lucide-react';
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useWorkspaceAction, useWorkspaceBusy } from '@/components/app/workspace-actions';
@@ -83,7 +84,8 @@ function WorkspaceRow({ workspace }: { workspace: KnownWorkspace }) {
     // Forgotten, already gone, or opened meanwhile: the list says which.
     onSettled: () => client.invalidateQueries({ queryKey: knownWorkspacesQuery.queryKey }),
   });
-  const titleId = `workspace-${workspace.path}`;
+  // A path can hold spaces, which would split `aria-labelledby` into several ids.
+  const titleId = useId();
   const feedback = show.isError || forget.isError ? 'failed' : showFeedback(show.data);
 
   return (

@@ -50,7 +50,9 @@ describe('workspace procedures', () => {
     await expect(caller.workspace.recreateManifest({ language: 'en' })).resolves.toEqual({
       outcome: 'nothing-to-do',
     });
-    await expect(caller.workspace.takeOver()).resolves.toEqual({ outcome: 'nothing-to-do' });
+    await expect(caller.workspace.takeOver({ target: 'open' })).resolves.toEqual({
+      outcome: 'nothing-to-do',
+    });
   });
 
   it.each([

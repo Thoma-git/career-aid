@@ -2,7 +2,7 @@
 // names a file relative to the open data folder; it is opened only if it really lies inside that
 // folder once links are followed, and "open" only for the text formats data files use, so a
 // folder's content can never make the app start a program. Settings → Workspaces shows a known
-// data folder itself, only while it is a folder.
+// data folder in its parent folder, only while it is a folder.
 import { realpath, stat } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 
@@ -39,7 +39,7 @@ export async function revealPathFor(
   }
 }
 
-/** The real path of `root` if it is a folder, else null: opening a file could start a program. */
+/** The real path of `root` if it is a folder, else null. */
 export async function folderToShow(root: string): Promise<string | null> {
   try {
     const real = await realpath(root);

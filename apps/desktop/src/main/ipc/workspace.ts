@@ -10,6 +10,7 @@ import {
   SessionState,
   ShowOutcome,
   SwitchResult,
+  TakeOverTarget,
   UiLanguage,
   WorkspaceChange,
   type WorkspaceSession,
@@ -71,7 +72,10 @@ export function workspaceRouter(
     recreateManifest: mutation({ input: language, output: ActionResult }, ({ input }) =>
       session.recreateManifest(input.language),
     ),
-    takeOver: mutation({ input: z.void(), output: ActionResult }, () => session.takeOver()),
+    takeOver: mutation(
+      { input: z.strictObject({ target: TakeOverTarget }), output: ActionResult },
+      ({ input }) => session.takeOver(input.target),
+    ),
     close: mutation({ input: z.void(), output: z.void() }, () => session.close()),
     known: query({ input: z.void(), output: z.array(KnownWorkspace) }, () => session.known()),
     switchTo: mutation({ input: knownPath, output: SwitchResult }, ({ input }) =>

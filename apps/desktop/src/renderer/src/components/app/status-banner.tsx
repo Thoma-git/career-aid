@@ -32,7 +32,7 @@ function BannerAlert({ banner }: { banner: Banner }) {
 
   const takeOver = useMutation({
     mutationKey: ['workspace', 'takeOver'],
-    mutationFn: () => trpc.workspace.takeOver.mutate(),
+    mutationFn: () => trpc.workspace.takeOver.mutate({ target: 'open' }),
     onSuccess: async (result) => {
       await applyResult(client, result);
       // Opened in full: its files may need the Repair Center, like any other open.

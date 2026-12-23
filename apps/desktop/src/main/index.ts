@@ -122,10 +122,13 @@ async function startWorkspace(): Promise<WorkspaceSession> {
       }
       return (await shell.openPath(target)) === '';
     },
-    // A known folder, checked by the session; opened only while it is a folder.
+    // A known folder, checked by the session, shown in its parent: opening it could start a
+    // program (a macOS app bundle is a folder too).
     showFolder: async (root) => {
       const target = await folderToShow(root);
-      return target !== null && (await shell.openPath(target)) === '';
+      if (target === null) return false;
+      shell.showItemInFolder(target);
+      return true;
     },
   });
   // Not awaited: the window opens meanwhile, and `workspace.state` waits for it.
