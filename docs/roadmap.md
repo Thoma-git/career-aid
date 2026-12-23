@@ -4,7 +4,7 @@ Started 2026-12-08 · Owner: Thoma-git · Decisions: [0012](decisions/0012-roadm
 
 This is the single place that tracks progress from an empty repository to a polished v1.0. The spec says **what** to build; this file says **in which order, in which steps, and how each step is checked**. Evidence (spike results, demo notes) goes to [`milestones.md`](milestones.md); decisions go to [`decisions/`](decisions/).
 
-> **▶ Current step:** M1.16 — Profiles
+> **▶ Current step:** M1.16b — Workspaces UI
 
 ---
 
@@ -222,7 +222,8 @@ Spec §4, §5, §15 (profiles, locale presets), §17 M1. 🔒
 - [x] **M1.15a** · M · Apply suggested fixes (added on 2026-12-19, decision 0037), in core: `restore-file` from a backup or the version history, `remove-reference` from a CV variant, `set-id` to the folder or file name; each re-reads the file first and writes under the lock. 🔒 — 2026-12-23, PR #78
 - [x] **M1.15b** · M · Repair service (split from M1.15 on 2026-12-23, decision 0043), in core and IPC: the session keeps the open's issues (quarantined files kept until resolved), each with an id and its allowed actions; `repair.*` procedures take an issue id, never a path: list, apply the suggested fix, restore sources, restore, revalidate one or all (the folder checked again under the lock it holds), discard after confirmation (a conflict copy moved to the quarantine), open in the system editor and show in the file manager (main process, inside the folder only). 🔒 — 2026-12-23, PR #79
 - [x] **M1.15c** · M · Repair Center UI: each issue with what is wrong, the file, and its actions (open in system editor, restore from backup, revalidate, accept suggested fix, discard after explicit confirmation); sidebar item with the count while issues exist; the rest of the app stays usable. E2E: open a corrupted fixture → Repair Center → fix an issue. — 2026-12-23, PR #80
-- [ ] **M1.16** · M · Profiles: switcher in the sidebar, clean close (lock released on switch and on quit) and full validation on open, the watcher started after each open with its updates sent over a subscription and `reopen-needed` handled (moved from M1.14, decision 0041), the one-time sync note, window title + accent stripe per profile, remove-from-list never deletes files.
+- [x] **M1.16a** · M · Workspaces in core and IPC (split from M1.16 on 2026-12-23, decision 0044): the known folders with their accent colour (app config, picked automatically), switch to a known folder (the current one stays open until the next has opened), forget a folder (never its files; not the open one); the watcher started after each open and closed before the lock goes, its updates kept in the Repair Center's findings, `reopen-needed` checking the folder again; the one-time sync note in the state until dismissed; a `workspace.changes` subscription with signals only. 🔒 — 2026-12-23, PR #81
+- [ ] **M1.16b** · M · Workspaces UI: the switcher menu in the sidebar (known workspaces, Open another folder…, Create a new workspace…, Manage workspaces), a progress state while switching, window title `<name> — career-aid` from the page title, accent stripe on the switcher and the window's top edge, the sync note banner, a minimal Settings → Workspaces page (switch, forget, show in file manager); the renderer reloads on `workspace.changes`. E2E: switch between two workspaces, the first one's lock released.
 - [ ] **M1.17** · S · Jane Doe grows: manifest, profile and criteria filled; folder validated in CI.
 - [ ] **M1.gate** · M · Spec §17 M1 criteria · E2E: create folder, refuse repo path, open demo, open a corrupted fixture → Repair Center, switch profiles · `/security-review` · 👤 demo · tag v0.2.0 · retro.
 

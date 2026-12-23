@@ -3,7 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { jsonText } from '../json';
 import { InMemoryPlatform } from '../platform/in-memory-platform';
 import { type DataFolder, FileError, wrapFolder } from '../platform/platform';
-import { APP_CONFIG_FILE, APP_CONFIG_VERSION, AppConfig, loadAppConfig } from './app-config';
+import {
+  APP_CONFIG_FILE,
+  APP_CONFIG_VERSION,
+  AppConfig,
+  WORKSPACE_ACCENTS,
+  loadAppConfig,
+} from './app-config';
 
 const CONFIG_DIR = '/config/career-aid';
 
@@ -47,6 +53,7 @@ describe('loadAppConfig', () => {
       path: '/home/jane/friend',
       displayName: 'Max Muster',
       lastOpenedAt: '2026-12-19T10:01:00.000Z',
+      accent: 'teal',
     });
     const saved = await savedConfig(platform);
     expect(saved.schemaVersion).toBe(APP_CONFIG_VERSION);
@@ -60,6 +67,55 @@ describe('loadAppConfig', () => {
       path: '/home/jane/career-aid',
       displayName: 'Jane D.',
     });
+  });
+
+  it('gives each new folder the accent the fewest folders use, and keeps it', async () => {
+    const platform = newPlatform();
+    const config = await loadAppConfig(platform);
+    // The palette's order decides a tie: indigo first.
+    expect(config.accentFor('/a')).toBe('indigo');
+    await config.recordOpen('/a', 'A');
+    platform.advance(1_000);
+    await config.recordOpen('/b', 'B');
+    expect(config.folders().map((f) => f.accent)).toEqual(['teal', 'indigo']);
+    // Opened again, a folder keeps its colour.
+    await config.recordOpen('/a', 'A');
+    expect(config.accentFor('/a')).toBe('indigo');
+    // Forgetting a folder frees its colour for the next new one.
+    await config.remove('/a');
+    expect(config.accentFor('/c')).toBe('indigo');
+    for (const path of ['/c', '/d', '/e', '/f', '/g', '/h', '/i']) {
+      await config.recordOpen(path, path);
+    }
+    expect(new Set(config.folders().map((f) => f.accent)).size).toBe(WORKSPACE_ACCENTS.length);
+    // All eight used once: the ninth starts over.
+    expect(config.accentFor('/j')).toBe('indigo');
+  });
+
+  it('gives an entry saved without an accent one on its next open', async () => {
+    const platform = newPlatform();
+    await configFolder(platform).mkdir('');
+    await configFolder(platform).writeAtomic(
+      APP_CONFIG_FILE,
+      jsonText({
+        app: 'career-aid',
+        schemaVersion: APP_CONFIG_VERSION,
+        folders: [
+          { path: '/a', displayName: 'A', lastOpenedAt: '2026-12-18T10:00:00.000Z' },
+          {
+            path: '/b',
+            displayName: 'B',
+            lastOpenedAt: '2026-12-18T09:00:00.000Z',
+            accent: 'indigo',
+          },
+        ],
+      }),
+    );
+    const config = await loadAppConfig(platform);
+    expect(config.issue).toBeNull();
+    expect(config.accentFor('/a')).toBe('teal');
+    await config.recordOpen('/a', 'A');
+    expect((await savedConfig(platform)).folders.find((f) => f.path === '/a')?.accent).toBe('teal');
   });
 
   it('reads what it wrote', async () => {

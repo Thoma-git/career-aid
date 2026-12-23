@@ -1,12 +1,13 @@
 // The workspace session (spec §4 "First run", decision 0041): the one data folder the app has
 // open, and the welcome screen's ways to get one: create, open, try the example data, recreate a
 // manifest, take over a lock; and the Repair Center's actions on what the open found (decision
-// 0043). Operations run one at a time. Core reaches the folder picker, the demo copy and the
+// 0043); switching between known folders, and the watcher that runs while one is open (decision
+// 0044). Operations run one at a time. Core reaches the folder picker, the demo copy and the
 // system's editor and file manager only through `deps`.
-import type { AppConfigStore } from '../app-config/app-config';
+import type { AppConfigStore, WorkspaceAccent } from '../app-config/app-config';
 import { errorTag } from '../error-tag';
 import { presetFor } from '../locale/presets';
-import { type ClearedLock, type ReadOnlyLock, type WriteLock } from '../platform/lock';
+import { type ClearedLock, LOCK_PATH, type ReadOnlyLock, type WriteLock } from '../platform/lock';
 import { quarantineOne } from '../validation/quarantine';
 import {
   type FixDeps,
@@ -18,7 +19,7 @@ import {
   restorePath,
   restoreSources,
 } from '../validation/fixes';
-import type { DataFolder, Platform } from '../platform/platform';
+import { type DataFolder, type Platform, compareCodeUnits } from '../platform/platform';
 import { createSerial } from '../platform/serial';
 import {
   CreateFolderError,
@@ -31,12 +32,15 @@ import { DEFAULT_THEME_ID } from '../schema/cv';
 import type { LocalePreset } from '../schema/manifest';
 import { Text } from '../schema/shared';
 import {
+  type FileIssue,
   type OpenOptions,
   type OpenResult,
   type OpenedFolder,
   openDataFolder,
 } from '../validation/open-folder';
 import { recreateManifest as recreate } from '../validation/recreate-manifest';
+import type { Repository } from '../repository/repository';
+import { type DataFolderWatcher, type WatcherUpdate, watchDataFolder } from '../watcher/watcher';
 import {
   type Findings,
   type Found,
@@ -51,7 +55,10 @@ import {
 } from './repair';
 import type {
   ActionResult,
+  ForgetOutcome,
+  SwitchResult,
   IssueCounts,
+  KnownWorkspace,
   OpenFolderState,
   RepairAction,
   RepairList,
@@ -62,6 +69,7 @@ import type {
   SessionState,
   StartProblem,
   UiLanguage,
+  WorkspaceChange,
 } from './state';
 
 /** The locale a new data folder gets from the UI language: one of the finished presets. */
@@ -71,6 +79,9 @@ export const LOCALE_FOR_LANGUAGE: Readonly<Record<UiLanguage, LocalePreset>> = {
 };
 
 export type FolderPurpose = 'create' | 'open';
+
+/** The demo's accent stripe: never one a folder of the person's own is likely to have first. */
+const DEMO_ACCENT: WorkspaceAccent = 'graphite';
 
 export interface WorkspaceDeps {
   platform: Platform;
@@ -111,6 +122,16 @@ export interface WorkspaceSession {
   takeOver(): Promise<ActionResult>;
   /** Save pending history, release the lock, discard a demo copy. Nothing open is fine. */
   close(): Promise<void>;
+  /** The app config's folders, newest first, the open one marked (decision 0044). */
+  known(): Promise<KnownWorkspace[]>;
+  /** Open the known folder at `path`; the current one closes once it has opened. */
+  switchTo(path: string): Promise<SwitchResult>;
+  /** Remove a known folder from the list; its files are never touched. Not the open folder. */
+  forget(path: string): Promise<ForgetOutcome>;
+  /** Record the open folder's sync note as shown, and clear it from the state. */
+  dismissSyncNote(): Promise<void>;
+  /** Hear about changes the renderer didn't ask for (the watcher); returns the way to stop. */
+  onChange(listener: (change: WorkspaceChange) => void): () => void;
   /** The Repair Center: what the open found, and the actions on it, by issue id (decision 0043). */
   repair: RepairCenter;
 }
@@ -144,6 +165,8 @@ interface Current {
   findings: Findings;
   /** Ids of the issues the person discarded; they stay hidden while the folder is open. */
   dismissed: Set<string>;
+  /** Keeps the index in step with outside edits (decision 0038); null if it didn't start. */
+  watcher: DataFolderWatcher | null;
 }
 
 /** What a fix needs, with the open the session holds the write lock of. */
@@ -171,6 +194,12 @@ function countsOf({ findings, dismissed }: Pick<Current, 'findings' | 'dismissed
   };
 }
 
+/** The order the open sorts its findings in. */
+const byPath = (a: { path: string }, b: { path: string }) => compareCodeUnits(a.path, b.path);
+
+const sameItems = <T>(a: readonly T[], b: readonly T[]) =>
+  a.length === b.length && a.every((item, i) => item === b[i]);
+
 /** What the last open left to act on. */
 type Pending =
   | { kind: 'recreate'; root: string }
@@ -183,6 +212,15 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
   let current: Current | null = null;
   let pending: Pending = null;
   let lastFolder: Extract<SessionState, { status: 'none' }>['lastFolder'] = null;
+  const listeners = new Set<(change: WorkspaceChange) => void>();
+  /** Counts watcher starts and stops: an update from a watcher no longer running is dropped. */
+  let watchRun = 0;
+
+  const signal = (...changed: WorkspaceChange['changed'][]) => {
+    for (const each of changed) {
+      for (const listener of listeners) listener({ changed: each });
+    }
+  };
 
   const fields = (language: UiLanguage): ManifestFields => {
     const locale = LOCALE_FOR_LANGUAGE[language];
@@ -215,6 +253,7 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
     current = null;
     if (!closing) return;
     const { opened, state } = closing;
+    await unwatch(closing);
     await closing.background;
     if (opened?.lock.mode === 'write') {
       if (!state.demo) await opened.history.flush().catch(failed('history flush'));
@@ -239,9 +278,103 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
       background: opened ? afterOpen(opened, state) : Promise.resolve(),
       findings: opened ? findingsOf(opened) : NO_FINDINGS,
       dismissed: new Set(),
+      watcher: null,
     };
     lastFolder = null;
+    await watch(current);
     return { outcome: 'opened', state, warnings };
+  }
+
+  /**
+   * Where the session writes: the watcher's repository, so its own writes never come back as
+   * outside edits (decision 0044); the open's while no watcher runs.
+   */
+  const repositoryOf = (entry: Current, opened: OpenedFolder): Repository =>
+    entry.watcher?.repository ?? opened.repository;
+
+  /** Start watching the folder `entry` has open; a failure leaves it open without a watcher. */
+  async function watch(entry: Current): Promise<void> {
+    const { opened } = entry;
+    if (!opened) return;
+    const run = ++watchRun;
+    try {
+      entry.watcher = await watchDataFolder({
+        platform,
+        repository: opened.repository,
+        index: opened.index,
+        onUpdate: (update) => {
+          // Applied in the queue, so it never runs in the middle of an operation.
+          serial(() => onWatcherUpdate(run, update)).catch(failed('watcher update'));
+        },
+      });
+    } catch (error) {
+      failed('watcher start')(error);
+    }
+  }
+
+  async function unwatch(entry: Current): Promise<void> {
+    watchRun++;
+    const { watcher } = entry;
+    entry.watcher = null;
+    await watcher?.close().catch(failed('watcher close'));
+  }
+
+  /** Fold a watcher update into the findings, or check the folder again (decision 0044). */
+  async function onWatcherUpdate(run: number, update: WatcherUpdate): Promise<void> {
+    if (run !== watchRun || !current?.opened) return;
+    const entry = current;
+    const { files, conflicts } = entry.findings;
+    /** The file issues without those `drop` matches, whose ids then no longer hide a new issue. */
+    const withoutFiles = (drop: (issue: FileIssue) => boolean) => {
+      const kept: FileIssue[] = [];
+      for (const issue of files) {
+        if (drop(issue)) entry.dismissed.delete(issueId(issue));
+        else kept.push(issue);
+      }
+      return kept;
+    };
+    let nextFiles = files;
+    let nextConflicts = conflicts;
+    switch (update.type) {
+      case 'reopen-needed':
+        log(`watcher: reopen needed${update.path === LOCK_PATH ? ' (lock)' : ''}`);
+        await recheck({ relock: update.path === LOCK_PATH });
+        signal('state', 'issues', 'data');
+        return;
+      case 'error':
+        log(`watcher: error ${update.code}`);
+        return;
+      case 'conflict-copy':
+        if (conflicts.some((c) => c.path === update.path)) return;
+        nextConflicts = [
+          ...conflicts,
+          { kind: 'conflict-copy', path: update.path, original: update.original },
+        ];
+        nextConflicts.sort(byPath);
+        break;
+      case 'conflict-copy-removed':
+        nextConflicts = conflicts.filter((c) => c.path !== update.path);
+        break;
+      // The index took the change (or, for `issue`, dropped the file).
+      case 'updated':
+        nextFiles = withoutFiles((f) => f.path === update.path);
+        signal('data');
+        break;
+      case 'removed':
+        nextFiles = withoutFiles((f) => f.path === update.path && f.quarantinedTo === null);
+        signal('data');
+        break;
+      case 'issue':
+        nextFiles = [...withoutFiles((f) => f.path === update.issue.path), update.issue];
+        nextFiles.sort(byPath);
+        signal('data');
+        break;
+    }
+    if (sameItems(nextFiles, files) && sameItems(nextConflicts, conflicts)) return;
+    entry.findings = { ...entry.findings, files: nextFiles, conflicts: nextConflicts };
+    entry.state = { ...entry.state, issues: countsOf(entry) };
+    // The counts are in the state.
+    signal('issues', 'state');
   }
 
   /**
@@ -254,7 +387,7 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
   ) {
     if (state.demo) return;
     await deps.config
-      .recordOpen(state.root, manifest.profileName)
+      .recordOpen(state.root, manifest.profileName, state.accent)
       .catch(failed('recording the folder'));
     if (lock.mode !== 'write') return;
     if (manifest.versionHistory === true) {
@@ -317,6 +450,7 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
             demo,
             readOnly: result.reason,
             issues: { files: 0, references: 0, conflicts: 0 },
+            ...(await looks(root, demo)),
           },
           null,
           warnings,
@@ -334,12 +468,26 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
             demo,
             readOnly: held.mode === 'read-only' ? held.reason : null,
             issues,
+            ...(await looks(root, demo)),
           },
           result,
           warnings,
         );
       }
     }
+  }
+
+  /** The accent and the sync note of a folder being opened (decision 0044). */
+  async function looks(
+    root: string,
+    demo: boolean,
+  ): Promise<{ accent: WorkspaceAccent; syncNote: OpenFolderState['syncNote'] }> {
+    if (demo) return { accent: DEMO_ACCENT, syncNote: null };
+    const syncNote = await deps.config.syncNote(root).catch((error: unknown) => {
+      failed('sync check')(error);
+      return null;
+    });
+    return { accent: deps.config.accentFor(root), syncNote };
   }
 
   function logOpened(held: OpenedFolder['lock'], issues: IssueCounts, note: string) {
@@ -355,18 +503,35 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
    * resolved; discarded issues stay hidden. A folder that no longer opens is closed, and `state()`
    * says why, as at start.
    */
-  async function recheck(): Promise<'checked' | 'closed'> {
+  async function recheck({ relock = false } = {}): Promise<'checked' | 'closed'> {
     const was = current;
     if (!was?.opened) return 'checked';
     const { opened, state } = was;
+    await unwatch(was);
     await was.background;
-    const held = opened.lock.mode === 'write' ? opened.lock : undefined;
+    let held = opened.lock.mode === 'write' ? opened.lock : undefined;
     // The next open makes a new history: the saves noted so far are committed first.
     if (held && !state.demo) await opened.history.flush().catch(failed('history flush'));
-    const result = await openDataFolder(platform, state.root, {
-      ...deps.openOptions,
-      ...(held && { lock: held }),
-    });
+    // `.lock` went or changed: it may no longer be ours. A release removes only our own, unchanged.
+    if (held && relock) {
+      await held.release().catch(failed('lock release'));
+      held = undefined;
+    }
+    let result: OpenResult;
+    try {
+      // A thrown error releases a lock passed in.
+      result = await openDataFolder(platform, state.root, {
+        ...deps.openOptions,
+        ...(held && { lock: held }),
+      });
+    } catch (error) {
+      failed('data folder check')(error);
+      await closeChecked(state);
+      if (!state.demo) {
+        lastFolder = { name: state.name ?? state.root, path: state.root, problem: 'failed' };
+      }
+      return 'closed';
+    }
     if (result.outcome === 'opened') {
       const findings = await carryQuarantined(
         result.lock.folder,
@@ -392,17 +557,16 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
         state: next,
         background: gotLock ? afterOpen(result, next) : Promise.resolve(),
         findings,
+        watcher: null,
       };
       logOpened(result.lock, issues, ', again');
+      await watch(current);
       return 'checked';
     }
     // Any other outcome released the lock.
     log(`data folder check: ${result.outcome}`);
-    current = null;
-    if (state.demo) {
-      await deps.demo.discard(state.root).catch(failed('demo discard'));
-      return 'closed';
-    }
+    await closeChecked(state);
+    if (state.demo) return 'closed';
     const settled = await settle(result, state.root, { demo: false, warnings: [] });
     if (settled.outcome === 'opened') return 'checked';
     lastFolder = {
@@ -411,6 +575,12 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
       problem: settled.outcome as StartProblem,
     };
     return 'closed';
+  }
+
+  /** Forget a folder whose check didn't open it; its lock is gone already. */
+  async function closeChecked(state: OpenFolderState): Promise<void> {
+    current = null;
+    if (state.demo) await deps.demo.discard(state.root).catch(failed('demo discard'));
   }
 
   function repairList(): RepairList {
@@ -435,10 +605,11 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
 
   /** What a fix needs, with the open it came from; null without the write lock. */
   function fixDeps(): Fixing | null {
-    const opened = current?.opened;
-    if (opened?.lock.mode !== 'write') return null;
-    const { lock, repository, backups, history } = opened;
-    return { platform, lock, repository, backups, history, opened };
+    const entry = current;
+    const opened = entry?.opened;
+    if (!entry || opened?.lock.mode !== 'write') return null;
+    const { lock, backups, history } = opened;
+    return { platform, lock, repository: repositoryOf(entry, opened), backups, history, opened };
   }
 
   /** Run a repair action on the issue with `id`, in the queue. */
@@ -592,6 +763,56 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
         pending = null;
         await closeCurrent();
       }),
+
+    known: () =>
+      serial(() =>
+        Promise.resolve(
+          deps.config.folders().map((folder) => ({
+            path: folder.path,
+            name: folder.displayName,
+            lastOpenedAt: folder.lastOpenedAt,
+            accent: deps.config.accentFor(folder.path),
+            open: current?.state.root === folder.path,
+          })),
+        ),
+      ),
+
+    switchTo: (path) =>
+      serial(async () => {
+        if (!deps.config.folders().some((folder) => folder.path === path)) {
+          return { outcome: 'not-known' };
+        }
+        // Its own lock would make it read-only: it is open already.
+        if (current?.state.root === path) {
+          return { outcome: 'opened', state: current.state, warnings: [] };
+        }
+        return openAt(path);
+      }),
+
+    forget: (path) =>
+      serial(async () => {
+        if (current?.state.root === path) return 'is-open';
+        const removed = await deps.config.remove(path);
+        log(`workspace forgotten: ${String(removed)}`);
+        return removed ? 'forgotten' : 'not-known';
+      }),
+
+    dismissSyncNote: () =>
+      serial(async () => {
+        const entry = current;
+        if (!entry?.state.syncNote) return;
+        // Recorded in the background after the open: only a listed folder can be marked.
+        await entry.background;
+        await deps.config.markSyncNoteShown(entry.state.root).catch(failed('sync note'));
+        entry.state = { ...entry.state, syncNote: null };
+      }),
+
+    onChange: (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
 
     repair: {
       list: () => serial(() => Promise.resolve(repairList())),

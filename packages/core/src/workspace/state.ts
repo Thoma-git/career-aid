@@ -2,7 +2,9 @@
 // their outputs against the same schemas the session's types come from.
 import { z } from 'zod';
 
+import { WorkspaceAccent } from '../app-config/app-config';
 import { LockHeldReason, ReadOnlyReason } from '../platform/lock';
+import { SYNC_SERVICES } from '../platform/sync';
 import { CREATE_FOLDER_ERROR_CODES, CREATE_WARNINGS } from '../repository/create';
 import { Lang } from '../schema/shared';
 
@@ -26,6 +28,10 @@ export const OpenFolderState = z.strictObject({
   /** Why it opened read-only; null when the app can write. */
   readOnly: ReadOnlyReason.nullable(),
   issues: IssueCounts,
+  /** Its accent stripe colour (decision 0044); always graphite for the demo. */
+  accent: WorkspaceAccent,
+  /** The sync service to show the one-time note for, until dismissed; null for none. */
+  syncNote: z.enum(SYNC_SERVICES).nullable(),
 });
 export type OpenFolderState = z.infer<typeof OpenFolderState>;
 
@@ -89,6 +95,39 @@ export const ActionResult = z.union([
   }),
 ]);
 export type ActionResult = z.infer<typeof ActionResult>;
+
+// Workspaces (spec §15 "Multiple profiles", decision 0044).
+
+/** `switchTo()`: an open's outcome, or `not-known` for a path the app config doesn't list. */
+export const SwitchResult = z.union([
+  ActionResult,
+  z.strictObject({ outcome: z.literal('not-known') }),
+]);
+export type SwitchResult = z.infer<typeof SwitchResult>;
+
+/** A data folder the app config lists, for the switcher and Settings → Workspaces. */
+export const KnownWorkspace = z.strictObject({
+  path: z.string(),
+  /** The manifest's `profileName` when it was last opened. */
+  name: z.string(),
+  /** ISO 8601. */
+  lastOpenedAt: z.string(),
+  accent: WorkspaceAccent,
+  /** The folder the session has open now. */
+  open: z.boolean(),
+});
+export type KnownWorkspace = z.infer<typeof KnownWorkspace>;
+
+/** `forget()`: removed from the list (files untouched), not listed, or the open folder (refused). */
+export const ForgetOutcome = z.enum(['forgotten', 'not-known', 'is-open']);
+export type ForgetOutcome = z.infer<typeof ForgetOutcome>;
+
+/**
+ * Something changed without the renderer asking (the watcher, a check it started): the session
+ * state, the Repair Center's list, or the data the index holds. A signal only, never content.
+ */
+export const WorkspaceChange = z.strictObject({ changed: z.enum(['state', 'issues', 'data']) });
+export type WorkspaceChange = z.infer<typeof WorkspaceChange>;
 
 // The Repair Center (spec §4 "Validation on open", decision 0043).
 

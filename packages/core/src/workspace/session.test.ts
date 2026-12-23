@@ -101,6 +101,8 @@ describe('workspace session: create', () => {
         demo: false,
         readOnly: null,
         issues: { files: 0, references: 0, conflicts: 0 },
+        accent: 'indigo',
+        syncNote: null,
       },
     });
     const manifest = JSON.parse(

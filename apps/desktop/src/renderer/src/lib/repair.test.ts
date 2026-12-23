@@ -10,6 +10,8 @@ const open = (issues: OpenFolderState['issues']): OpenFolderState => ({
   demo: false,
   readOnly: null,
   issues,
+  accent: 'indigo',
+  syncNote: null,
 });
 
 describe('issueTotal', () => {
