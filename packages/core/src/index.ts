@@ -134,7 +134,7 @@ export {
   createDataFolder,
 } from './repository/create';
 export { LAYOUT_DIRS, ensureLayout } from './repository/layout';
-export { type FileKey, matchPath, pathFor, postingTextPath } from './repository/paths';
+export { type FileKey, dataKindOf, matchPath, pathFor, postingTextPath } from './repository/paths';
 export {
   type FileInput,
   type FileValue,

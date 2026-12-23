@@ -1,0 +1,38 @@
+# What Jane Doe is looking for (docs/design/persona.md, "What she looks for").
+roles: [Software Engineer, Data Engineer, Data Analyst, ML Engineer]
+keywords: [Python, TypeScript, SQL, data, statistics]
+excludeKeywords: [Senior, Lead]
+seniority: [student, intern]
+workload:
+  minPercent: 40
+  maxPercent: 60
+  strongFitMaxPercent: 80
+location:
+  origin: Luzern, Pilatusplatz
+  maxCommuteMinutes: 60
+  transport: public
+  remote: hybrid-ok
+languagesSpoken: [de, en]
+salary:
+  minimum: 30
+  currency: CHF
+  period: hour
+  basis: actual
+industries:
+  prefer: [public sector, transport, health]
+  avoid: [gambling, arms]
+companies:
+  prefer: []
+  avoid: []
+earliestStart: 2027-02-01
+freeText: >-
+  A working-student role where I can write production code or real analyses, not only tickets, with
+  the option to stay at 100 % after my master's in summer 2027.
+weights:
+  skills: 30
+  interest: 25
+  growth: 15
+  workload: 10
+  commute: 10
+  company: 5
+  seniority-fit: 5

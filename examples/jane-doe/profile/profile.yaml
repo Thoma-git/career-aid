@@ -1,0 +1,377 @@
+# Jane Doe's master profile: a fictional person (docs/design/persona.md). Every value is made up;
+# emails use example.com and the phone number the UK drama range.
+person:
+  firstName: Jane
+  lastName: Doe
+  email: jane.doe@example.com
+  phone: +44 7700 900461
+  address:
+    street: Pilatusstrasse 12
+    postalCode: "6003"
+    city: Luzern
+    country: Schweiz
+  birthDate: 2001-05
+  nationality: Deutschland
+  workPermit: Ausweis B (EU/EFTA)
+headlines:
+  - id: 01M8R9W9Z8JANE000000000101
+    text:
+      de: Informatikstudentin (MSc) | Software und Daten
+      en: Computer Science MSc student | Software and data
+    tags: [software engineering, data]
+summaries:
+  - id: 01M8R9W9Z8JANE000000000102
+    text:
+      de: >-
+        Masterstudentin in Informatik mit Praxis in Full-Stack-Entwicklung (TypeScript, React,
+        PostgreSQL) und Datenanalyse (Python, pandas, scikit-learn). Ich suche eine Werkstudentenstelle,
+        in der ich produktiven Code oder echte Analysen schreibe.
+      en: >-
+        Computer science master's student with hands-on full-stack development (TypeScript, React,
+        PostgreSQL) and data analysis (Python, pandas, scikit-learn). Looking for a working-student role
+        where I write production code or real analyses.
+    tags: [software engineering, data]
+links:
+  - id: 01M8R9W9Z8JANE000000000103
+    kind: github
+    label:
+      de: Git
+      en: Git
+    url: https://git.example.com/janedoe
+    visibility: [cv, portfolio]
+  - id: 01M8R9W9Z8JANE000000000104
+    kind: portfolio
+    label:
+      de: Portfolio
+      en: Portfolio
+    url: https://janedoe.example.com
+    visibility: [cv, portfolio]
+experience:
+  - id: 01M8R9W9Z8JANE000000000201
+    provenance: { source: manual, verified: true, verifiedAt: "2026-12-01T09:30:00+01:00" }
+    organisation: Universität Reusstal
+    role:
+      de: Hilfsassistentin Angewandte Statistik
+      en: Teaching assistant, Applied Statistics
+    location: Luzern
+    start: 2026-02
+    employmentType: teaching-assistant
+    workloadPercent: 20
+    bullets:
+      - id: 01M8R9W9Z8JANE000000000202
+        text:
+          de: Leite wöchentliche Übungen für rund 40 Studierende in Regression und Hypothesentests.
+          en: Run weekly exercise sessions for about 40 students on regression and hypothesis testing.
+        tags: [statistics, teaching, regression]
+        metrics: [about 40 students]
+      - id: 01M8R9W9Z8JANE000000000203
+        text:
+          de: Habe die Übungsblätter von Excel auf Python-Notebooks umgestellt.
+          en: Moved the exercise sheets from Excel to Python notebooks.
+        tags: [python, statistics]
+    tags: [statistics, teaching]
+    visibility: [cv]
+  - id: 01M8R9W9Z8JANE000000000204
+    provenance: { source: manual, verified: true, verifiedAt: "2026-12-01T09:30:00+01:00" }
+    organisation: Quellwerk Software AG
+    role:
+      de: Praktikantin Softwareentwicklung
+      en: Software engineering intern
+    location: Bern
+    start: 2024-08
+    end: 2025-06
+    employmentType: internship
+    workloadPercent: 100
+    description:
+      de: Full-Stack-Entwicklung an einem internen Buchungstool.
+      en: Full-stack work on an internal booking tool.
+    bullets:
+      - id: 01M8R9W9Z8JANE000000000205
+        text:
+          de: Habe eine Kalenderansicht in React und TypeScript gebaut, die das Team täglich nutzt.
+          en: Built a calendar view in React and TypeScript that the team uses daily.
+        tags: [typescript, react, frontend]
+      - id: 01M8R9W9Z8JANE000000000206
+        text:
+          de: Habe langsame PostgreSQL-Abfragen mit Indizes von 4 s auf 300 ms beschleunigt.
+          en: Sped up slow PostgreSQL queries from 4 s to 300 ms with indexes.
+        tags: [sql, postgresql, performance]
+        metrics: [4 s to 300 ms]
+      - id: 01M8R9W9Z8JANE000000000207
+        text:
+          de: Habe eine CI-Pipeline mit automatischen Tests für das Backend eingerichtet.
+          en: Set up a CI pipeline with automated tests for the backend.
+        tags: [ci, testing, node]
+    tags: [software engineering, typescript, react, postgresql]
+    visibility: [cv]
+  - id: 01M8R9W9Z8JANE000000000208
+    provenance: { source: manual, verified: true, verifiedAt: "2026-12-01T09:30:00+01:00" }
+    organisation: Hochschule Aaregg
+    role:
+      de: Werkstudentin IT-Support
+      en: Working student, IT support
+    location: Bern
+    start: 2022-09
+    end: 2024-07
+    employmentType: working-student
+    workloadPercent: 30
+    bullets:
+      - id: 01M8R9W9Z8JANE000000000209
+        text:
+          de: Habe Linux-Arbeitsplätze in den Computerräumen eingerichtet und betreut.
+          en: Set up and maintained Linux workstations in the computer labs.
+        tags: [linux, support]
+    tags: [it support, linux]
+    visibility: [cv]
+education:
+  - id: 01M8R9W9Z8JANE000000000301
+    provenance: { source: manual, verified: true, verifiedAt: "2026-12-01T09:30:00+01:00" }
+    institution: Universität Reusstal
+    degree:
+      de: Master of Science
+      en: Master of Science
+    field:
+      de: Informatik
+      en: Computer Science
+    start: 2025-09
+    expectedEnd: 2027-07
+    courses:
+      - id: 01M8R9W9Z8JANE000000000302
+        name:
+          de: Statistisches Lernen
+          en: Statistical Learning
+        credits: 6
+        tags: [statistics, machine learning]
+      - id: 01M8R9W9Z8JANE000000000303
+        name:
+          de: Data Engineering
+          en: Data Engineering
+        credits: 6
+        tags: [data engineering, sql]
+      - id: 01M8R9W9Z8JANE000000000304
+        name:
+          de: Verteilte Systeme
+          en: Distributed Systems
+        credits: 6
+        tags: [distributed systems]
+      - id: 01M8R9W9Z8JANE000000000305
+        name:
+          de: Angewandte Statistik
+          en: Applied Statistics
+        credits: 6
+        tags: [statistics, regression]
+    bullets: []
+    tags: [computer science, statistics]
+    visibility: [cv]
+  - id: 01M8R9W9Z8JANE000000000306
+    provenance: { source: manual, verified: true, verifiedAt: "2026-12-01T09:30:00+01:00" }
+    institution: Hochschule Aaregg
+    degree:
+      de: Bachelor of Science
+      en: Bachelor of Science
+    field:
+      de: Informatik
+      en: Computer Science
+    start: 2021-09
+    end: 2024-07
+    grade: 5.2 / 6
+    thesis:
+      title:
+        de: Vorhersage von Busverspätungen aus offenen Fahrplandaten
+        en: Predicting bus delays from open timetable data
+    courses: []
+    bullets: []
+    tags: [computer science]
+    visibility: [cv]
+projects:
+  - id: 01M8R9W9Z8JANE000000000401
+    provenance: { source: manual, verified: true, verifiedAt: "2026-12-01T09:30:00+01:00" }
+    name: Transit delay dashboard
+    start: 2024-09
+    repoUrl: https://git.example.com/janedoe/transit-delays
+    description:
+      de: >-
+        Dashboard, das Verspätungen im öffentlichen Verkehr aus offenen Fahrplandaten vorhersagt;
+        führt die Bachelorarbeit weiter.
+      en: >-
+        Dashboard that predicts public-transport delays from open timetable data; continues the
+        bachelor thesis.
+    bullets:
+      - id: 01M8R9W9Z8JANE000000000402
+        text:
+          de: Habe ein Regressionsmodell mit scikit-learn trainiert und in Streamlit visualisiert.
+          en: Trained a regression model with scikit-learn and visualised it in Streamlit.
+        tags: [python, scikit-learn, regression]
+    tech: [Python, pandas, scikit-learn, Streamlit]
+    tags: [data, machine learning]
+    visibility: [cv, portfolio]
+    isWorkSample: true
+  - id: 01M8R9W9Z8JANE000000000403
+    provenance: { source: manual, verified: true, verifiedAt: "2026-12-01T09:30:00+01:00" }
+    name: Climbing gym booking app
+    start: 2025-03
+    description:
+      de: Buchungs-App für einen kleinen Kletterclub.
+      en: Booking app for a small climbing club.
+    bullets:
+      - id: 01M8R9W9Z8JANE000000000404
+        text:
+          de: Habe die App allein mit TypeScript, React und Node gebaut; der Club nutzt sie wöchentlich.
+          en: Built the app on my own with TypeScript, React and Node; the club uses it weekly.
+        tags: [typescript, react, node]
+    tech: [TypeScript, React, Node]
+    tags: [software engineering]
+    visibility: [cv, portfolio]
+skills:
+  - id: 01M8R9W9Z8JANE000000000501
+    provenance: { source: manual, verified: true }
+    name: Python
+    category: language
+    level: 4
+    evidence: [01M8R9W9Z8JANE000000000401, 01M8R9W9Z8JANE000000000201]
+    tags: [python]
+  - id: 01M8R9W9Z8JANE000000000502
+    provenance: { source: manual, verified: true }
+    name: TypeScript
+    category: language
+    level: 4
+    evidence: [01M8R9W9Z8JANE000000000204, 01M8R9W9Z8JANE000000000403]
+    tags: [typescript]
+  - id: 01M8R9W9Z8JANE000000000503
+    provenance: { source: manual, verified: true }
+    name: SQL
+    category: language
+    level: 3
+    evidence: [01M8R9W9Z8JANE000000000204, 01M8R9W9Z8JANE000000000303]
+    tags: [sql]
+  - id: 01M8R9W9Z8JANE000000000504
+    provenance: { source: manual, verified: true }
+    name: React
+    category: framework
+    level: 4
+    evidence: [01M8R9W9Z8JANE000000000204, 01M8R9W9Z8JANE000000000403]
+    tags: [react]
+  - id: 01M8R9W9Z8JANE000000000505
+    provenance: { source: manual, verified: true }
+    name: Node
+    category: framework
+    level: 3
+    evidence: [01M8R9W9Z8JANE000000000403]
+    tags: [node]
+  - id: 01M8R9W9Z8JANE000000000506
+    provenance: { source: manual, verified: true }
+    name: pandas
+    category: framework
+    level: 4
+    evidence: [01M8R9W9Z8JANE000000000401]
+    tags: [pandas]
+  - id: 01M8R9W9Z8JANE000000000507
+    provenance: { source: manual, verified: true }
+    name: scikit-learn
+    category: framework
+    level: 3
+    evidence: [01M8R9W9Z8JANE000000000401, 01M8R9W9Z8JANE000000000302]
+    tags: [scikit-learn, machine learning]
+  - id: 01M8R9W9Z8JANE000000000508
+    provenance: { source: manual, verified: true }
+    name: Docker
+    category: tool
+    level: 3
+    evidence: [01M8R9W9Z8JANE000000000204]
+    tags: [docker]
+  - id: 01M8R9W9Z8JANE000000000509
+    provenance: { source: manual, verified: true }
+    name: Git
+    category: tool
+    level: 4
+    evidence: [01M8R9W9Z8JANE000000000204]
+    tags: [git]
+  - id: 01M8R9W9Z8JANE000000000510
+    provenance: { source: manual, verified: true }
+    name: Linux
+    category: tool
+    level: 3
+    evidence: [01M8R9W9Z8JANE000000000208]
+    tags: [linux]
+  - id: 01M8R9W9Z8JANE000000000511
+    provenance: { source: manual, verified: true }
+    name: Regression
+    category: method
+    level: 4
+    evidence: [01M8R9W9Z8JANE000000000305, 01M8R9W9Z8JANE000000000401]
+    tags: [statistics, regression]
+  - id: 01M8R9W9Z8JANE000000000512
+    provenance: { source: manual, verified: true }
+    name: A/B testing
+    category: method
+    level: 3
+    evidence: [01M8R9W9Z8JANE000000000305]
+    tags: [statistics]
+  - id: 01M8R9W9Z8JANE000000000513
+    provenance: { source: manual, verified: true }
+    name: Continuous integration
+    category: method
+    level: 3
+    evidence: [01M8R9W9Z8JANE000000000204]
+    tags: [ci]
+languages:
+  - id: 01M8R9W9Z8JANE000000000601
+    language: Deutsch
+    level: native
+  - id: 01M8R9W9Z8JANE000000000602
+    language: English
+    level: C1
+  - id: 01M8R9W9Z8JANE000000000603
+    language: Français
+    level: B1
+certificates:
+  - id: 01M8R9W9Z8JANE000000000701
+    provenance: { source: manual, verified: true }
+    name:
+      de: Cambridge C1 Advanced
+      en: Cambridge C1 Advanced
+    issuer: Cambridge English
+    date: 2023-06
+    tags: [english]
+awards:
+  - id: 01M8R9W9Z8JANE000000000702
+    provenance: { source: manual, verified: true }
+    name:
+      de: Preis für die beste Bachelorarbeit des Departements Informatik
+      en: Best bachelor thesis prize, Department of Computer Science
+    issuer: Hochschule Aaregg
+    date: 2024-09
+volunteering: []
+publications: []
+references:
+  - id: 01M8R9W9Z8JANE000000000801
+    provenance: { source: manual, verified: true }
+    name: Prof. Dr. Anna Beispiel
+    role: Professorin für Statistik
+    organisation: Universität Reusstal
+    relation:
+      de: Betreuerin der Hilfsassistenz
+      en: Supervisor of my teaching assistantship
+    email: anna.beispiel@reusstal.example.com
+    phone: +44 7700 900462
+    shareMode: may-list
+  - id: 01M8R9W9Z8JANE000000000802
+    provenance: { source: manual, verified: true }
+    name: Marco Muster
+    role: Teamleiter Entwicklung
+    organisation: Quellwerk Software AG
+    relation:
+      de: Vorgesetzter im Praktikum
+      en: Manager during my internship
+    email: marco.muster@quellwerk.example.com
+    phone: +44 7700 900463
+    shareMode: on-request
+interests:
+  - id: 01M8R9W9Z8JANE000000000901
+    text:
+      de: Bouldern
+      en: Bouldering
+  - id: 01M8R9W9Z8JANE000000000902
+    text:
+      de: Velofahren
+      en: Cycling

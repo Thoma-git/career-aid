@@ -8,7 +8,7 @@ She is kept slim on purpose: enough to make screens realistic and to exercise th
 
 | | |
 | --- | --- |
-| Name | Jane Doe, 25 |
+| Name | Jane Doe, 25 (born May 2001) |
 | Lives in | Lucerne, Switzerland |
 | Studies | MSc Computer Science, Universität Reusstal (Lucerne), 3rd of 4 semesters, expected end July 2027 |
 | Works | Teaching assistant, 20 %, at her university |
@@ -67,8 +67,8 @@ The repository is public (spec §16), so every value here and in `examples/jane-
 
 | Kind | Rule | Jane's values |
 | --- | --- | --- |
-| Email | `example.com`, `example.org` or a subdomain of them (RFC 2606) | `jane.doe@example.com`; employers `hr@quellwerk.example.com` |
-| Phone | UK Ofcom drama range `+44 7700 900000`–`900999`; Switzerland has no reserved range | `+44 7700 900461`; references and employers use other numbers in the same range |
+| Email | `example.com`, `example.org` or a subdomain of them (RFC 2606) | `jane.doe@example.com`; employers `hr@quellwerk.example.com`; references `anna.beispiel@reusstal.example.com`, `marco.muster@quellwerk.example.com` |
+| Phone | UK Ofcom drama range `+44 7700 900000`–`900999`; Switzerland has no reserved range | `+44 7700 900461`; references `900462` (Beispiel) and `900463` (Muster); employers use other numbers in the same range |
 | URLs | Hosts under `example.com` only; no real GitHub or LinkedIn accounts | `https://git.example.com/janedoe`, `https://janedoe.example.com` |
 | Address | Real street and postal code, so commute routing works (spec §8, transport.opendata.ch); invented house number | Pilatusstrasse 12, 6003 Luzern |
 | Commute origin | A real public-transport stop, not the home address | Luzern, Pilatusplatz (station id 8573022; about 31 min to Zug, checked 2026-12-08) |
