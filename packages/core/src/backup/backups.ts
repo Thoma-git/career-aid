@@ -273,20 +273,20 @@ export function createBackups(
       if (!isRestorablePath(path)) return null;
       const zip = `${BACKUPS_DIR}/${backup}`;
       const bytes = await zipBytes(backup);
-      let valid = true;
+      const refused: string[] = [];
       let entries: Record<string, Uint8Array>;
       try {
         // Only the one entry is inflated; every name is checked, as a restore checks them.
         entries = unzipSync(bytes, {
           filter: ({ name }) => {
-            if (!name.endsWith('/') && !isRestorablePath(name)) valid = false;
+            if (!name.endsWith('/') && !isRestorablePath(name)) refused.push(name);
             return name === path;
           },
         });
       } catch (cause) {
         throw new BackupError('invalid-backup', zip, { cause });
       }
-      if (!valid) throw new BackupError('invalid-backup', zip);
+      if (refused.length > 0) throw new BackupError('invalid-backup', zip);
       return entries[path] ?? null;
     },
 

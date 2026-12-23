@@ -53,23 +53,37 @@ const STALE = { outcome: 'stale' } as const;
  * Commits count only while the version history is on. Writes nothing.
  */
 export async function restoreSources(
-  { backups, history }: Pick<FixDeps, 'backups' | 'history'>,
+  deps: Pick<FixDeps, 'backups' | 'history'>,
   issue: RestoreIssue,
 ): Promise<RestoreSource[]> {
-  const { path } = issue.fix;
   const sources: RestoreSource[] = [];
-  for (const backup of await backups.list()) {
-    const source = { kind: 'backup', name: backup.name, at: backup.at } as const;
-    if (await holds({ backups, history }, source, issue)) sources.push(source);
+  for (const source of await candidates(deps, issue.fix.path)) {
+    if (await holds(deps, source, issue)) sources.push(source);
   }
+  return sources;
+}
+
+/** Every backup, and every commit that changed `path` while history is on, newest first; unread. */
+async function candidates(
+  { backups, history }: Pick<FixDeps, 'backups' | 'history'>,
+  path: string,
+): Promise<RestoreSource[]> {
+  const sources: RestoreSource[] = (await backups.list()).map(({ name, at }) => ({
+    kind: 'backup',
+    name,
+    at,
+  }));
   if ((await history.status()).state === 'on') {
-    for (const commit of await history.fileHistory(path)) {
-      const source = { kind: 'commit', id: commit.id, at: commit.at } as const;
-      if (await holds({ backups, history }, source, issue)) sources.push(source);
-    }
+    for (const { id, at } of await history.fileHistory(path))
+      sources.push({ kind: 'commit', id, at });
   }
   return sources.sort((a, b) => b.at.getTime() - a.at.getTime());
 }
+
+const sameSource = (a: RestoreSource, b: RestoreSource): boolean =>
+  a.kind === 'backup'
+    ? b.kind === 'backup' && a.name === b.name
+    : b.kind === 'commit' && a.id === b.id;
 
 /** Whether `source` holds the file, with the recorded hash for a snapshot file. */
 async function holds(
@@ -78,8 +92,6 @@ async function holds(
   issue: RestoreIssue,
 ): Promise<boolean> {
   const { path } = issue.fix;
-  // A restore from a commit needs history on (and opened); a source listed earlier may be stale.
-  if (source.kind === 'commit' && (await history.status()).state !== 'on') return false;
   let bytes: Uint8Array | null;
   try {
     bytes =
@@ -168,11 +180,15 @@ async function restore(
   given: RestoreSource | undefined,
 ): Promise<FixResult> {
   const { path } = issue.fix;
-  let source = given;
-  if (source === undefined) {
-    source = (await restoreSources(deps, issue))[0];
-  } else if (!(await holds(deps, source, issue))) {
-    source = undefined;
+  // A given source must still be one (a commit only while history is on); else the newest that
+  // holds the file. Reading stops at the first that does.
+  const pool = await candidates(deps, path);
+  let source: RestoreSource | undefined;
+  for (const candidate of given ? pool.filter((c) => sameSource(c, given)) : pool) {
+    if (await holds(deps, candidate, issue)) {
+      source = candidate;
+      break;
+    }
   }
   // Checked after the sources, which may take a while to read, so it is as fresh as it can be.
   const need = await restoreNeed(deps.repository, issue);
@@ -206,17 +222,15 @@ function withoutReference(
       const section = variant.sections[ref.section];
       const entry = section?.items[ref.item];
       if (!section || entry?.itemId !== ref.itemId) return null;
-      let replacement: typeof entry | null;
+      let replacement: VariantItem | null = null;
       if (ref.field === 'item') {
         if (items.has(ref.itemId)) return null;
-        replacement = null;
       } else {
         const bullets = items.get(ref.itemId);
         // A missing item is its own issue; a bullet that resolves now needs nothing.
         if (bullets === undefined || bullets?.has(ref.bulletId)) return null;
-        const next = removeBullet(entry, ref.field, ref.bulletId);
-        if (!next) return null;
-        replacement = next;
+        replacement = removeBullet(entry, ref.field, ref.bulletId);
+        if (!replacement) return null;
       }
       const sectionItems = section.items.flatMap((e, i) =>
         i !== ref.item ? [e] : replacement ? [replacement] : [],
@@ -305,11 +319,15 @@ async function moveJobReferences(
 ): Promise<string[]> {
   const old = matchPath('job', `jobs/${oldId}/job.yaml`);
   if (!old || (await repository.folder.kindOf(pathFor('job', old))) !== null) return [];
+  const keys = await repository.list('application');
+  const applications = await Promise.all(
+    keys.map((key) => readOrNull(repository, 'application', pathFor('application', key))),
+  );
   const written: string[] = [];
-  for (const appKey of await repository.list('application')) {
-    const path = pathFor('application', appKey);
-    const application = await readOrNull(repository, 'application', path);
+  for (const [i, appKey] of keys.entries()) {
+    const application = applications[i];
     if (application?.jobId !== oldId) continue;
+    const path = pathFor('application', appKey);
     await repository.write('application', appKey, { ...application, jobId: fix.id });
     history.noteSave({ path, action: 'updated' });
     written.push(path);
