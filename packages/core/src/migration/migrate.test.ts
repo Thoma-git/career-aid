@@ -10,7 +10,7 @@ import { type DataFolder, FileError } from '../platform/platform';
 import { SCHEMA_VERSION } from '../schema/manifest';
 import { jsonText } from '../json';
 import { updateYaml } from '../yaml';
-import { deepEqual, migrateFolder } from './migrate';
+import { deepEqual, migrateFolder, migrateText } from './migrate';
 import { MIGRATIONS, type Migration, MigrationError, migrationsFor } from './migration';
 import { SAMPLE_V2 } from './testing/sample-v2';
 
@@ -429,5 +429,37 @@ describe('deepEqual', () => {
     [Number.NaN, Number.NaN, true],
   ])('%j equals %j: %s', (a, b, expected) => {
     expect(deepEqual(a, b)).toBe(expected);
+  });
+});
+
+describe('migrateText', () => {
+  const JOB_PATH = 'jobs/01JF0000000000000000000001/job.yaml';
+  const JOB = 'title: Working student\nlocation: Lucerne # hybrid\n';
+
+  it("runs each step's transform for the file's kind, keeping comments", () => {
+    const next = migrateText(JOB_PATH, JOB, {
+      migrations: [SAMPLE_V2, SAMPLE_V3],
+      from: 1,
+      target: 3,
+    });
+    expect(next).toContain('# hybrid');
+    expect(next).toMatch(/place: Lucerne/);
+    expect(next).toMatch(/country: CH/);
+  });
+
+  it('starts at the version given and leaves text no step changes as it is', () => {
+    expect(migrateText(JOB_PATH, JOB, { migrations: [SAMPLE_V2], from: 2, target: 2 })).toBe(JOB);
+    expect(
+      migrateText(JOB_PATH, 'title: [x', { migrations: [SAMPLE_V2], from: 1, target: 2 }),
+    ).toBe('title: [x');
+    expect(
+      migrateText('career-aid.json', '{}', { migrations: [SAMPLE_V2], from: 1, target: 2 }),
+    ).toBe('{}');
+  });
+
+  it('throws on a gap in the migrations', () => {
+    expect(() =>
+      migrateText(JOB_PATH, JOB, { migrations: [SAMPLE_V3], from: 1, target: 3 }),
+    ).toThrow(MigrationError);
   });
 });

@@ -29,6 +29,7 @@ async function setup({
   const pickFolder = vi.fn<(purpose: FolderPurpose) => Promise<string | null>>(() =>
     Promise.resolve(picks.shift() ?? null),
   );
+  const reveal = vi.fn<WorkspaceDeps['reveal']>(() => Promise.resolve(true));
   const discard = vi.fn((root: string) => {
     platform.removeTree(root);
     return Promise.resolve();
@@ -47,9 +48,18 @@ async function setup({
       discard,
     },
     log,
+    reveal,
     ...(openOptions && { openOptions }),
   };
-  return { platform, config, log, pickFolder, discard, session: createWorkspaceSession(deps) };
+  return {
+    platform,
+    config,
+    log,
+    pickFolder,
+    discard,
+    reveal,
+    session: createWorkspaceSession(deps),
+  };
 }
 
 /** A data folder at `root`, made the way the app makes one, unlocked again. */
@@ -441,6 +451,7 @@ describe('workspace session: the demo', () => {
         discard,
       },
       log: () => undefined,
+      reveal: () => Promise.resolve(true),
     });
     await expect(broken.openDemo()).resolves.toMatchObject({ outcome: 'manifest-missing' });
     expect(discard).toHaveBeenCalledWith(DEMO);

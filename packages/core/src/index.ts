@@ -247,7 +247,10 @@ export {
   type FixResult,
   type RestoreIssue,
   type RestoreSource,
+  type RestoreSourceRef,
   applyFix,
+  pathRestoreSources,
+  restorePath,
   restoreSources,
 } from './validation/fixes';
 export {
@@ -267,6 +270,8 @@ export {
 export {
   type FolderPurpose,
   LOCALE_FOR_LANGUAGE,
+  type RepairCenter,
+  type RevealHow,
   type WorkspaceDeps,
   type WorkspaceSession,
   createWorkspaceSession,
@@ -275,8 +280,17 @@ export {
   ActionResult,
   IssueCounts,
   OpenFolderState,
+  REPAIR_ACTIONS,
+  REPAIR_OUTCOMES,
+  type RepairAction,
+  RepairIssue,
+  RepairList,
+  type RepairOutcome,
+  RepairResult,
+  RestoreSourceItem,
   START_PROBLEMS,
   SessionState,
   type StartProblem,
   UiLanguage,
+  VariantRefSchema,
 } from './workspace/state';

@@ -26,9 +26,11 @@ export interface FixDeps {
   history: History;
 }
 
-/** Where a file can be restored from: a zip in `.backups/` or a version-history commit. */
-export type RestoreSource =
-  { kind: 'backup'; name: string; at: Date } | { kind: 'commit'; id: string; at: Date };
+/** Names a restore source: a zip in `.backups/` or a version-history commit. */
+export type RestoreSourceRef = { kind: 'backup'; name: string } | { kind: 'commit'; id: string };
+
+/** Where a file can be restored from, and when that copy was made. */
+export type RestoreSource = RestoreSourceRef & { at: Date };
 
 export type FixResult =
   /**
@@ -56,12 +58,35 @@ export async function restoreSources(
   deps: Pick<FixDeps, 'backups' | 'history'>,
   issue: RestoreIssue,
 ): Promise<RestoreSource[]> {
+  return holding(deps, issue.fix.path, expectedHash(issue));
+}
+
+/**
+ * The backups and commits that hold `path`, newest first, for a file that isn't a reference
+ * issue's: one the quarantine took (Repair Center, decision 0043). Writes nothing.
+ */
+export function pathRestoreSources(
+  deps: Pick<FixDeps, 'backups' | 'history'>,
+  path: string,
+): Promise<RestoreSource[]> {
+  return holding(deps, path, null);
+}
+
+async function holding(
+  deps: Pick<FixDeps, 'backups' | 'history'>,
+  path: string,
+  sha256: string | null,
+): Promise<RestoreSource[]> {
   const sources: RestoreSource[] = [];
-  for (const source of await candidates(deps, issue.fix.path)) {
-    if (await holds(deps, source, issue)) sources.push(source);
+  for (const source of await candidates(deps, path)) {
+    if (await holds(deps, source, path, sha256)) sources.push(source);
   }
   return sources;
 }
+
+/** The hash a restored copy must have: a snapshot file's recorded one (spec §9). */
+const expectedHash = (issue: RestoreIssue): string | null =>
+  issue.kind === 'missing-job' ? null : issue.sha256;
 
 /** Every backup, and every commit that changed `path` while history is on, newest first; unread. */
 async function candidates(
@@ -80,18 +105,18 @@ async function candidates(
   return sources.sort((a, b) => b.at.getTime() - a.at.getTime());
 }
 
-const sameSource = (a: RestoreSource, b: RestoreSource): boolean =>
+const sameSource = (a: RestoreSourceRef, b: RestoreSourceRef): boolean =>
   a.kind === 'backup'
     ? b.kind === 'backup' && a.name === b.name
     : b.kind === 'commit' && a.id === b.id;
 
-/** Whether `source` holds the file, with the recorded hash for a snapshot file. */
+/** Whether `source` holds the file, with `sha256` if given. */
 async function holds(
   { backups, history }: Pick<FixDeps, 'backups' | 'history'>,
-  source: RestoreSource,
-  issue: RestoreIssue,
+  source: RestoreSourceRef,
+  path: string,
+  sha256: string | null,
 ): Promise<boolean> {
-  const { path } = issue.fix;
   let bytes: Uint8Array | null;
   try {
     bytes =
@@ -105,7 +130,7 @@ async function holds(
     throw error;
   }
   if (bytes === null) return false;
-  return issue.kind === 'missing-job' || (await sha256Hex(bytes)) === issue.sha256;
+  return sha256 === null || (await sha256Hex(bytes)) === sha256;
 }
 
 /**
@@ -115,7 +140,7 @@ async function holds(
 export async function applyFix(
   deps: FixDeps,
   issue: ReferenceIssue,
-  { source }: { source?: RestoreSource } = {},
+  { source }: { source?: RestoreSourceRef } = {},
 ): Promise<FixResult> {
   switch (issue.kind) {
     case 'missing-job':
@@ -177,27 +202,60 @@ async function restoreNeed(
 async function restore(
   deps: FixDeps,
   issue: RestoreIssue,
-  given: RestoreSource | undefined,
+  given: RestoreSourceRef | undefined,
 ): Promise<FixResult> {
   const { path } = issue.fix;
-  // A given source must still be one (a commit only while history is on); else the newest that
-  // holds the file. Reading stops at the first that does.
-  const pool = await candidates(deps, path);
-  let source: RestoreSource | undefined;
-  for (const candidate of given ? pool.filter((c) => sameSource(c, given)) : pool) {
-    if (await holds(deps, candidate, issue)) {
-      source = candidate;
-      break;
-    }
-  }
+  const source = await pickSource(deps, path, expectedHash(issue), given);
   // Checked after the sources, which may take a while to read, so it is as fresh as it can be.
   const need = await restoreNeed(deps.repository, issue);
   if (need === 'stale') return STALE;
   if (need === 'blocked') return { outcome: 'blocked', path };
+  return restoreFrom(deps, path, source);
+}
+
+/**
+ * A given source if it still is one (a commit only while history is on), else the newest that
+ * holds the file. Reading stops at the first that does.
+ */
+async function pickSource(
+  deps: Pick<FixDeps, 'backups' | 'history'>,
+  path: string,
+  sha256: string | null,
+  given: RestoreSourceRef | undefined,
+): Promise<RestoreSourceRef | undefined> {
+  const pool = await candidates(deps, path);
+  for (const candidate of given ? pool.filter((c) => sameSource(c, given)) : pool) {
+    if (await holds(deps, candidate, path, sha256)) return candidate;
+  }
+  return undefined;
+}
+
+async function restoreFrom(
+  deps: Pick<FixDeps, 'backups' | 'history'>,
+  path: string,
+  source: RestoreSourceRef | undefined,
+): Promise<FixResult> {
   if (source === undefined) return { outcome: 'no-source' };
   if (source.kind === 'backup') await deps.backups.restoreFile(source.name, path);
   else await deps.history.restoreFile(source.id, path);
   return { outcome: 'applied', path, alsoWritten: [] };
+}
+
+/**
+ * Restore `path`, a file the quarantine took or one that stayed in place broken, from `source` or
+ * else the newest backup or commit holding it (Repair Center, decision 0043). The backups and the
+ * history save the current state first, so a broken file in place isn't lost. A folder or link
+ * at `path` gives `blocked`.
+ */
+export async function restorePath(
+  deps: Pick<FixDeps, 'backups' | 'history' | 'lock'>,
+  path: string,
+  given?: RestoreSourceRef,
+): Promise<FixResult> {
+  const source = await pickSource(deps, path, null, given);
+  const kind = await deps.lock.folder.kindOf(path);
+  if (kind !== null && kind !== 'file') return { outcome: 'blocked', path };
+  return restoreFrom(deps, path, source);
 }
 
 type MissingProfileItem = Extract<ReferenceIssue, { kind: 'missing-profile-item' }>;

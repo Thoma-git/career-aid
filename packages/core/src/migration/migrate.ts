@@ -7,7 +7,7 @@ import type { GitCommit } from '../platform/git';
 import type { NewerSchemaReason } from '../platform/lock';
 import type { DataFolder } from '../platform/platform';
 import { readManifestHead } from '../repository/manifest-head';
-import { pathFor } from '../repository/paths';
+import { dataKindOf, pathFor } from '../repository/paths';
 import { RepositoryError, createRepository, readText } from '../repository/repository';
 import { DATA_FILES, formatOf } from '../schema/files';
 import { SCHEMA_VERSION } from '../schema/manifest';
@@ -147,6 +147,33 @@ async function runStep(folder: DataFolder, step: Migration): Promise<StepResult>
   await folder.writeAtomic(path, jsonText({ ...migrated, schemaVersion: step.to }));
   result.changed.push(path);
   return result;
+}
+
+/**
+ * One file's text, read at data format `from`, brought to `target` with the migrations' transforms
+ * for its kind: a quarantined file put back from the Repair Center (decision 0043). Text that
+ * doesn't parse, or that no step changes, comes back as it is; validation then reports it.
+ */
+export function migrateText(
+  path: string,
+  text: string,
+  { migrations = MIGRATIONS, from, target = SCHEMA_VERSION }: MigrateTextOptions,
+): string {
+  const kind = dataKindOf(path);
+  if (kind === null || kind === 'manifest') return text;
+  let next = text;
+  for (const step of migrationsFor(migrations, from, target)) {
+    const transform = step.files?.[kind];
+    if (transform) next = rewrite(path, next, checked(step, path, transform)).next;
+  }
+  return next;
+}
+
+export interface MigrateTextOptions {
+  migrations?: readonly Migration[];
+  /** The data format the text was written at. */
+  from: number;
+  target?: number;
 }
 
 /** `transform`, refusing `undefined`: a JSON Lines line would read "undefined", JSON nothing. */
