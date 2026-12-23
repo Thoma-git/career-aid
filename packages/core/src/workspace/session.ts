@@ -1,11 +1,23 @@
 // The workspace session (spec §4 "First run", decision 0041): the one data folder the app has
 // open, and the welcome screen's ways to get one: create, open, try the example data, recreate a
-// manifest, take over a lock. Operations run one at a time. Core reaches the folder picker and
-// the demo copy only through `deps`.
+// manifest, take over a lock; and the Repair Center's actions on what the open found (decision
+// 0043). Operations run one at a time. Core reaches the folder picker, the demo copy and the
+// system's editor and file manager only through `deps`.
 import type { AppConfigStore } from '../app-config/app-config';
 import { errorTag } from '../error-tag';
 import { presetFor } from '../locale/presets';
 import { type ClearedLock, type ReadOnlyLock, type WriteLock } from '../platform/lock';
+import { quarantineOne } from '../validation/quarantine';
+import {
+  type FixDeps,
+  type FixResult,
+  type RestoreSourceRef,
+  applyFix,
+  isRestoreIssue,
+  pathRestoreSources,
+  restorePath,
+  restoreSources,
+} from '../validation/fixes';
 import type { DataFolder, Platform } from '../platform/platform';
 import { createSerial } from '../platform/serial';
 import {
@@ -18,11 +30,35 @@ import { readManifestHead } from '../repository/manifest-head';
 import { DEFAULT_THEME_ID } from '../schema/cv';
 import type { LocalePreset } from '../schema/manifest';
 import { Text } from '../schema/shared';
-import { type OpenOptions, type OpenedFolder, openDataFolder } from '../validation/open-folder';
+import {
+  type OpenOptions,
+  type OpenResult,
+  type OpenedFolder,
+  openDataFolder,
+} from '../validation/open-folder';
 import { recreateManifest as recreate } from '../validation/recreate-manifest';
+import {
+  type Findings,
+  type Found,
+  actionsFor,
+  allFindings,
+  carryQuarantined,
+  isReferenceIssue,
+  issueId,
+  putBack,
+  revealTarget,
+  toRepairIssue,
+} from './repair';
 import type {
   ActionResult,
+  IssueCounts,
   OpenFolderState,
+  RepairAction,
+  RepairList,
+  RepairOutcome,
+  RepairResult,
+  RestoreSourceItem,
+  RevealHow,
   SessionState,
   StartProblem,
   UiLanguage,
@@ -53,6 +89,11 @@ export interface WorkspaceDeps {
   };
   /** The main log: outcomes, counts, codes; never a path or folder content. */
   log: (line: string) => void;
+  /**
+   * Open `path`, relative to the data folder at `root`, in the system's editor, or show it in the
+   * file manager; false if the system couldn't. The app checks that it stays inside `root`.
+   */
+  reveal: (root: string, path: string, how: RevealHow) => Promise<boolean>;
   /** Passed to every `openDataFolder` (tests set migrations and history timing). */
   openOptions?: Omit<OpenOptions, 'lock'>;
 }
@@ -70,6 +111,27 @@ export interface WorkspaceSession {
   takeOver(): Promise<ActionResult>;
   /** Save pending history, release the lock, discard a demo copy. Nothing open is fine. */
   close(): Promise<void>;
+  /** The Repair Center: what the open found, and the actions on it, by issue id (decision 0043). */
+  repair: RepairCenter;
+}
+
+export interface RepairCenter {
+  /** The issues not discarded; empty with nothing open. */
+  list(): Promise<RepairList>;
+  /** Apply a reference issue's suggested fix, then check the folder again. */
+  applyFix(id: string): Promise<RepairResult>;
+  /** The backups and commits that hold the issue's file; null if it offers no restore. */
+  restoreSources(id: string): Promise<RestoreSourceItem[] | null>;
+  /** Restore the issue's file from `source`, or else the newest, then check again. */
+  restore(id: string, source?: RestoreSourceRef): Promise<RepairResult>;
+  /** Put a quarantined file back if it passes now; otherwise check the folder again. */
+  revalidate(id: string): Promise<RepairResult>;
+  /** Check the folder again under the lock it holds. */
+  revalidateAll(): Promise<RepairResult>;
+  /** After the person confirmed: hide the issue, or move a conflict copy to the quarantine. */
+  discard(id: string): Promise<RepairResult>;
+  /** Open the issue's file in the system editor, or show it in the file manager. */
+  reveal(id: string, how: RevealHow): Promise<RepairResult>;
 }
 
 interface Current {
@@ -78,6 +140,35 @@ interface Current {
   state: OpenFolderState;
   /** The daily backup or history open started after the open; awaited before the lock goes. */
   background: Promise<void>;
+  /** What the opens of this folder found, quarantined files kept until resolved. */
+  findings: Findings;
+  /** Ids of the issues the person discarded; they stay hidden while the folder is open. */
+  dismissed: Set<string>;
+}
+
+/** What a fix needs, with the open the session holds the write lock of. */
+type Fixing = FixDeps & { opened: OpenedFolder };
+
+const NO_FINDINGS: Findings = { files: [], references: [], conflicts: [] };
+
+const findingsOf = (opened: OpenedFolder): Findings => ({
+  files: opened.issues,
+  references: opened.references,
+  conflicts: opened.conflicts,
+});
+
+/** The issues not discarded. */
+const visible = ({ findings, dismissed }: Current): Found[] =>
+  allFindings(findings).filter((issue) => !dismissed.has(issueId(issue)));
+
+function countsOf({ findings, dismissed }: Pick<Current, 'findings' | 'dismissed'>): IssueCounts {
+  const shown = (list: readonly Found[]) =>
+    list.filter((issue) => !dismissed.has(issueId(issue))).length;
+  return {
+    files: shown(findings.files),
+    references: shown(findings.references),
+    conflicts: shown(findings.conflicts),
+  };
 }
 
 /** What the last open left to act on. */
@@ -142,7 +233,13 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
     warnings: CreateWarning[],
   ): Promise<ActionResult> {
     await closeCurrent(state.root);
-    current = { opened, state, background: opened ? afterOpen(opened, state) : Promise.resolve() };
+    current = {
+      opened,
+      state,
+      background: opened ? afterOpen(opened, state) : Promise.resolve(),
+      findings: opened ? findingsOf(opened) : NO_FINDINGS,
+      dismissed: new Set(),
+    };
     lastFolder = null;
     return { outcome: 'opened', state, warnings };
   }
@@ -181,6 +278,15 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
       ...deps.openOptions,
       ...(lock && { lock }),
     });
+    return settle(result, root, { demo, warnings });
+  }
+
+  /** Set `current` or `pending` from an open's result, and say what happened. */
+  async function settle(
+    result: OpenResult,
+    root: string,
+    { demo, warnings }: { demo: boolean; warnings: CreateWarning[] },
+  ): Promise<ActionResult> {
     switch (result.outcome) {
       case 'not-a-data-folder':
         log('data folder open: not-a-data-folder');
@@ -218,15 +324,8 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
       case 'opened': {
         const { lock: held, manifest } = result;
         logCleared(held.cleared);
-        const issues = {
-          files: result.issues.length,
-          references: result.references.length,
-          conflicts: result.conflicts.length,
-        };
-        log(
-          `data folder opened (${held.mode === 'write' ? 'write' : `read-only ${held.reason.kind}`}${demo ? ', demo' : ''}): ` +
-            `${String(issues.files)} file issues, ${String(issues.references)} references, ${String(issues.conflicts)} conflict copies`,
-        );
+        const issues = countsOf({ findings: findingsOf(result), dismissed: new Set() });
+        logOpened(held, issues, demo ? ', demo' : '');
         return adopt(
           {
             status: 'open',
@@ -241,6 +340,127 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
         );
       }
     }
+  }
+
+  function logOpened(held: OpenedFolder['lock'], issues: IssueCounts, note: string) {
+    log(
+      `data folder opened (${held.mode === 'write' ? 'write' : `read-only ${held.reason.kind}`}${note}): ` +
+        `${String(issues.files)} file issues, ${String(issues.references)} references, ${String(issues.conflicts)} conflict copies`,
+    );
+  }
+
+  /**
+   * Check the open folder again (decision 0043): validation on open under the lock it holds, so
+   * the index and the issues match the files. Quarantined files found earlier are kept until
+   * resolved; discarded issues stay hidden. A folder that no longer opens is closed, and `state()`
+   * says why, as at start.
+   */
+  async function recheck(): Promise<'checked' | 'closed'> {
+    const was = current;
+    if (!was?.opened) return 'checked';
+    const { opened, state } = was;
+    await was.background;
+    const held = opened.lock.mode === 'write' ? opened.lock : undefined;
+    // The next open makes a new history: the saves noted so far are committed first.
+    if (held && !state.demo) await opened.history.flush().catch(failed('history flush'));
+    const result = await openDataFolder(platform, state.root, {
+      ...deps.openOptions,
+      ...(held && { lock: held }),
+    });
+    if (result.outcome === 'opened') {
+      const findings = await carryQuarantined(
+        result.lock.folder,
+        was.findings.files,
+        findingsOf(result),
+      );
+      const issues = countsOf({ findings, dismissed: was.dismissed });
+      const next: OpenFolderState = {
+        ...state,
+        name: result.manifest.profileName,
+        readOnly: result.lock.mode === 'read-only' ? result.lock.reason : null,
+        issues,
+      };
+      // A read-only folder whose lock came free is now writable: remember it, back it up.
+      const gotLock = !held && result.lock.mode === 'write';
+      // The new open's history starts closed: open it before any fix notes a save to it.
+      if (held && !state.demo && result.manifest.versionHistory === true) {
+        await result.history.open().then(() => undefined, failed('history open'));
+      }
+      current = {
+        ...was,
+        opened: result,
+        state: next,
+        background: gotLock ? afterOpen(result, next) : Promise.resolve(),
+        findings,
+      };
+      logOpened(result.lock, issues, ', again');
+      return 'checked';
+    }
+    // Any other outcome released the lock.
+    log(`data folder check: ${result.outcome}`);
+    current = null;
+    if (state.demo) {
+      await deps.demo.discard(state.root).catch(failed('demo discard'));
+      return 'closed';
+    }
+    const settled = await settle(result, state.root, { demo: false, warnings: [] });
+    if (settled.outcome === 'opened') return 'checked';
+    lastFolder = {
+      name: state.name ?? state.root,
+      path: state.root,
+      problem: settled.outcome as StartProblem,
+    };
+    return 'closed';
+  }
+
+  function repairList(): RepairList {
+    if (!current) return { issues: [], readOnly: true };
+    const readOnly = current.state.readOnly !== null;
+    return {
+      issues: visible(current).map((issue) => toRepairIssue(issue, readOnly)),
+      readOnly,
+    };
+  }
+
+  const repairResult = (outcome: RepairOutcome): RepairResult => ({ outcome, list: repairList() });
+
+  /** The issue with this id, if it offers `action`; else the outcome to answer with. */
+  function issueFor(id: string, action: RepairAction): Found | 'not-found' | 'not-allowed' {
+    if (!current) return 'not-found';
+    const issue = visible(current).find((found) => issueId(found) === id);
+    if (!issue) return 'not-found';
+    const readOnly = current.state.readOnly !== null;
+    return actionsFor(issue, readOnly).includes(action) ? issue : 'not-allowed';
+  }
+
+  /** What a fix needs, with the open it came from; null without the write lock. */
+  function fixDeps(): Fixing | null {
+    const opened = current?.opened;
+    if (opened?.lock.mode !== 'write') return null;
+    const { lock, repository, backups, history } = opened;
+    return { platform, lock, repository, backups, history, opened };
+  }
+
+  /** Run a repair action on the issue with `id`, in the queue. */
+  const act = (
+    id: string,
+    action: RepairAction,
+    run: (issue: Found, deps: Fixing | null) => Promise<RepairOutcome>,
+  ) =>
+    serial(async () => {
+      const issue = issueFor(id, action);
+      if (typeof issue === 'string') return repairResult(issue);
+      return repairResult(await run(issue, fixDeps()));
+    });
+
+  const recheckOutcome = async (outcome: RepairOutcome): Promise<RepairOutcome> =>
+    (await recheck()) === 'closed' ? 'closed' : outcome;
+
+  /** A fix's answer; written or stale, the folder is checked again. */
+  async function afterFix(result: FixResult): Promise<RepairOutcome> {
+    log(`repair: ${result.outcome}`);
+    if (result.outcome === 'no-source' || result.outcome === 'blocked') return result.outcome;
+    return recheckOutcome(result.outcome);
   }
 
   async function createAt(root: string, language: UiLanguage): Promise<ActionResult> {
@@ -372,6 +592,119 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
         pending = null;
         await closeCurrent();
       }),
+
+    repair: {
+      list: () => serial(() => Promise.resolve(repairList())),
+
+      // `actionsFor` gates each action; the kind checks below only narrow the type.
+      applyFix: (id) =>
+        act(id, 'apply-fix', async (issue, fix) =>
+          fix && isReferenceIssue(issue) ? afterFix(await applyFix(fix, issue)) : 'not-allowed',
+        ),
+
+      restoreSources: (id) =>
+        serial(async () => {
+          const issue = issueFor(id, 'restore');
+          const fix = fixDeps();
+          if (typeof issue === 'string' || !fix) return null;
+          const sources =
+            issue.kind === 'invalid-file'
+              ? await pathRestoreSources(fix, issue.path)
+              : isRestoreIssue(issue)
+                ? await restoreSources(fix, issue)
+                : null;
+          return sources?.map(({ at, ...ref }) => ({ ...ref, at: at.toISOString() })) ?? null;
+        }),
+
+      restore: (id, source) =>
+        act(id, 'restore', async (issue, fix) => {
+          const options = source ? { source } : {};
+          if (!fix) return 'not-allowed';
+          if (issue.kind === 'invalid-file') {
+            const quarantined = issue.quarantinedTo !== null;
+            return afterFix(await restorePath(fix, issue.path, { quarantined, ...options }));
+          }
+          return isRestoreIssue(issue)
+            ? afterFix(await applyFix(fix, issue, options))
+            : 'not-allowed';
+        }),
+
+      revalidate: (id) =>
+        act(id, 'revalidate', async (issue, fix) => {
+          if (!fix || issue.kind !== 'invalid-file' || issue.quarantinedTo === null) {
+            return recheckOutcome('checked');
+          }
+          const result = await putBack(
+            {
+              lock: fix.lock,
+              history: fix.history,
+              target: fix.opened.manifest.schemaVersion,
+              ...(deps.openOptions?.migrations && { migrations: deps.openOptions.migrations }),
+            },
+            issue,
+          );
+          log(`repair put back: ${result.outcome}`);
+          switch (result.outcome) {
+            case 'applied':
+              return recheckOutcome('applied');
+            case 'still-invalid': {
+              if (current) {
+                const { kind, path, quarantinedTo } = issue;
+                const updated = { ...result.failure, kind, path, quarantinedTo };
+                current.findings = {
+                  ...current.findings,
+                  files: current.findings.files.map((file) => (file === issue ? updated : file)),
+                };
+              }
+              return 'still-invalid';
+            }
+            case 'stale':
+              return recheckOutcome('checked');
+            case 'blocked':
+              return 'blocked';
+          }
+        }),
+
+      revalidateAll: () =>
+        serial(async () => {
+          if (!current) return repairResult('not-found');
+          return repairResult(await recheckOutcome('checked'));
+        }),
+
+      discard: (id) =>
+        act(id, 'discard', async (issue, fix) => {
+          if (issue.kind === 'conflict-copy') {
+            if (!fix) return 'not-allowed';
+            const moved = await quarantineOne(fix.lock.folder, issue.path, platform.now());
+            log(`repair discard conflict copy: ${moved ? 'moved' : 'stayed'}`);
+            return moved ? recheckOutcome('discarded') : 'blocked';
+          }
+          if (current) {
+            current.dismissed.add(issueId(issue));
+            current.state = { ...current.state, issues: countsOf(current) };
+          }
+          log(`repair discard: ${issue.kind}`);
+          return 'discarded';
+        }),
+
+      reveal: async (id, how) => {
+        // Found in the queue, opened outside it: the system's editor may take a while to start.
+        const target = await serial(async () => {
+          const issue = issueFor(id, how);
+          if (typeof issue === 'string') return issue;
+          if (!current?.opened) return 'not-found';
+          const { root } = current.state;
+          const path = await revealTarget(current.opened.lock.folder, issue, how);
+          return path === null ? 'not-found' : { root, path };
+        });
+        if (typeof target === 'string') return repairResult(target);
+        const ok = await deps.reveal(target.root, target.path, how).catch((error: unknown) => {
+          failed('reveal')(error);
+          return false;
+        });
+        return repairResult(ok ? 'revealed' : 'reveal-failed');
+      },
+    },
   };
 }
 

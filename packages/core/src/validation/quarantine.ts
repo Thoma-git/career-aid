@@ -68,6 +68,21 @@ export type QuarantineReason = z.infer<typeof QuarantineReason>;
 
 const REASON_FILE = 'reason.json';
 
+/** A quarantine folder's `reason.json`, or null if it is missing or doesn't fit its schema. */
+export async function readQuarantineReason(
+  folder: DataFolder,
+  dir: string,
+): Promise<QuarantineReason | null> {
+  try {
+    const reason = QuarantineReason.safeParse(
+      JSON.parse(await folder.readText(`${dir}/${REASON_FILE}`)),
+    );
+    return reason.success ? reason.data : null;
+  } catch {
+    return null;
+  }
+}
+
 export interface QuarantineEntry {
   /** Why the file failed: a `parse` or `schema` RepositoryError naming it. */
   error: RepositoryError;

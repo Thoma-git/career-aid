@@ -89,3 +89,123 @@ export const ActionResult = z.union([
   }),
 ]);
 export type ActionResult = z.infer<typeof ActionResult>;
+
+// The Repair Center (spec §4 "Validation on open", decision 0043).
+
+/** What the Repair Center may do with an issue that changes nothing on disk: all a read-only folder allows. */
+export const READ_ONLY_ACTIONS = ['open', 'show', 'revalidate'] as const;
+/** What the Repair Center may do with an issue. */
+export const REPAIR_ACTIONS = [...READ_ONLY_ACTIONS, 'apply-fix', 'restore', 'discard'] as const;
+export type RepairAction = (typeof REPAIR_ACTIONS)[number];
+
+/** Open a file in the system's editor, or show it in the file manager. */
+export const RevealHow = z.enum(['open', 'show']);
+export type RevealHow = z.infer<typeof RevealHow>;
+
+const RepairBase = {
+  /** Names the issue in every `repair.*` call; built from what was found, never a counter. */
+  id: z.string(),
+  /** The file the issue is about, relative to the data folder. */
+  path: z.string(),
+  actions: z.array(z.enum(REPAIR_ACTIONS)),
+};
+
+const FieldIssue = z.strictObject({
+  /** The field, as keys and list positions. */
+  path: z.array(z.union([z.string(), z.int()])),
+  code: z.string(),
+});
+
+const ProfileRef = z.strictObject({ section: z.int(), item: z.int(), itemId: z.string() });
+
+/** Where in a CV variant a dangling reference sits (core's `VariantRef`). */
+export const VariantRefSchema = z.union([
+  z.strictObject({ field: z.enum(['headlineId', 'summaryId']), id: z.string() }),
+  ProfileRef.extend({ field: z.literal('item') }),
+  ProfileRef.extend({ field: z.enum(['bullet', 'override-bullet']), bulletId: z.string() }),
+]);
+
+export const RepairIssue = z.discriminatedUnion('kind', [
+  z.strictObject({
+    ...RepairBase,
+    kind: z.literal('invalid-file'),
+    /** `parse`: not UTF-8, or not valid YAML or JSON. `schema`: valid, but the wrong shape. */
+    error: z.enum(['parse', 'schema']),
+    line: z.int().nullable(),
+    fields: z.array(FieldIssue),
+    /** Where the file now is in `.quarantine/`; null when it stayed in place. */
+    quarantinedTo: z.string().nullable(),
+  }),
+  z.strictObject({ ...RepairBase, kind: z.literal('missing-job'), jobId: z.string() }),
+  z.strictObject({ ...RepairBase, kind: z.literal('missing-profile-item'), ref: VariantRefSchema }),
+  z.strictObject({
+    ...RepairBase,
+    kind: z.enum(['snapshot-file-missing', 'snapshot-file-changed']),
+    application: z.string(),
+  }),
+  z.strictObject({
+    ...RepairBase,
+    kind: z.literal('id-mismatch'),
+    /** The id the file holds, and the folder's (or file name's) id the fix writes. */
+    fileId: z.string(),
+    folderId: z.string(),
+  }),
+  /** `path` is the copy; `original` the data file it is a copy of. */
+  z.strictObject({ ...RepairBase, kind: z.literal('conflict-copy'), original: z.string() }),
+]);
+export type RepairIssue = z.infer<typeof RepairIssue>;
+
+export const RepairList = z.strictObject({
+  issues: z.array(RepairIssue),
+  /** Nothing can be written: only open, show and revalidate are offered. */
+  readOnly: z.boolean(),
+});
+export type RepairList = z.infer<typeof RepairList>;
+
+export const REPAIR_OUTCOMES = [
+  /** The fix, restore or put-back was written, and the folder checked again. */
+  'applied',
+  /** The folder was checked again. */
+  'checked',
+  /** The issue no longer holds as it was found: the folder was checked again. */
+  'stale',
+  /** No backup or commit holds the file (with the recorded hash). */
+  'no-source',
+  /** A folder or link is where the file would go; the person moves it. */
+  'blocked',
+  /** The quarantined copy still fails: the issue now says how. */
+  'still-invalid',
+  /** Discarded: hidden, or a conflict copy moved to the quarantine. */
+  'discarded',
+  /** Opened in the system editor or shown in the file manager. */
+  'revealed',
+  /** The system couldn't open or show the file. */
+  'reveal-failed',
+  /** No issue has this id (the list changed): show the list returned. */
+  'not-found',
+  /** The action isn't one this issue offers. */
+  'not-allowed',
+  /** Checked again, the folder no longer opens: it was closed, and the session state says why. */
+  'closed',
+] as const;
+export type RepairOutcome = (typeof REPAIR_OUTCOMES)[number];
+
+export const RepairResult = z.strictObject({
+  outcome: z.enum(REPAIR_OUTCOMES),
+  list: RepairList,
+});
+export type RepairResult = z.infer<typeof RepairResult>;
+
+const sourceName = z.string().min(1).max(256);
+const BackupRef = z.strictObject({ kind: z.literal('backup'), name: sourceName });
+const CommitRef = z.strictObject({ kind: z.literal('commit'), id: sourceName });
+
+/** Names a restore source: a zip in `.backups/` or a version-history commit (core's `RestoreSourceRef`). */
+export const RestoreSourceRefSchema = z.union([BackupRef, CommitRef]);
+
+/** A backup or commit holding a file, newest first; `at` is ISO 8601. */
+export const RestoreSourceItem = z.union([
+  BackupRef.extend({ at: z.string() }),
+  CommitRef.extend({ at: z.string() }),
+]);
+export type RestoreSourceItem = z.infer<typeof RestoreSourceItem>;

@@ -24,6 +24,7 @@ import { startIpcHandler } from './ipc/handler';
 import { appDirsFor } from './platform/app-dirs';
 import { createDemoCopy, discardDemoCopy } from './platform/demo-copy';
 import { createNodePlatform } from './platform/node-platform';
+import { revealPathFor } from './platform/reveal';
 import { sandboxRefusal } from './sandbox-guard';
 import { showWhenReady } from './show-window';
 import { startupFailure } from './startup-failure';
@@ -111,6 +112,16 @@ async function startWorkspace(): Promise<WorkspaceSession> {
       discard: (root) => discardDemoCopy(root, temp),
     },
     log,
+    // Only inside the open folder, and "open" only for data files' text formats (decision 0043).
+    reveal: async (root, path, how) => {
+      const target = await revealPathFor(root, path, how);
+      if (target === null) return false;
+      if (how === 'show') {
+        shell.showItemInFolder(target);
+        return true;
+      }
+      return (await shell.openPath(target)) === '';
+    },
   });
   // Not awaited: the window opens meanwhile, and `workspace.state` waits for it.
   session.start().catch((error: unknown) => {

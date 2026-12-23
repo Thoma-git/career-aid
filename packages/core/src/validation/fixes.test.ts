@@ -7,7 +7,7 @@ import { SAMPLE_MANIFEST_FIELDS as FIELDS } from '../repository/testing/manifest
 import { Submission } from '../schema/application';
 import { Bullet, ExperienceItem } from '../schema/profile';
 import { sampleOf, sampleValue } from '../schema/testing/sample';
-import { type FixDeps, applyFix, restoreSources } from './fixes';
+import { type FixDeps, applyFix, pathRestoreSources, restorePath, restoreSources } from './fixes';
 import { type OpenedFolder, openDataFolder } from './open-folder';
 import type { ReferenceIssue } from './references';
 
@@ -438,5 +438,78 @@ describe('set-id', () => {
     await repository.write('job', { 'job-id': JOB }, { ...job, id: GONE });
     expect(await applyFix(opened.deps, issue)).toEqual({ outcome: 'stale' });
     expect((await repository.read('job', { 'job-id': JOB })).id).toBe(GONE);
+  });
+});
+
+describe('restorePath: a file without a reference issue', () => {
+  it('lists the backups holding it and restores a broken file in place, saving it first', async () => {
+    const { platform, folder, open } = await world();
+    const good = await folder.readText(JOB_PATH);
+    let opened = await open();
+    const { backup } = await opened.backups.backupNow('daily');
+    await opened.close();
+    platform.advance(1000);
+
+    opened = await open();
+    await opened.deps.lock.folder.writeAtomic(JOB_PATH, 'title: [broken\n');
+    expect(await pathRestoreSources(opened.deps, JOB_PATH)).toEqual([
+      { kind: 'backup', name: backup.name, at: backup.at },
+    ]);
+    expect(
+      await restorePath(opened.deps, JOB_PATH, {
+        quarantined: false,
+        source: { kind: 'backup', name: backup.name },
+      }),
+    ).toEqual({ outcome: 'applied', path: JOB_PATH, alsoWritten: [] });
+    expect(await folder.readText(JOB_PATH)).toBe(good);
+    expect((await opened.backups.list()).map((b) => b.reason)).toContain('before-restore');
+    await opened.close();
+  });
+
+  it('answers no-source without a backup, and blocked for a folder at the path', async () => {
+    const { platform, open } = await world();
+    let opened = await open();
+    platform.removeTree(`${ROOT}/${JOB_PATH}`);
+    expect(await restorePath(opened.deps, JOB_PATH, { quarantined: true })).toEqual({
+      outcome: 'no-source',
+    });
+    await opened.backups.backupNow('daily');
+    await opened.close();
+    platform.removeTree(`${ROOT}/${JOB_PATH}`);
+    await platform.folder(ROOT).mkdir(JOB_PATH);
+    opened = await open();
+    expect(await restorePath(opened.deps, JOB_PATH, { quarantined: false })).toEqual({
+      outcome: 'blocked',
+      path: JOB_PATH,
+    });
+    await opened.close();
+  });
+
+  it('skips a copy with the bytes of the broken file in place', async () => {
+    const { platform, open } = await world();
+    const opened = await open();
+    await opened.deps.lock.folder.writeAtomic(JOB_PATH, 'title: [broken\n');
+    await opened.backups.backupNow('daily'); // holds the broken file only
+    platform.advance(1000);
+    expect(await pathRestoreSources(opened.deps, JOB_PATH)).toEqual([]);
+    expect(await restorePath(opened.deps, JOB_PATH, { quarantined: false })).toEqual({
+      outcome: 'no-source',
+    });
+    await opened.close();
+  });
+
+  it('is stale, and writes nothing, when a file was written where a quarantined one was', async () => {
+    const { platform, folder, open } = await world();
+    let opened = await open();
+    await opened.backups.backupNow('daily');
+    await opened.close();
+    platform.advance(1000);
+    opened = await open();
+    await opened.deps.lock.folder.writeAtomic(JOB_PATH, 'title: new\n');
+    expect(await restorePath(opened.deps, JOB_PATH, { quarantined: true })).toEqual({
+      outcome: 'stale',
+    });
+    expect(await folder.readText(JOB_PATH)).toBe('title: new\n');
+    await opened.close();
   });
 });

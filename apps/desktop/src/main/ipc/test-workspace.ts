@@ -2,6 +2,7 @@
 import {
   type FolderPurpose,
   InMemoryPlatform,
+  type WorkspaceDeps,
   type WorkspaceSession,
   createDataFolder,
   createWorkspaceSession,
@@ -28,6 +29,7 @@ export async function testWorkspace(picks: (string | null)[] = []) {
   const pickFolder = vi.fn<(purpose: FolderPurpose) => Promise<string | null>>(() =>
     Promise.resolve(picks.shift() ?? null),
   );
+  const reveal = vi.fn<WorkspaceDeps['reveal']>(() => Promise.resolve(true));
   const session = createWorkspaceSession({
     platform,
     config: await loadAppConfig(platform),
@@ -45,6 +47,7 @@ export async function testWorkspace(picks: (string | null)[] = []) {
       },
     },
     log: () => undefined,
+    reveal,
   });
-  return { platform, pickFolder, session };
+  return { platform, pickFolder, reveal, session };
 }

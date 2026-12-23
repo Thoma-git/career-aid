@@ -163,7 +163,15 @@ function validate(schema: z.ZodType, path: string, value: unknown, line?: number
   throw new RepositoryError('schema', path, { line, issues });
 }
 
-function decode<K extends DataFileKindName>(kind: K, path: string, text: string): FileValue<K> {
+/**
+ * Parse and check `text` as the data file at `path` would be read, with the same errors as `read`,
+ * without touching the disk: a quarantined copy checked before it goes back (decision 0043).
+ */
+export function decode<K extends DataFileKindName>(
+  kind: K,
+  path: string,
+  text: string,
+): FileValue<K> {
   return decodeWith(DATA_FILES[kind].schema, path, text) as FileValue<K>;
 }
 
