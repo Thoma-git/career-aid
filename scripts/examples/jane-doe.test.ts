@@ -2,18 +2,13 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import {
-  DATA_FILES,
-  LAYOUT_DIRS,
-  MasterProfile,
-  dataKindOf,
-  formatOf,
-  parseYaml,
-} from '@career-aid/core';
+import { LANGS, LAYOUT_DIRS, MasterProfile, dataKindOf, parseYaml } from '@career-aid/core';
 import { describe, expect, it } from 'vitest';
 
 // The fictional example folder must stay valid as the schemas grow (roadmap: milestone gate 4).
-// The app's own validation on open runs over it too: apps/desktop/src/main/platform/open-folder.test.ts.
+// Every data file is checked against its schema by the app's own validation on open, in
+// apps/desktop/src/main/platform/open-folder.test.ts; this file checks what that one can't: no
+// file the app would skip, and what Jane's data must say (spec §10, §16, docs/design/persona.md).
 const root = new URL('../../examples/jane-doe/', import.meta.url);
 const base = fileURLToPath(root);
 const entries = readdirSync(base, { recursive: true, withFileTypes: true });
@@ -25,18 +20,18 @@ const files = entries
   .filter((path) => !path.endsWith('.gitkeep'))
   .sort();
 
-function read(path: string): unknown {
-  const text = readFileSync(new URL(path, root), 'utf8');
-  return formatOf(path) === 'yaml' ? parseYaml(text) : JSON.parse(text);
-}
+const profile = MasterProfile.parse(
+  parseYaml(readFileSync(new URL('profile/profile.yaml', root), 'utf8')),
+);
+
+const isLang = (key: string): boolean => (LANGS as readonly string[]).includes(key);
 
 /** Every I18nText in `value`: an object whose only keys are languages. */
 function i18nTexts(value: unknown): Array<Record<string, unknown>> {
   if (Array.isArray(value)) return value.flatMap(i18nTexts);
   if (typeof value !== 'object' || value === null) return [];
   const keys = Object.keys(value);
-  if (keys.length > 0 && keys.every((key) => key === 'de' || key === 'en'))
-    return [value as Record<string, unknown>];
+  if (keys.length > 0 && keys.every(isLang)) return [value as Record<string, unknown>];
   return Object.values(value).flatMap(i18nTexts);
 }
 
@@ -47,38 +42,28 @@ describe('examples/jane-doe', () => {
     );
   });
 
-  it.each(files)('%s is a known data file that passes its schema', (path) => {
-    const kind = dataKindOf(path);
-    expect(kind, `${path} has no data-file kind`).not.toBeNull();
-    // The usage log is one JSON object per line; none exists yet (M6–M8).
-    if (kind === null || formatOf(path) === 'jsonl') return;
-    const result = DATA_FILES[kind].schema.safeParse(read(path));
-    expect(result.error?.issues ?? []).toEqual([]);
+  // Validation on open skips a path that is no data-file kind, so a misnamed file would go unseen.
+  it.each(files)('%s is a known data file', (path) => {
+    expect(dataKindOf(path)).not.toBeNull();
   });
 
-  it('has the master profile in German and English (spec §16)', () => {
-    const texts = i18nTexts(read('profile/profile.yaml'));
+  it('has the master profile in every document language (spec §16)', () => {
+    const texts = i18nTexts(profile);
     expect(texts.length).toBeGreaterThan(0);
-    expect(texts.filter((text) => !text['de'] || !text['en'])).toEqual([]);
+    expect(texts.filter((text) => LANGS.some((lang) => !text[lang]))).toEqual([]);
   });
 
   it('has only verified profile items, and never claims R (spec §10 example)', () => {
-    const profile = MasterProfile.parse(read('profile/profile.yaml'));
-    const items = [
-      ...profile.experience,
-      ...profile.education,
-      ...profile.projects,
-      ...profile.skills,
-      ...profile.certificates,
-      ...profile.awards,
-      ...profile.references,
-    ];
+    const items = Object.values(profile)
+      .filter(Array.isArray)
+      .flat()
+      .filter((item): item is { provenance: { verified: boolean } } => 'provenance' in item);
+    expect(items.length).toBeGreaterThan(0);
     expect(items.filter((item) => !item.provenance.verified)).toEqual([]);
     expect(profile.skills.map((skill) => skill.name.toLowerCase())).not.toContain('r');
   });
 
   it('proves every skill with an experience, project or course', () => {
-    const profile = MasterProfile.parse(read('profile/profile.yaml'));
     const ids = new Set([
       ...profile.experience.map((item) => item.id),
       ...profile.projects.map((item) => item.id),

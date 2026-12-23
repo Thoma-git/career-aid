@@ -6,7 +6,7 @@ Everything here belongs to **Jane Doe**, the fictional persona every demo, scree
 
 A career-aid data folder with the layout of spec §4. The app's **Try with example data** opens a temporary copy of it (M1.14).
 
-So far it holds the manifest `career-aid.json`, Jane's master profile `profile/profile.yaml` (German and English) and her criteria `profile/criteria.yaml` (M1.17); the other directories are still empty, each held in git by a `.gitkeep`. CI checks every file against its schema (`scripts/examples/jane-doe.test.ts`) and opens the folder with the app's validation (`apps/desktop/src/main/platform/open-folder.test.ts`). Later steps fill in the rest:
+So far it holds the manifest `career-aid.json`, Jane's master profile `profile/profile.yaml` (German and English) and her criteria `profile/criteria.yaml` (M1.17); the other directories are still empty, each held in git by a `.gitkeep`. CI opens the folder with the app's validation and expects no issues (`apps/desktop/src/main/platform/open-folder.test.ts`), and checks Jane's data itself in `scripts/examples/jane-doe.test.ts`. Later steps fill in the rest:
 
 | Step | Adds |
 | --- | --- |
