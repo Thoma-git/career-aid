@@ -2,7 +2,6 @@
 // folder, open another, create a new one, and the Recreate or Take over a failed one offers. The
 // workspace that is open stays open until the next one has opened; while a switch runs a short
 // full-window progress state shows, and a result that opened nothing is said in a dialog.
-import type { KnownWorkspace, SwitchResult } from '@career-aid/core';
 import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { LoaderCircleIcon } from 'lucide-react';
@@ -19,15 +18,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { getLanguage } from '@/lib/language';
-import { applyResult, knownWorkspacesQuery, pageAfterOpen } from '@/lib/workspace';
-import { trpc } from '@/trpc';
+import {
+  applyResult,
+  pageAfterOpen,
+  runWorkspaceAction,
+  type WorkspaceAction,
+} from '@/lib/workspace';
 
-import { noticeText, type WorkspaceNotice } from './workspace-notice';
-
-export type WorkspaceAction =
-  | { kind: 'switch'; workspace: KnownWorkspace }
-  | { kind: 'open' | 'create' | 'recreateManifest' | 'takeOver' };
+import { type NextPage, useNoticeText, type WorkspaceNotice } from './workspace-notice';
 
 const MUTATION_KEY = ['workspace', 'switch'];
 
@@ -39,22 +37,6 @@ export const useWorkspaceAction = () => use(ActionContext);
 /** Whether a workspace action is running, so its buttons can wait. */
 export const useWorkspaceBusy = () => useIsMutating({ mutationKey: MUTATION_KEY }) > 0;
 
-function run(action: WorkspaceAction): Promise<SwitchResult> {
-  switch (action.kind) {
-    case 'switch':
-      return trpc.workspace.switchTo.mutate({ path: action.workspace.path });
-    case 'create':
-      return trpc.workspace.create.mutate({ language: getLanguage() });
-    case 'recreateManifest':
-      return trpc.workspace.recreateManifest.mutate({ language: getLanguage() });
-    case 'takeOver':
-      // Offered by the notice of an open that didn't work, not the open folder's banner.
-      return trpc.workspace.takeOver.mutate({ target: 'offered' });
-    case 'open':
-      return trpc.workspace.open.mutate();
-  }
-}
-
 export function WorkspaceActionsProvider({ children }: { children: React.ReactNode }) {
   const client = useQueryClient();
   const navigate = useNavigate();
@@ -62,15 +44,9 @@ export function WorkspaceActionsProvider({ children }: { children: React.ReactNo
 
   const action = useMutation({
     mutationKey: MUTATION_KEY,
-    mutationFn: run,
+    mutationFn: runWorkspaceAction,
     onSuccess: async (result) => {
       if (result.outcome === 'cancelled') return;
-      if (result.outcome === 'not-known') {
-        // The list changed elsewhere: show the one there is now.
-        await client.invalidateQueries({ queryKey: knownWorkspacesQuery.queryKey });
-        setNotice({ kind: 'result', result });
-        return;
-      }
       await applyResult(client, result);
       if (result.outcome !== 'opened') {
         setNotice({ kind: 'result', result });
@@ -141,35 +117,17 @@ function NoticeDialog({
   notice: WorkspaceNotice | null;
   busy: boolean;
   onAction: (action: WorkspaceAction) => void;
-  onClose: (next: '/' | '/repair' | null) => void;
+  onClose: (next: NextPage | null) => void;
 }) {
   const { t } = useTranslation();
   const next = notice?.kind === 'git-remote' ? notice.next : null;
-  const text =
-    notice &&
-    noticeText(t, notice, {
-      recreate: {
-        label: t('welcome.notice.manifest.action'),
-        run: () => {
-          onAction({ kind: 'recreateManifest' });
-        },
-        busy,
-      },
-      takeOver: {
-        label: t('banner.takeOver'),
-        run: () => {
-          onAction({ kind: 'takeOver' });
-        },
-        busy,
-      },
-      continue: (to) => ({
-        label: t('welcome.notice.gitRemote.action'),
-        run: () => {
-          onClose(to);
-        },
-        busy: false,
-      }),
-    });
+  const text = useNoticeText(notice, {
+    busy,
+    onAction: (kind) => {
+      onAction({ kind });
+    },
+    onContinue: onClose,
+  });
   return (
     <Dialog
       open={notice !== null}

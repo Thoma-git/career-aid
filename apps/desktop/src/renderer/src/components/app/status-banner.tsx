@@ -55,8 +55,6 @@ function BannerAlert({ banner }: { banner: Banner }) {
   });
   const failed = takeOver.isError || leaveDemo.isError || dismissSync.isError;
 
-  const readOnly = banner.kind !== 'demo' && banner.kind !== 'sync';
-  const Icon = readOnly ? LockIcon : banner.kind === 'sync' ? CloudIcon : FlaskConicalIcon;
   const takeOverAction: NoticeAction = {
     label: t('banner.takeOver'),
     run: () => {
@@ -66,6 +64,8 @@ function BannerAlert({ banner }: { banner: Banner }) {
   };
   let text: string;
   let action: NoticeAction | null = null;
+  let Icon = LockIcon;
+  let readOnly = true;
   switch (banner.kind) {
     case 'held-elsewhere':
       text = t('banner.heldElsewhere', { host: banner.holder.hostname });
@@ -79,6 +79,8 @@ function BannerAlert({ banner }: { banner: Banner }) {
       text = t('banner.newerSchema');
       break;
     case 'demo':
+      Icon = FlaskConicalIcon;
+      readOnly = false;
       text = t('banner.demo');
       action = {
         label: t('banner.createOwn'),
@@ -89,6 +91,8 @@ function BannerAlert({ banner }: { banner: Banner }) {
       };
       break;
     case 'sync':
+      Icon = CloudIcon;
+      readOnly = false;
       text = t('banner.sync', { service: SYNC_SERVICE_NAMES[banner.service] });
       action = {
         label: t('banner.dismissSync'),

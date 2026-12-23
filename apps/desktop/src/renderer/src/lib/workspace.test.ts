@@ -97,7 +97,7 @@ describe('middleTruncate', () => {
 
 describe('staleAfter', () => {
   it('names what each change signal makes stale; data means everything', () => {
-    expect(staleAfter('state')).toEqual([['workspace']]);
+    expect(staleAfter('state')).toEqual([workspaceStateQuery.queryKey]);
     expect(staleAfter('issues')).toEqual([workspaceStateQuery.queryKey, ['repair']]);
     expect(staleAfter('data')).toBeNull();
   });
@@ -121,6 +121,16 @@ describe('applyResult', () => {
     expect(client.getQueryData(workspaceStateQuery.queryKey)).toEqual(next);
     expect(client.getQueryData(['repair', 'list', '/home/jane/career-aid', false])).toBeUndefined();
     expect(client.getQueryState(knownWorkspacesQuery.queryKey)?.isInvalidated).toBe(true);
+  });
+
+  it('drops the cached data of a folder that closed before the next one opened', async () => {
+    const client = new QueryClient();
+    client.setQueryData(workspaceStateQuery.queryKey, { status: 'none', lastFolder: null });
+    client.setQueryData(['repair', 'list', '/home/jane/career-aid', false], { issues: [] });
+    client.setQueryData(['system', 'info'], { version: '1' });
+    await applyResult(client, { outcome: 'opened', state: open(), warnings: [] });
+    expect(client.getQueryData(['repair', 'list', '/home/jane/career-aid', false])).toBeUndefined();
+    expect(client.getQueryData(['system', 'info'])).toEqual({ version: '1' });
   });
 
   it('keeps the cached data when the same folder opened again', async () => {

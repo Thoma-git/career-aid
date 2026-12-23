@@ -1,7 +1,7 @@
 // Settings → Workspaces (IA §3, spec §15, decision 0044), minimal for now: the known workspaces,
 // each with Switch, Show in file manager and Forget (never its files; not the open one), and Open
 // another folder… and Create a new workspace…. Choosing a workspace's colour comes later.
-import type { KnownWorkspace, ShowOutcome } from '@career-aid/core';
+import type { KnownWorkspace } from '@career-aid/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { FolderOpenIcon, FolderPlusIcon } from 'lucide-react';
@@ -9,12 +9,12 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useWorkspaceAction, useWorkspaceBusy } from '@/components/app/workspace-actions';
+import { WorkspaceStripe } from '@/components/app/workspace-stripe';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ACCENT_FILL, knownWorkspacesQuery } from '@/lib/workspace';
+import { knownWorkspacesQuery } from '@/lib/workspace';
 import { trpc } from '@/trpc';
-import { cn } from 'cn';
 
 export const Route = createFileRoute('/settings/workspaces')({ component: WorkspacesSettings });
 
@@ -86,7 +86,8 @@ function WorkspaceRow({ workspace }: { workspace: KnownWorkspace }) {
   });
   // A path can hold spaces, which would split `aria-labelledby` into several ids.
   const titleId = useId();
-  const feedback = show.isError || forget.isError ? 'failed' : showFeedback(show.data);
+  const failed = show.isError || forget.isError;
+  const showFailed = show.data === 'show-failed' || show.data === 'not-known';
 
   return (
     <article
@@ -94,13 +95,7 @@ function WorkspaceRow({ workspace }: { workspace: KnownWorkspace }) {
       className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4"
     >
       <div className="flex items-start gap-3">
-        <span
-          aria-hidden
-          className={cn(
-            'h-10 w-(--stroke-stripe-width) flex-none rounded-xs',
-            ACCENT_FILL[workspace.accent],
-          )}
-        />
+        <WorkspaceStripe accent={workspace.accent} className="h-10" />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <h3 id={titleId} className="flex items-center gap-2 font-semibold">
             {workspace.name}
@@ -153,15 +148,11 @@ function WorkspaceRow({ workspace }: { workspace: KnownWorkspace }) {
       {!workspace.open && (
         <p className="text-caption text-muted-foreground">{t('workspaces.forgetHint')}</p>
       )}
-      {feedback && (
+      {(failed || showFailed) && (
         <p role="status" className="text-caption text-feedback-warning-fg">
-          {feedback === 'failed' ? t('workspace.failed') : t('workspaces.showFailed')}
+          {failed ? t('workspace.failed') : t('workspaces.showFailed')}
         </p>
       )}
     </article>
   );
-}
-
-function showFeedback(outcome: ShowOutcome | undefined): 'show-failed' | null {
-  return outcome === 'show-failed' || outcome === 'not-known' ? 'show-failed' : null;
 }

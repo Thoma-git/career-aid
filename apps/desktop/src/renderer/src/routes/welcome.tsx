@@ -1,7 +1,7 @@
 // Welcome / first run (IA #1, spec §4 "First run", decision 0041): outside the shell. Pick the UI
 // language, then create, open or try the example data. Every outcome that isn't an open folder
 // shows inline under the choice that caused it, never as a dialog (wireframe 01).
-import type { ActionResult, StartProblem } from '@career-aid/core';
+import type { StartProblem } from '@career-aid/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { TriangleAlertIcon } from 'lucide-react';
@@ -13,10 +13,13 @@ import { NoticeAlert, type WorkspaceNotice } from '@/components/app/workspace-no
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { APP_MONOGRAM, APP_NAME } from '@/lib/app-name';
-import { getLanguage } from '@/lib/language';
 import { systemInfoQuery } from '@/lib/system';
-import { applyResult, pageAfterOpen, workspaceStateQuery } from '@/lib/workspace';
-import { trpc } from '@/trpc';
+import {
+  applyResult,
+  pageAfterOpen,
+  runWorkspaceAction,
+  workspaceStateQuery,
+} from '@/lib/workspace';
 
 export const Route = createFileRoute('/welcome')({ component: Welcome });
 
@@ -35,20 +38,6 @@ const CHOICE: Record<Action, Choice> = {
 /** What the last action left to say, and under which choice. */
 type Notice = { from: Action } & WorkspaceNotice;
 
-function run(action: Action): Promise<ActionResult> {
-  const language = getLanguage();
-  switch (action) {
-    case 'create':
-      return trpc.workspace.create.mutate({ language });
-    case 'recreateManifest':
-      return trpc.workspace.recreateManifest.mutate({ language });
-    case 'takeOver':
-      return trpc.workspace.takeOver.mutate({ target: 'offered' });
-    default:
-      return trpc.workspace[action].mutate();
-  }
-}
-
 type T = ReturnType<typeof useTranslation>['t'];
 
 function Welcome() {
@@ -61,7 +50,7 @@ function Welcome() {
 
   const action = useMutation({
     mutationKey: ['workspace', 'welcome'],
-    mutationFn: run,
+    mutationFn: (kind: Action) => runWorkspaceAction({ kind }),
     onMutate: () => {
       setNotice(null);
     },

@@ -24,15 +24,14 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import {
-  ACCENT_FILL,
   knownWorkspacesQuery,
   middleTruncate,
   workspaceName,
   workspaceStateQuery,
 } from '@/lib/workspace';
-import { cn } from 'cn';
 
 import { useWorkspaceAction, useWorkspaceBusy } from './workspace-actions';
+import { WorkspaceStripe } from './workspace-stripe';
 
 const COLLAPSED = 'collapsed:sr-only';
 /** About as many characters as fit the sidebar card's second line. */
@@ -61,13 +60,7 @@ export function WorkspaceSwitcher() {
             />
           }
         >
-          <span
-            aria-hidden
-            className={cn(
-              'h-8 w-(--stroke-stripe-width) flex-none rounded-xs',
-              ACCENT_FILL[state.accent],
-            )}
-          />
+          <WorkspaceStripe accent={state.accent} className="h-8" />
           <span aria-hidden className="hidden w-4 text-center font-semibold collapsed:block">
             {name.slice(0, 1).toUpperCase()}
           </span>
@@ -90,7 +83,7 @@ export function WorkspaceSwitcher() {
           <DropdownMenuLabel>{t('switcher.workspaces')}</DropdownMenuLabel>
           {/* The open one first: it is where the person is. The demo isn't in the list. */}
           <DropdownMenuItem disabled className="opacity-100 data-disabled:opacity-100">
-            <Stripe className={ACCENT_FILL[state.accent]} />
+            <WorkspaceStripe accent={state.accent} className="h-7" />
             <MenuLines name={name} detail={t('switcher.openNow')} />
             <CheckIcon aria-hidden className="text-primary" />
           </DropdownMenuItem>
@@ -102,7 +95,7 @@ export function WorkspaceSwitcher() {
                 runAction({ kind: 'switch', workspace });
               }}
             >
-              <Stripe className={ACCENT_FILL[workspace.accent]} />
+              <WorkspaceStripe accent={workspace.accent} className="h-7" />
               <MenuLines
                 name={workspace.name}
                 detail={t('switcher.lastOpened', { date: new Date(workspace.lastOpenedAt) })}
@@ -136,15 +129,6 @@ export function WorkspaceSwitcher() {
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
-  );
-}
-
-function Stripe({ className }: { className: string }) {
-  return (
-    <span
-      aria-hidden
-      className={cn('h-7 w-(--stroke-stripe-width) flex-none rounded-xs', className)}
-    />
   );
 }
 

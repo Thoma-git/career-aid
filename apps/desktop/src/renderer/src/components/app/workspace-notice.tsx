@@ -9,7 +9,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 import { ActionButton, type NoticeAction } from './action-button';
 
-type NextPage = '/' | '/repair';
+export type NextPage = '/' | '/repair';
 
 /** A result that opened nothing, a warning after a create that opened, or a failure. */
 export type WorkspaceNotice =
@@ -19,19 +19,20 @@ export type WorkspaceNotice =
 
 type T = ReturnType<typeof useTranslation>['t'];
 
-export function NoticeAlert({
-  notice,
-  busy,
-  onAction,
-  onContinue,
-}: {
-  notice: WorkspaceNotice;
+interface NoticeHandlers {
   busy: boolean;
   onAction: (action: 'recreateManifest' | 'takeOver') => void;
   onContinue: (to: NextPage) => void;
-}) {
+}
+
+/** What a notice says, with its one action wired to the handlers; null for no notice. */
+export function useNoticeText(
+  notice: WorkspaceNotice | null,
+  { busy, onAction, onContinue }: NoticeHandlers,
+): NoticeText | null {
   const { t } = useTranslation();
-  const { title, description, action } = noticeText(t, notice, {
+  if (!notice) return null;
+  return noticeText(t, notice, {
     recreate: {
       label: t('welcome.notice.manifest.action'),
       run: () => {
@@ -54,7 +55,12 @@ export function NoticeAlert({
       busy: false,
     }),
   });
+}
 
+export function NoticeAlert({ notice, ...handlers }: { notice: WorkspaceNotice } & NoticeHandlers) {
+  const text = useNoticeText(notice, handlers);
+  if (!text) return null;
+  const { title, description, action } = text;
   return (
     <Alert className="border-feedback-warning-border bg-feedback-warning-bg">
       <TriangleAlertIcon aria-hidden className="text-feedback-warning-fg" />
@@ -75,7 +81,7 @@ export interface NoticeText {
   action?: NoticeAction;
 }
 
-export function noticeText(
+function noticeText(
   t: T,
   notice: WorkspaceNotice,
   actions: {
