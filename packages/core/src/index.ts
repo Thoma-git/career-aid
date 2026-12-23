@@ -243,6 +243,14 @@ export {
 } from './validation/quarantine';
 export { type RecreateResult, recreateManifest } from './validation/recreate-manifest';
 export {
+  type FixDeps,
+  type FixResult,
+  type RestoreIssue,
+  type RestoreSource,
+  applyFix,
+  restoreSources,
+} from './validation/fixes';
+export {
   type ReferenceIssue,
   type RemoveReferenceFix,
   type RestoreFileFix,

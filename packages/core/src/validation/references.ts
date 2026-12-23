@@ -92,7 +92,7 @@ function* missingJobs(index: DataIndex): Generator<ReferenceIssue> {
 }
 
 /** Every item id of the profile, with its bullet ids where the item has bullets. */
-function profileItems(profile: MasterProfile): Map<string, ReadonlySet<string> | null> {
+export function profileItems(profile: MasterProfile): Map<string, ReadonlySet<string> | null> {
   const items = new Map<string, ReadonlySet<string> | null>();
   for (const list of Object.values(profile)) {
     if (!Array.isArray(list)) continue; // `person`

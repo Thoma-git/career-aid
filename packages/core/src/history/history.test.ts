@@ -288,6 +288,13 @@ describe('history per file and restore', () => {
     expect((await history.fileHistory(NOTES)).map((c) => c.id)).toEqual([v2]);
   });
 
+  it('reads a file as a commit holds it, without writing', async () => {
+    await folder.writeAtomic(JOB, 'title: Three\n');
+    expect(text(await history.readAt(v1, JOB))).toBe('title: One\n');
+    expect(await folder.readText(JOB)).toBe('title: Three\n');
+    await expect(history.readAt(v1, NOTES)).rejects.toMatchObject({ code: 'not-found' });
+  });
+
   it('restores one file: commits the current state first, then the restore', async () => {
     await folder.writeAtomic(JOB, 'title: Three\n');
     const result = await history.restoreFile(v1, JOB);

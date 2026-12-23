@@ -94,6 +94,8 @@ export interface History {
   backupBefore(reason: 'before-migration' | 'before-restore'): Promise<GitCommit>;
   /** Commit what a migration changed, as "Migrated data folder from version 1 to 2". */
   afterMigration(from: number, to: number): Promise<GitCommit | null>;
+  /** A file as a commit holds it; writes nothing. Fails with the `GitError` `not-found`. */
+  readAt(commit: string, path: string): Promise<Uint8Array>;
   restoreFile(commit: string, path: string): Promise<FileRestoreResult>;
   restoreFolder(commit: string): Promise<FolderRestoreResult>;
 }
@@ -224,6 +226,7 @@ export function createHistory(
     status,
     flush,
     fileHistory: (path) => git.log(path),
+    readAt: (commit, path) => git.readAt(commit, path),
 
     open: () =>
       serial(async () => {
