@@ -122,6 +122,10 @@ export type KnownWorkspace = z.infer<typeof KnownWorkspace>;
 export const ForgetOutcome = z.enum(['forgotten', 'not-known', 'is-open']);
 export type ForgetOutcome = z.infer<typeof ForgetOutcome>;
 
+/** `show()`: opened in the file manager, the system couldn't, or not listed. */
+export const ShowOutcome = z.enum(['shown', 'show-failed', 'not-known']);
+export type ShowOutcome = z.infer<typeof ShowOutcome>;
+
 /**
  * Something changed without the renderer asking (the watcher, a check it started): the session
  * state, the Repair Center's list, or the data the index holds. A signal only, never content.

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { revealPathFor } from './reveal';
+import { folderToShow, revealPathFor } from './reveal';
 
 let base: string;
 let root: string;
@@ -58,4 +58,15 @@ describe('revealPathFor', () => {
       await expect(revealPathFor(root, 'jobs/a/job2.yaml', 'open')).resolves.toBeNull();
     },
   );
+});
+
+describe('folderToShow', () => {
+  it('gives the real path of a folder', async () => {
+    await expect(folderToShow(root)).resolves.toMatch(/data$/);
+  });
+
+  it('refuses a file and a missing path, so it never starts a program', async () => {
+    await expect(folderToShow(join(root, 'run.sh'))).resolves.toBeNull();
+    await expect(folderToShow(join(base, 'gone'))).resolves.toBeNull();
+  });
 });

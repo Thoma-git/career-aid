@@ -49,6 +49,7 @@ async function setup({
     },
     log,
     reveal,
+    showFolder: () => Promise.resolve(true),
     ...(openOptions && { openOptions }),
   };
   return {
@@ -381,6 +382,37 @@ describe('workspace session: a held lock', () => {
     });
   });
 
+  it('takes over the folder it was offered for, not the read-only folder still open', async () => {
+    const { session, platform } = await setup({
+      picks: ['/r', '/d'],
+      openOptions: {
+        target: SCHEMA_VERSION + 1,
+        migrations: [
+          { to: SCHEMA_VERSION + 1, description: 'test', manifest: (m) => m, files: {} },
+        ],
+      },
+    });
+    // /r is already at the target version, so its held lock only makes it read-only.
+    const r = await existing(platform, '/r', 'Read only');
+    const manifest = JSON.parse(await r.readText('career-aid.json')) as Record<string, unknown>;
+    await r.writeAtomic(
+      'career-aid.json',
+      JSON.stringify({ ...manifest, schemaVersion: SCHEMA_VERSION + 1 }),
+    );
+    await lockByOther(platform, '/r');
+    await existing(platform, '/d');
+    await lockByOther(platform, '/d');
+    await expect(session.open()).resolves.toMatchObject({
+      outcome: 'opened',
+      state: { root: '/r', readOnly: { kind: 'held-here' } },
+    });
+    await expect(session.open()).resolves.toMatchObject({ outcome: 'locked-needs-migration' });
+    await expect(session.takeOver()).resolves.toMatchObject({
+      outcome: 'opened',
+      state: { root: '/d', readOnly: null },
+    });
+  });
+
   it('stays read-only when the lock changed since it was shown', async () => {
     const { session, platform } = await setup({ picks: ['/d'] });
     const folder = await existing(platform, '/d');
@@ -454,6 +486,7 @@ describe('workspace session: the demo', () => {
       },
       log: () => undefined,
       reveal: () => Promise.resolve(true),
+      showFolder: () => Promise.resolve(true),
     });
     await expect(broken.openDemo()).resolves.toMatchObject({ outcome: 'manifest-missing' });
     expect(discard).toHaveBeenCalledWith(DEMO);

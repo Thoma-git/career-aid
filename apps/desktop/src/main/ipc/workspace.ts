@@ -1,6 +1,6 @@
 // The workspace procedures (decisions 0041, 0044): the welcome screen's create, open, try the
 // example data, recreate a manifest and take over; the session's state and close; the known
-// folders, switching and forgetting; the sync note; and the change signals. The folder picker runs
+// folders, switching, forgetting and showing one in the file manager; the sync note; and the change signals. The folder picker runs
 // in the main process. The only path an input carries names an entry of the app config's list,
 // which the session checks. Outputs use core's own schemas.
 import {
@@ -8,6 +8,7 @@ import {
   ForgetOutcome,
   KnownWorkspace,
   SessionState,
+  ShowOutcome,
   SwitchResult,
   UiLanguage,
   WorkspaceChange,
@@ -78,6 +79,9 @@ export function workspaceRouter(
     ),
     forget: mutation({ input: knownPath, output: ForgetOutcome }, ({ input }) =>
       session.forget(input.path),
+    ),
+    show: mutation({ input: knownPath, output: ShowOutcome }, ({ input }) =>
+      session.show(input.path),
     ),
     dismissSyncNote: mutation({ input: z.void(), output: z.void() }, () =>
       session.dismissSyncNote(),

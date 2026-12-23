@@ -56,6 +56,7 @@ import {
 import type {
   ActionResult,
   ForgetOutcome,
+  ShowOutcome,
   SwitchResult,
   IssueCounts,
   KnownWorkspace,
@@ -105,6 +106,8 @@ export interface WorkspaceDeps {
    * file manager; false if the system couldn't. The app checks that it stays inside `root`.
    */
   reveal: (root: string, path: string, how: RevealHow) => Promise<boolean>;
+  /** Open the data folder at `root` in the file manager; false if the system couldn't. */
+  showFolder: (root: string) => Promise<boolean>;
   /** Passed to every `openDataFolder` (tests set migrations and history timing). */
   openOptions?: Omit<OpenOptions, 'lock'>;
 }
@@ -118,7 +121,7 @@ export interface WorkspaceSession {
   openDemo(): Promise<ActionResult>;
   /** Write a new manifest for the folder the last open found without a usable one, and open it. */
   recreateManifest(language: UiLanguage): Promise<ActionResult>;
-  /** Take the lock of the open read-only folder, or of the last `locked-needs-migration`. */
+  /** Take the lock of the last `locked-needs-migration`, else of the open read-only folder. */
   takeOver(): Promise<ActionResult>;
   /** Save pending history, release the lock, discard a demo copy. Nothing open is fine. */
   close(): Promise<void>;
@@ -128,6 +131,8 @@ export interface WorkspaceSession {
   switchTo(path: string): Promise<SwitchResult>;
   /** Remove a known folder from the list; its files are never touched. Not the open folder. */
   forget(path: string): Promise<ForgetOutcome>;
+  /** Open the known folder at `path` in the file manager, open in the app or not. */
+  show(path: string): Promise<ShowOutcome>;
   /** Record the open folder's sync note as shown, and clear it from the state. */
   dismissSyncNote(): Promise<void>;
   /** Hear about changes the renderer didn't ask for (the watcher); returns the way to stop. */
@@ -655,7 +660,7 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
     const taken = await lock.takeOver();
     if (taken.mode === 'read-only') {
       log(`lock take-over: still held (${taken.reason.kind})`);
-      if (current) {
+      if (current?.state.root === root) {
         current.state = { ...current.state, readOnly: taken.reason };
         if (current.opened) current.opened = { ...current.opened, lock: taken };
       } else {
@@ -749,11 +754,12 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
 
     takeOver: () =>
       serial(async () => {
-        if (current?.opened?.lock.mode === 'read-only') {
-          return takeOverLock(current.state.root, current.opened.lock, current.state.demo);
-        }
+        // A pending take-over is newer than the open folder: an open that succeeds clears it.
         if (pending?.kind === 'take-over') {
           return takeOverLock(pending.root, pending.lock, false);
+        }
+        if (current?.opened?.lock.mode === 'read-only') {
+          return takeOverLock(current.state.root, current.opened.lock, current.state.demo);
         }
         return { outcome: 'nothing-to-do' };
       }),
@@ -796,6 +802,16 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
         log(`workspace forgotten: ${String(removed)}`);
         return removed ? 'forgotten' : 'not-known';
       }),
+
+    show: async (path) => {
+      // Not queued: it reads only the list, and the file manager may take its time.
+      if (!deps.config.folders().some((folder) => folder.path === path)) return 'not-known';
+      const shown = await deps.showFolder(path).catch((error: unknown) => {
+        failed('show folder')(error);
+        return false;
+      });
+      return shown ? 'shown' : 'show-failed';
+    },
 
     dismissSyncNote: () =>
       serial(async () => {
