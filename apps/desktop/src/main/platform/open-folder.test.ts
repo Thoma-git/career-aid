@@ -31,9 +31,18 @@ describe('openDataFolder on NodePlatform', () => {
       createNodePlatform({ appDirs: [], appConfigDir: UNUSED_CONFIG_DIR }),
       dir,
     );
-    expect(result).toMatchObject({ outcome: 'opened', issues: [], quarantine: null });
+    expect(result).toMatchObject({
+      outcome: 'opened',
+      issues: [],
+      references: [],
+      conflicts: [],
+      quarantine: null,
+    });
     if (result.outcome !== 'opened' || result.lock.mode !== 'write')
       throw new Error(result.outcome);
+    // Jane's profile and criteria (M1.17) passed validation and reached the index.
+    expect(result.index.profile?.person.lastName).toBe('Doe');
+    expect(result.index.criteria?.location.origin).toBe('Luzern, Pilatusplatz');
     expect(await readdir(dir)).toContain('.lock');
     expect(await result.lock.release()).toBe(true);
     expect(await readdir(dir)).not.toContain('.lock');
