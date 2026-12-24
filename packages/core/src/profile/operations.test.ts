@@ -421,6 +421,51 @@ describe('applyProfileEdit', () => {
   });
 
   describe('evidence', () => {
+    it('unlinks the courses an education update drops', () => {
+      const before = profile();
+      const edu = { ...must(before.education[0]), courses: [] };
+      const { profile: next, changes } = apply(
+        { op: 'update', section: 'education', item: edu },
+        before,
+      );
+      expect(next.skills[0]?.evidence).toEqual([EXP]);
+      expect(changes).toEqual([
+        { section: 'education', itemId: EDU, action: 'updated' },
+        { section: 'skills', itemId: SKILL, action: 'updated' },
+      ]);
+    });
+
+    it('checks the evidence a skill is added or updated with, but keeps what it had', () => {
+      const before = profile();
+      const skill = must(before.skills[0]);
+      const added = { ...skill, evidence: [PROJECT] } as Omit<typeof skill, 'id'> & { id?: string };
+      delete added.id;
+      expect(apply({ op: 'add', section: 'skills', item: added }, before).changes).toHaveLength(1);
+      expect(
+        codeOf(() =>
+          apply({ op: 'add', section: 'skills', item: { ...added, evidence: [HEADLINE] } }, before),
+        ),
+      ).toBe('invalid-evidence');
+      expect(
+        codeOf(() =>
+          apply(
+            {
+              op: 'update',
+              section: 'skills',
+              item: { ...skill, evidence: [...skill.evidence, BULLET] },
+            },
+            before,
+          ),
+        ),
+      ).toBe('invalid-evidence');
+
+      const stale = { ...before, skills: [{ ...skill, evidence: [id(99)] }] };
+      const renamed = { ...skill, evidence: [id(99)], name: 'Renamed' };
+      expect(apply({ op: 'update', section: 'skills', item: renamed }, stale).changes).toHaveLength(
+        1,
+      );
+    });
+
     it('links a project, a volunteering role or an education item to a skill', () => {
       const { profile: next, changes } = apply({
         op: 'link-evidence',

@@ -275,14 +275,21 @@ function applyListEdit(draft: Draft, edit: ListEdit, context: EditContext): Prof
   switch (edit.op) {
     case 'add': {
       const item = { ...edit.item, id: context.newId() } as Entry;
+      if (edit.section === 'skills') checkNewEvidence(draft, item, []);
       list.splice(Math.min(edit.at ?? list.length, list.length), 0, item);
       return [change(item.id, 'created')];
     }
     case 'update': {
       const at = indexOf(list, edit.item.id);
-      if (isEqual(list[at], edit.item)) return [];
+      const old = list[at] as Entry;
+      if (isEqual(old, edit.item)) return [];
+      if (edit.section === 'skills')
+        checkNewEvidence(draft, edit.item, old['evidence'] as string[]);
       list[at] = edit.item;
-      return [change(edit.item.id, 'updated')];
+      // Courses (or bullets) the update dropped can't prove a skill any more.
+      const kept = new Set(nestedIds(edit.item));
+      const dropped = nestedIds(old).filter((each) => !kept.has(each));
+      return [change(edit.item.id, 'updated'), ...unlinkEvidence(draft, dropped)];
     }
     case 'delete': {
       const [removed] = list.splice(indexOf(list, edit.id), 1) as [Entry];
@@ -317,6 +324,16 @@ function copyWithNewIds(item: Entry, context: EditContext): Entry {
   }
   if ('provenance' in copy) copy['provenance'] = { source: 'manual', verified: false };
   return copy;
+}
+
+/**
+ * Refuse evidence ids a skill gains that can't prove it, as `link-evidence` would. Ids it had
+ * already stay, so a skill with a stale link (a hand edit) can still be edited.
+ */
+function checkNewEvidence(draft: Draft, skill: Entry, had: string[]): void {
+  const valid = evidenceIds(draft);
+  const gained = (skill['evidence'] as string[]).filter((each) => !had.includes(each));
+  if (gained.some((each) => !valid.has(each))) throw new ProfileEditError('invalid-evidence');
 }
 
 /** Remove `ids` from every skill's evidence; a change for each skill that lost one. */
