@@ -576,3 +576,33 @@ describe('workspace session: close and start', () => {
     expect(lines(second.log)).toContain('reopening the last folder failed: Error');
   });
 });
+
+describe('workspace session: profile', () => {
+  const person = { firstName: 'Jane', lastName: 'Doe' };
+
+  it('edits the profile of the open folder and refuses with none open', async () => {
+    const { session, platform } = await setup({ picks: ['/d'] });
+    await expect(session.profile.get()).resolves.toEqual({ outcome: 'refused', code: 'no-folder' });
+    await existing(platform, '/d');
+    await session.open();
+    await expect(session.profile.edit({ op: 'set-person', person })).resolves.toMatchObject({
+      outcome: 'saved',
+    });
+    await expect(session.profile.get()).resolves.toMatchObject({ profile: { person } });
+    await session.close();
+    await expect(session.profile.edit({ op: 'set-person', person })).resolves.toMatchObject({
+      code: 'no-folder',
+    });
+  });
+
+  it('refuses edits while the folder is open read-only', async () => {
+    const { session, platform } = await setup({ picks: ['/d'] });
+    await existing(platform, '/d');
+    await lockByOther(platform, '/d');
+    await session.open();
+    await expect(session.profile.get()).resolves.toEqual({ outcome: 'loaded', profile: null });
+    await expect(session.profile.edit({ op: 'set-person', person })).resolves.toMatchObject({
+      code: 'read-only',
+    });
+  });
+});

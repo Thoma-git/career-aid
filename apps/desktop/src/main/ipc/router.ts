@@ -7,6 +7,7 @@ import type { WorkspaceSession } from '@career-aid/core';
 import { z } from 'zod';
 
 import { ERROR_WORD } from './error-word';
+import { profileRouter } from './profile';
 import { repairRouter } from './repair';
 import { createTrpc } from './trpc';
 import { workspaceRouter } from './workspace';
@@ -100,6 +101,7 @@ export function createAppRouter({ isDev, appInfo, log, workspace }: RouterDeps) 
     system,
     workspace: workspaceRouter(trpc, workspace),
     repair: repairRouter(trpc, workspace),
+    profile: profileRouter(trpc, workspace),
     example,
   });
 }

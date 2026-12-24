@@ -21,6 +21,7 @@ import {
 } from '../validation/fixes';
 import { type DataFolder, type Platform, compareCodeUnits } from '../platform/platform';
 import { createSerial } from '../platform/serial';
+import { type ProfileService, createProfileService } from '../profile/service';
 import {
   CreateFolderError,
   type CreateWarning,
@@ -144,6 +145,8 @@ export interface WorkspaceSession {
   onChange(listener: (change: WorkspaceChange) => void): () => void;
   /** The Repair Center: what the open found, and the actions on it, by issue id (decision 0043). */
   repair: RepairCenter;
+  /** The master profile of the open folder; its calls run in the session's queue (decision 0045). */
+  profile: ProfileService;
 }
 
 export interface RepairCenter {
@@ -636,6 +639,21 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
     return { platform, lock, repository: repositoryOf(entry, opened), backups, history, opened };
   }
 
+  const profile = createProfileService({
+    platform,
+    target: () => {
+      const opened = current?.opened;
+      if (!current || !opened) return null;
+      return {
+        repository: repositoryOf(current, opened),
+        history: opened.history,
+        writable: opened.lock.mode === 'write',
+      };
+    },
+    queue: serial,
+    onError: failed('profile change listener'),
+  });
+
   /** Run a repair action on the issue with `id`, in the queue. */
   const act = (
     id: string,
@@ -846,6 +864,8 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
         listeners.delete(listener);
       };
     },
+
+    profile,
 
     repair: {
       list: () => serial(() => Promise.resolve(repairList())),
