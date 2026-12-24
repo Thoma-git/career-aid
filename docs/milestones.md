@@ -529,3 +529,42 @@ Two corrections to the checklist for future demos:
 - In light mode the secondary button looks like the ghost button: the secondary fill (`#f4f4f5`) is almost the page background (`#f6f6f7`). Buttons have no visible pressed state, only a 1 px shift. Both go to M1.0a.
 - Deferred from the gate review to M1.0: renderer error reporting, stricter IPC schemas and output schemas, an i18n-lint proof test, a Typst download timeout, a warning when the theme or language can't be saved, and the Claude hook for commits in another repository.
 - Cloud AI streaming (S5) waits for the owner's yes under Pending owner approvals in the roadmap.
+
+### M1 — v0.2.0 (demo pending)
+
+Candidate published 2026-12-24: [v0.2.0-rc.1](https://github.com/Thoma-git/career-aid/releases/tag/v0.2.0-rc.1), commit `c0aaaa7`. The owner deferred the demo, the final tag and the retro (roadmap M1.gate); the agent part of the gate is M1.gate-a.
+
+**What was built:** the data folder (spec §4, §5, §15): every §5 schema with generated JSON Schemas; atomic writes and the lock with stale-lock handling; zip backups and git version history, both with restore; the migration framework with a sample v1 → v2 migration and a backup first; the in-memory index; validation on open with quarantine and reference checks; the file watcher; the app config with sync-folder detection; locale presets `de-CH` and `en-international`; the ten corruption fixtures; the first-run welcome screen and demo mode; the Repair Center; workspaces (switcher, Settings → Workspaces, accent colours); Jane Doe's profile and criteria.
+
+**Gate review (M1.gate-a):** every spec §17 M1 criterion has its test or E2E flow; 43/43 E2E tests pass; `/security-review` over `v0.1.0..main` found nothing to fix (path safety, zip restore, git isolation, opening files, IPC inputs, YAML, logs checked). CI on `main` had been red since #82 on a race in the known-workspaces list; fixed in #84.
+
+**What was measured:**
+
+| | v0.1.0 | v0.2.0-rc.1 |
+| --- | --- | --- |
+| AppImage | 142.2 MB | 142.4 MB |
+| deb | 121.5 MB | 122.0 MB |
+| rpm | 108.1 MB | 108.3 MB |
+
+The candidate was checked after publishing: `SHA256SUMS` matches all three installers; the deb and the rpm carry `0.2.0~rc.1` and the bundled Typst 0.15.1 with its licence; the deb holds the AppArmor profile; the AppImage's desktop entry has no `--no-sandbox` and its fuses match the release configuration. 500 jobs load and index in 0.8 s (budget 2 s; see M2.0 for the local timing under load).
+
+**Demo checklist** (to run on v0.2.0-rc.1; no step needs sudo, the AppArmor profile from the M0 demo covers `~/Applications`):
+
+1. Download: `mkdir -p ~/Applications && cd ~/Applications && gh release download v0.2.0-rc.1 -R Thoma-git/career-aid -p '*.AppImage' -p SHA256SUMS && sha256sum --check --ignore-missing SHA256SUMS && chmod +x career-aid-0.2.0-rc.1-x86_64.AppImage` → `career-aid-0.2.0-rc.1-x86_64.AppImage: OK`.
+2. Prepare and start: `mkdir -p ~/career-aid-demo/first && cp -r ~/Documents/Workspace/career-aid/tests/fixtures/corruption/wrong-field-type ~/career-aid-demo/broken && ~/Applications/career-aid-0.2.0-rc.1-x86_64.AppImage &` → the welcome screen "Your job search, in one place", footer "version 0.2.0-rc.1".
+3. **Try with example data (Jane Doe)** → Home with the banner "Example data. Changes are thrown away when you close the app."; **Create your own workspace** → back on the welcome screen.
+4. `ls -d /tmp/.mount_career*` in a terminal; in the app **Choose folder…** under "Create a new data folder", Ctrl+L, paste that path → "This folder belongs to career-aid itself." under the choice.
+5. **Choose folder…** → `~/career-aid-demo/first` → Home; the workspace card at the top of the sidebar, an accent stripe along the window's top edge, the window title ends in "— career-aid"; `ls -a ~/career-aid-demo/first` shows `career-aid.json`, `.lock`, `.backups` and the data folders.
+6. Workspace card → **Open another folder…** → `~/career-aid-demo/broken` → the Repair Center with "A file is invalid and was set aside", naming «niceToHave» and the `.quarantine/…` copy; **Repair Center** in the sidebar with the count 1.
+7. **Open in system editor**, change `niceToHave: none` to `niceToHave: []`, save; **Revalidate** → "The file is valid again and back in place. No issues left."; the count leaves the sidebar.
+8. Workspace card → the "first" workspace ("Last opened …") → Home; `ls -a ~/career-aid-demo/broken` shows no `.lock`.
+9. Workspace card → **Manage workspaces** → **Forget** on "broken" → one workspace listed; `ls ~/career-aid-demo/broken` still lists its files.
+10. Close the app and start it again → it reopens "first" directly. Clean up: `rm -rf ~/career-aid-demo`.
+
+**Demo result:** pending.
+
+**Known gaps:**
+
+- `pnpm test` fails locally on the 500-job time budget when all test files run in parallel (2.6–3.3 s against 2 s; 0.8 s alone; CI passes): M2.0.
+- The macOS CI job sometimes gets no runner and is cancelled after 15 minutes in the queue (0 steps); a rerun passes. A GitHub queue issue, not the code.
+- Cloud AI streaming (S5) still waits for the owner's yes under Pending owner approvals in the roadmap.
