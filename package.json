@@ -17,7 +17,7 @@
     "lint": "eslint . && prettier --check --cache . && pnpm --filter @career-aid/desktop i18n:check",
     "format": "prettier --write --cache .",
     "knip": "knip",
-    "test": "vitest run",
+    "test": "vitest run --exclude \"**/*.timed.test.ts\" && vitest run --no-file-parallelism .timed.test",
     "test:watch": "vitest",
     "coverage": "vitest run --coverage",
     "e2e": "pnpm --filter @career-aid/desktop e2e",
