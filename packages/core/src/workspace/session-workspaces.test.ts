@@ -148,6 +148,28 @@ describe('workspaces: accent and known folders', () => {
     expect(saved.get(B)).toBe(shownB.accent);
   });
 
+  it('lists a folder just opened even when recording it is slow', async () => {
+    const { promise: gate, resolve: letGo } = Promise.withResolvers<undefined>();
+    const { session, open } = await setup({
+      config: (store) => ({
+        ...store,
+        recordOpen: (...args) => gate.then(() => store.recordOpen(...args)),
+      }),
+      wait: false,
+    });
+    await open(A);
+    // The open has returned; the list it leads to must not miss the folder.
+    let answered = false;
+    const listing = session.known().then((known) => {
+      answered = true;
+      return known;
+    });
+    await flush();
+    expect(answered).toBe(false);
+    letGo(undefined);
+    expect((await listing).map((k) => [k.path, k.open])).toEqual([[A, true]]);
+  });
+
   it('lists the known folders, newest first, with the open one marked', async () => {
     const { session, open, platform } = await setup();
     await open(A);

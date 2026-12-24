@@ -165,11 +165,22 @@ export interface RepairCenter {
   reveal(id: string, how: RevealHow): Promise<RepairResult>;
 }
 
+type AfterOpen = Pick<Current, 'recorded' | 'background'>;
+const NOTHING_AFTER_OPEN: AfterOpen = {
+  recorded: Promise.resolve(),
+  background: Promise.resolve(),
+};
+
 interface Current {
   /** Null for a newer folder: nothing was read. */
   opened: OpenedFolder | null;
   state: OpenFolderState;
-  /** The daily backup or history open started after the open; awaited before the lock goes. */
+  /** Recording the folder in the app config, started after the open; the known list waits for it. */
+  recorded: Promise<void>;
+  /**
+   * Recording it, then the daily backup or history open, started after the open; awaited before
+   * the lock goes.
+   */
   background: Promise<void>;
   /** What the opens of this folder found, quarantined files kept until resolved. */
   findings: Findings;
@@ -285,7 +296,7 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
     current = {
       opened,
       state,
-      background: opened ? afterOpen(opened, state) : Promise.resolve(),
+      ...(opened ? afterOpen(opened, state) : NOTHING_AFTER_OPEN),
       findings: opened ? findingsOf(opened) : NO_FINDINGS,
       dismissed: new Set(),
       watcher: null,
@@ -389,22 +400,25 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
 
   /**
    * Remember the folder, then make the daily backup or open the history. The backup zips the
-   * whole folder, so it runs after the open returns.
+   * whole folder, so both run after the open returns.
    */
-  async function afterOpen(
+  function afterOpen(
     { lock, manifest, history, backups }: OpenedFolder,
     state: OpenFolderState,
-  ) {
-    if (state.demo) return;
-    await deps.config
+  ): AfterOpen {
+    if (state.demo) return NOTHING_AFTER_OPEN;
+    const recorded = deps.config
       .recordOpen(state.root, manifest.profileName, state.accent)
       .catch(failed('recording the folder'));
-    if (lock.mode !== 'write') return;
-    if (manifest.versionHistory === true) {
-      await history.open().then(() => undefined, failed('history open'));
-    } else {
-      await backups.ensureDaily().then(() => undefined, failed('daily backup'));
-    }
+    const background = recorded.then(async () => {
+      if (lock.mode !== 'write') return;
+      if (manifest.versionHistory === true) {
+        await history.open().then(() => undefined, failed('history open'));
+      } else {
+        await backups.ensureDaily().then(() => undefined, failed('daily backup'));
+      }
+    });
+    return { recorded, background };
   }
 
   /** Open `root`, set `current` or `pending`, and say what happened. */
@@ -565,7 +579,7 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
         ...was,
         opened: result,
         state: next,
-        background: gotLock ? afterOpen(result, next) : Promise.resolve(),
+        ...(gotLock ? afterOpen(result, next) : NOTHING_AFTER_OPEN),
         findings,
         watcher: null,
       };
@@ -774,17 +788,17 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
       }),
 
     known: () =>
-      serial(() =>
-        Promise.resolve(
-          deps.config.folders().map((folder) => ({
-            path: folder.path,
-            name: folder.displayName,
-            lastOpenedAt: folder.lastOpenedAt,
-            accent: deps.config.accentFor(folder.path),
-            open: current?.state.root === folder.path,
-          })),
-        ),
-      ),
+      serial(async () => {
+        // An open returns before it is recorded: the list it leads to must hold the folder.
+        await current?.recorded;
+        return deps.config.folders().map((folder) => ({
+          path: folder.path,
+          name: folder.displayName,
+          lastOpenedAt: folder.lastOpenedAt,
+          accent: deps.config.accentFor(folder.path),
+          open: current?.state.root === folder.path,
+        }));
+      }),
 
     switchTo: (path) =>
       serial(async () => {
