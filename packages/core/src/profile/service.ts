@@ -6,9 +6,10 @@ import { z } from 'zod';
 import type { History } from '../history/history';
 import { type Platform, newId } from '../platform/platform';
 import { createSerial } from '../platform/serial';
-import { RepositoryError, type Repository, type SchemaIssue } from '../repository/repository';
+import { RepositoryError, type Repository } from '../repository/repository';
 import { pathFor } from '../repository/paths';
 import { MasterProfile } from '../schema/profile';
+import { FailureIssue, failureIssues } from '../validation/quarantine';
 import {
   PROFILE_EDIT_ERROR_CODES,
   ProfileChange,
@@ -50,16 +51,12 @@ export type ProfileRefusal = z.infer<typeof ProfileRefusal>;
 export const ProfileReadResult = z.discriminatedUnion('outcome', [
   /** `profile` is null while the folder has none yet. */
   z.strictObject({ outcome: z.literal('loaded'), profile: MasterProfile.nullable() }),
-  z.strictObject({ outcome: z.literal('refused'), code: z.enum(['no-folder', 'unreadable']) }),
+  z.strictObject({
+    outcome: z.literal('refused'),
+    code: ProfileRefusal.extract(['no-folder', 'unreadable']),
+  }),
 ]);
 export type ProfileReadResult = z.infer<typeof ProfileReadResult>;
-
-/** A schema issue as it crosses IPC: the field path, Zod's code and message, never the value. */
-const Issue = z.strictObject({
-  path: z.array(z.union([z.string(), z.number()])),
-  code: z.string(),
-  message: z.string(),
-});
 
 export const ProfileEditResult = z.discriminatedUnion('outcome', [
   z.strictObject({
@@ -69,7 +66,11 @@ export const ProfileEditResult = z.discriminatedUnion('outcome', [
   }),
   /** The edit changed nothing, so nothing was written. */
   z.strictObject({ outcome: z.literal('unchanged'), profile: MasterProfile }),
-  z.strictObject({ outcome: z.literal('refused'), code: ProfileRefusal, issues: z.array(Issue) }),
+  z.strictObject({
+    outcome: z.literal('refused'),
+    code: ProfileRefusal,
+    issues: z.array(FailureIssue),
+  }),
 ]);
 export type ProfileEditResult = z.infer<typeof ProfileEditResult>;
 
@@ -89,14 +90,13 @@ export function createProfileService({
   onError = () => undefined,
 }: ProfileServiceDeps): ProfileService {
   const listeners = new Set<(changes: ProfileChange[]) => void>();
-  const refused = (code: ProfileRefusal, issues: SchemaIssue[] = []): ProfileEditResult => ({
+  const refused = (
+    code: ProfileRefusal,
+    issues: ProfileEditError['issues'] = [],
+  ): ProfileEditResult => ({
     outcome: 'refused',
     code,
-    // Zod paths are keys and list positions; a symbol can't cross IPC.
-    issues: issues.map((issue) => ({
-      ...issue,
-      path: issue.path.map((key) => (typeof key === 'symbol' ? String(key) : key)),
-    })),
+    issues: failureIssues(issues),
   });
 
   return {

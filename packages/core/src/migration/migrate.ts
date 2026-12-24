@@ -11,7 +11,7 @@ import { dataKindOf, pathFor } from '../repository/paths';
 import { RepositoryError, createRepository, readText } from '../repository/repository';
 import { DATA_FILES, formatOf } from '../schema/files';
 import { SCHEMA_VERSION } from '../schema/manifest';
-import { isRecord, jsonText } from '../json';
+import { deepEqual, isRecord, jsonText } from '../json';
 import { parseYaml, updateYaml } from '../yaml';
 import {
   MIGRATIONS,
@@ -261,21 +261,4 @@ function rewriteOne(
       return { next: text, unreadable: true };
     throw error;
   }
-}
-
-/** Equal as data: same lists in the same order, same keys with equal values in any order. */
-export function deepEqual(a: unknown, b: unknown): boolean {
-  if (Object.is(a, b)) return true;
-  if (Array.isArray(a) || Array.isArray(b)) {
-    return (
-      Array.isArray(a) &&
-      Array.isArray(b) &&
-      a.length === b.length &&
-      a.every((v, i) => deepEqual(v, b[i]))
-    );
-  }
-  if (!isRecord(a) || !isRecord(b)) return false;
-  const keys = Object.keys(a).filter((k) => a[k] !== undefined);
-  const other = Object.keys(b).filter((k) => b[k] !== undefined);
-  return keys.length === other.length && keys.every((k) => deepEqual(a[k], b[k]));
 }

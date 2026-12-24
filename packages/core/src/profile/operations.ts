@@ -3,6 +3,7 @@
 // changes name items by id, so a CV variant that uses one can be marked `changedSinceApproval`.
 import { z } from 'zod';
 
+import { deepEqual } from '../json';
 import type { SchemaIssue } from '../repository/repository';
 import { Bullet, EducationItem, MasterProfile } from '../schema/profile';
 import { Id, Visibility } from '../schema/shared';
@@ -31,6 +32,8 @@ export type ProfileSection = z.infer<typeof ProfileSection>;
 
 /** Sections whose items hold a bullet library. */
 const BULLET_SECTIONS = ['experience', 'volunteering', 'education', 'projects'] as const;
+/** The lists inside an item. */
+const NESTED_LISTS = ['bullets', 'courses'] as const;
 /** Sections whose items carry provenance, so can be verified. */
 const PROVENANCE_SECTIONS = [
   'experience',
@@ -52,7 +55,7 @@ const VISIBILITY_SECTIONS = [
   'volunteering',
 ] as const satisfies readonly ProfileSection[];
 /** Sections whose items, and education's courses, may prove a skill (decision 0045). */
-const EVIDENCE_SECTIONS = ['experience', 'volunteering', 'education', 'projects'] as const;
+const EVIDENCE_SECTIONS = BULLET_SECTIONS;
 
 const Course = EducationItem.shape.courses.element;
 /** A place in a list; a larger one means the end. */
@@ -129,7 +132,7 @@ export type ProfileEdit = z.infer<typeof ProfileEdit>;
 export const ProfileChange = z.strictObject({
   section: z.union([ProfileSection, z.literal('person')]),
   itemId: Id.optional(),
-  nested: z.strictObject({ list: z.enum(['bullets', 'courses']), id: Id }).optional(),
+  nested: z.strictObject({ list: z.enum(NESTED_LISTS), id: Id }).optional(),
   action: z.enum(['created', 'updated', 'deleted', 'moved']),
 });
 export type ProfileChange = z.infer<typeof ProfileChange>;
@@ -187,10 +190,10 @@ export function allIds(profile: MasterProfile): string[] {
 type Entry = { id: string } & Record<string, unknown>;
 type Draft = Record<ProfileSection, Entry[]> & { person: MasterProfile['person'] };
 
-const nestedIds = (item: Entry): string[] =>
-  (['bullets', 'courses'] as const).flatMap((list) =>
-    Array.isArray(item[list]) ? (item[list] as Entry[]).map((entry) => entry.id) : [],
-  );
+const nestedOf = (item: Entry): Entry[] =>
+  NESTED_LISTS.flatMap((list) => (Array.isArray(item[list]) ? (item[list] as Entry[]) : []));
+
+const nestedIds = (item: Entry): string[] => nestedOf(item).map((entry) => entry.id);
 
 /** Apply `edit` to a copy of `profile` (null: none yet). Throws a {@link ProfileEditError}. */
 export function applyProfileEdit(
@@ -200,17 +203,18 @@ export function applyProfileEdit(
 ): EditOutcome {
   if (edit.op === 'set-person') {
     if (profile === null) {
-      return checked(emptyProfile(edit.person), [{ section: 'person', action: 'created' }]);
+      return checked(null, emptyProfile(edit.person), [{ section: 'person', action: 'created' }]);
     }
-    const same = isEqual(profile.person, edit.person);
+    const same = deepEqual(profile.person, edit.person);
     return checked(
+      profile,
       { ...profile, person: edit.person },
       same ? [] : [{ section: 'person', action: 'updated' }],
     );
   }
   if (profile === null) throw new ProfileEditError('no-profile');
   const draft = copyOf(profile) as unknown as Draft;
-  return checked(draft as unknown as MasterProfile, applyTo(draft, edit, context));
+  return checked(profile, draft as unknown as MasterProfile, applyTo(draft, edit, context));
 }
 
 function applyTo(
@@ -231,7 +235,7 @@ function applyTo(
     case 'set-visibility': {
       const item = find(draft[edit.section], edit.id);
       const visibility = Visibility.options.filter((place) => edit.visibility.includes(place));
-      if (isEqual(item['visibility'], visibility)) return [];
+      if (deepEqual(item['visibility'], visibility)) return [];
       item['visibility'] = visibility;
       return [{ section: edit.section, itemId: edit.id, action: 'updated' }];
     }
@@ -244,7 +248,7 @@ function applyTo(
         if (!linked) return [];
         skill['evidence'] = evidence.filter((each) => each !== edit.itemId);
       } else {
-        if (!evidenceIds(draft).has(edit.itemId)) throw new ProfileEditError('invalid-evidence');
+        // Whether the item can prove a skill is checked after every edit (`keepEvidence`).
         if (linked) return [];
         skill['evidence'] = [...evidence, edit.itemId];
       }
@@ -275,28 +279,18 @@ function applyListEdit(draft: Draft, edit: ListEdit, context: EditContext): Prof
   switch (edit.op) {
     case 'add': {
       const item = { ...edit.item, id: context.newId() } as Entry;
-      if (edit.section === 'skills') checkNewEvidence(draft, item, []);
       list.splice(Math.min(edit.at ?? list.length, list.length), 0, item);
       return [change(item.id, 'created')];
     }
     case 'update': {
       const at = indexOf(list, edit.item.id);
-      const old = list[at] as Entry;
-      if (isEqual(old, edit.item)) return [];
-      if (edit.section === 'skills')
-        checkNewEvidence(draft, edit.item, old['evidence'] as string[]);
+      if (deepEqual(list[at], edit.item)) return [];
       list[at] = edit.item;
-      // Courses (or bullets) the update dropped can't prove a skill any more.
-      const kept = new Set(nestedIds(edit.item));
-      const dropped = nestedIds(old).filter((each) => !kept.has(each));
-      return [change(edit.item.id, 'updated'), ...unlinkEvidence(draft, dropped)];
+      return [change(edit.item.id, 'updated')];
     }
     case 'delete': {
-      const [removed] = list.splice(indexOf(list, edit.id), 1) as [Entry];
-      return [
-        change(edit.id, 'deleted'),
-        ...unlinkEvidence(draft, [removed.id, ...nestedIds(removed)]),
-      ];
+      list.splice(indexOf(list, edit.id), 1);
+      return [change(edit.id, 'deleted')];
     }
     case 'move': {
       const from = indexOf(list, edit.id);
@@ -318,33 +312,40 @@ function applyListEdit(draft: Draft, edit: ListEdit, context: EditContext): Prof
 function copyWithNewIds(item: Entry, context: EditContext): Entry {
   const copy = copyOf(item);
   copy.id = context.newId();
-  for (const list of ['bullets', 'courses'] as const) {
-    if (Array.isArray(copy[list]))
-      for (const entry of copy[list] as Entry[]) entry.id = context.newId();
-  }
+  for (const entry of nestedOf(copy)) entry.id = context.newId();
   if ('provenance' in copy) copy['provenance'] = { source: 'manual', verified: false };
   return copy;
 }
 
 /**
- * Refuse evidence ids a skill gains that can't prove it, as `link-evidence` would. Ids it had
- * already stay, so a skill with a stale link (a hand edit) can still be edited.
+ * Keep every skill's evidence on items that can prove it (decision 0045), whatever the edit: ids
+ * that could prove a skill before and are gone now are unlinked, with a change for each skill not
+ * already named; ids a skill gained must be able to prove it. A link that was never valid (a hand
+ * edit) is left alone, so such a skill can still be edited.
  */
-function checkNewEvidence(draft: Draft, skill: Entry, had: string[]): void {
-  const valid = evidenceIds(draft);
-  const gained = (skill['evidence'] as string[]).filter((each) => !had.includes(each));
-  if (gained.some((each) => !valid.has(each))) throw new ProfileEditError('invalid-evidence');
-}
-
-/** Remove `ids` from every skill's evidence; a change for each skill that lost one. */
-function unlinkEvidence(draft: Draft, ids: string[]): ProfileChange[] {
-  const gone = new Set(ids);
-  return draft.skills.flatMap((skill): ProfileChange[] => {
+function keepEvidence(
+  before: MasterProfile | null,
+  after: Draft,
+  changes: ProfileChange[],
+): ProfileChange[] {
+  const valid = evidenceIds(after);
+  const wasValid = before ? evidenceIds(before) : new Set<string>();
+  const had = new Map(before?.skills.map((skill) => [skill.id, skill.evidence]));
+  const unlinked: ProfileChange[] = [];
+  for (const skill of after.skills) {
     const evidence = skill['evidence'] as string[];
-    if (!evidence.some((each) => gone.has(each))) return [];
-    skill['evidence'] = evidence.filter((each) => !gone.has(each));
-    return [{ section: 'skills', itemId: skill.id, action: 'updated' }];
-  });
+    const old = had.get(skill.id) ?? [];
+    if (evidence.some((each) => !old.includes(each) && !valid.has(each))) {
+      throw new ProfileEditError('invalid-evidence');
+    }
+    const kept = evidence.filter((each) => valid.has(each) || !wasValid.has(each));
+    if (kept.length === evidence.length) continue;
+    skill['evidence'] = kept;
+    if (!changes.some((c) => c.section === 'skills' && c.itemId === skill.id)) {
+      unlinked.push({ section: 'skills', itemId: skill.id, action: 'updated' });
+    }
+  }
+  return [...changes, ...unlinked];
 }
 
 /** The ids that may prove a skill: items of the evidence sections and education's courses. */
@@ -367,13 +368,15 @@ function indexOf(list: Entry[], id: string): number {
 
 const find = (list: Entry[], id: string): Entry => list[indexOf(list, id)] as Entry;
 
-/** The profile after an edit, checked: the schema, then unique ids. */
-function checked(profile: MasterProfile, changes: ProfileChange[]): EditOutcome {
+/** The profile after an edit, checked: evidence (against `before`), the schema, unique ids. */
+function checked(
+  before: MasterProfile | null,
+  profile: MasterProfile,
+  edited: ProfileChange[],
+): EditOutcome {
+  const changes = keepEvidence(before, profile, edited);
   const result = MasterProfile.safeParse(profile);
-  if (!result.success) {
-    const issues = result.error.issues.map(({ path, code, message }) => ({ path, code, message }));
-    throw new ProfileEditError('invalid-item', issues);
-  }
+  if (!result.success) throw new ProfileEditError('invalid-item', result.error.issues);
   const ids = allIds(result.data);
   if (new Set(ids).size !== ids.length) throw new ProfileEditError('duplicate-id');
   return { profile: result.data, changes };
@@ -381,18 +384,3 @@ function checked(profile: MasterProfile, changes: ProfileChange[]): EditOutcome 
 
 /** A deep copy of plain data (the profile is JSON values only). */
 const copyOf = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
-
-/** Deep equality of plain data (JSON values), key order ignored. */
-function isEqual(a: unknown, b: unknown): boolean {
-  if (a === b) return true;
-  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
-  if (Array.isArray(a) !== Array.isArray(b)) return false;
-  const keysA = Object.keys(a).filter((key) => (a as Record<string, unknown>)[key] !== undefined);
-  const keysB = Object.keys(b).filter((key) => (b as Record<string, unknown>)[key] !== undefined);
-  return (
-    keysA.length === keysB.length &&
-    keysA.every((key) =>
-      isEqual((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key]),
-    )
-  );
-}

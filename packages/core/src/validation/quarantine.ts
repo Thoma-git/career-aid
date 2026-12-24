@@ -11,7 +11,7 @@ import type { RepositoryError } from '../repository/repository';
 import { ISODateTime, RelativePath } from '../schema/shared';
 
 /** `reason.json` in a quarantine folder. App-written, so not in `DATA_FILES`. */
-const FailureIssue = z.strictObject({
+export const FailureIssue = z.strictObject({
   /** The field, as keys and list positions. */
   path: z.array(z.union([z.string(), z.int()])),
   code: z.string(),
