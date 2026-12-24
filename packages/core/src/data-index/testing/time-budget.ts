@@ -1,7 +1,6 @@
-// Timing budgets in tests. A test that uses one is named `*.timed.test.ts`, so it runs in the
-// `timed` project of vitest.config.ts, after the others and one file at a time. `pnpm coverage`
-// slows the code down, so vitest.config.ts provides `timeBudgets: false` there and the time is
-// only recorded.
+// Timing budgets in tests. A test that uses one is named `*.timed.test.ts`: `pnpm test` runs those
+// after the others, one file at a time (package.json). `pnpm coverage` slows the code down, so
+// vitest.config.ts provides `timeBudgets: false` there and the time is only recorded.
 import { expect, inject } from 'vitest';
 
 declare module 'vitest' {
