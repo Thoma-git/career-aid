@@ -4,7 +4,7 @@ Started 2026-12-08 · Owner: Thoma-git · Decisions: [0012](decisions/0012-roadm
 
 This is the single place that tracks progress from an empty repository to a polished v1.0. The spec says **what** to build; this file says **in which order, in which steps, and how each step is checked**. Evidence (spike results, demo notes) goes to [`milestones.md`](milestones.md); decisions go to [`decisions/`](decisions/).
 
-> **▶ Current step:** M1.gate — M1 milestone gate (v0.2.0)
+> **▶ Current step:** M2.0 — Time budgets under load
 
 ---
 
@@ -99,8 +99,8 @@ No other community skills (Matt Pocock's are the agreed exception). `typescript-
 | [P](#p--preparation) | Tooling, project skills, this roadmap | — | Dec 2026 | ✓ done |
 | [D](#d--design) | Design sheet, IA, wireframes, templates — approved before UI code | — | Dec 2026 | ✓ done |
 | [M0](#m0--foundations) | Guards, monorepo, secure Electron shell, CI, UI shell, i18n, Linux releases, spikes S1–S7 | v0.1.0 | Jan 2027 | ✓ done |
-| [M1](#m1--data-folder) | Data folder: safe writes, lock, backups, migrations, validation, Repair Center, locale presets, profiles | v0.2.0 | Feb 2027 | ◐ in progress |
-| [M2](#m2--master-profile-and-ai-basics) | Master profile editor, providers, keychain, local AI, skill runner, CV import + review | v0.3.0 | Feb 2027 | ☐ |
+| [M1](#m1--data-folder) | Data folder: safe writes, lock, backups, migrations, validation, Repair Center, locale presets, profiles | v0.2.0 | Feb 2027 | ◐ owner demo pending (M1.gate) |
+| [M2](#m2--master-profile-and-ai-basics) | Master profile editor, providers, keychain, local AI, skill runner, CV import + review | v0.3.0 | Feb 2027 | ◐ in progress |
 | [M3](#m3--cv-rendering) | Typst templates, themes, variant editor, readiness, CV library | v0.4.0 | Mar 2027 | ☐ |
 | [M4](#m4--manual-job-intake-and-evaluation) | Add jobs, extraction, dedup, hard filters, evaluation, salary, Inbox | v0.5.0 | Mar 2027 | ☐ |
 | [M5](#m5--applications-mvp-complete) | Applications, documents, tailoring, letters, snapshots, rounds, tracker — **MVP** | v0.6.0 | Apr 2027 | ☐ |
@@ -225,7 +225,8 @@ Spec §4, §5, §15 (profiles, locale presets), §17 M1. 🔒
 - [x] **M1.16a** · M · Workspaces in core and IPC (split from M1.16 on 2026-12-23, decision 0044): the known folders with their accent colour (app config, picked automatically), switch to a known folder (the current one stays open until the next has opened), forget a folder (never its files; not the open one); the watcher started after each open and closed before the lock goes, its updates kept in the Repair Center's findings, `reopen-needed` checking the folder again; the one-time sync note in the state until dismissed; a `workspace.changes` subscription with signals only. 🔒 — 2026-12-23, PR #81
 - [x] **M1.16b** · M · Workspaces UI: the switcher menu in the sidebar (known workspaces, Open another folder…, Create a new workspace…, Manage workspaces), a progress state while switching, window title `<name> — career-aid` from the page title, accent stripe on the switcher and the window's top edge, the sync note banner, a minimal Settings → Workspaces page (switch, forget, show in file manager); the renderer reloads on `workspace.changes`. E2E: switch between two workspaces, the first one's lock released. — 2026-12-23, PR #82
 - [x] **M1.17** · S · Jane Doe grows: manifest, profile and criteria filled; folder validated in CI. — 2026-12-23, PR #83
-- [ ] **M1.gate** · M · Spec §17 M1 criteria · E2E: create folder, refuse repo path, open demo, open a corrupted fixture → Repair Center, switch profiles · `/security-review` · 👤 demo · tag v0.2.0 · retro.
+- [x] **M1.gate-a** · M · Agent part of the gate, split from M1.gate on 2026-12-24 because the owner had no time for the demo: spec §17 M1 criteria mapped to their tests and E2E flows; all 43 E2E tests pass (create folder, refuse repo path, open demo, corrupted fixture → Repair Center, switch workspaces); CI on `main`, red since #82, fixed (the known list now waits for the folder just opened, PR #84); `/security-review` over `v0.1.0..main` found nothing to fix; `examples/jane-doe/` validates in CI; `v0.2.0-rc.1` tagged (PR #85), published and verified. 🔒 — 2026-12-24, PR #87
+- [ ] **M1.gate** · S · 👤 Owner part of the gate, **deferred by the owner on 2026-12-24**: it doesn't block the M2 steps, but it must be done before M2.gate. Run the v0.2.0-rc.1 demo checklist in `milestones.md` (M1 demo note) · finish the demo note · tag `v0.2.0` · retro. `main` has moved on since the candidate, so `v0.2.0` is cut from a `release/v0.2` branch off the demoed commit `c0aaaa7` (only the version and the CHANGELOG change; the tag goes on that branch), and the CHANGELOG change is then merged back into `main`. A failed demo step means a fix on `main`, then a new candidate from it.
 
 ---
 
@@ -235,6 +236,7 @@ Spec §6, §14, §15 (AI settings), §17 M2. 🔒
 
 ### Profile
 
+- [ ] **M2.0** · S · Time budgets under load, found in M1.gate-a: `pnpm test` fails locally on the 500-job scale test (`packages/core/src/data-index/scale.test.ts`, M1.8), 2.6–3.3 s against its 2 s budget, because all 83 test files run in parallel on the dev machine; alone it takes 0.8 s, and CI passes. Make the budget measure the code, not the machine's load (for example, timed tests in their own Vitest project that runs after the others without file parallelism), so `pnpm test` is clean locally again; keep the 2 s check meaningful in CI.
 - [ ] **M2.1** · M · Profile service: CRUD per section, reorder, duplicate, bullet library, skill evidence links, visibility, verified flags; change events that later mark CV variants `changedSinceApproval`.
 - [ ] **M2.2** · L · Profile editor part 1: section pages with list/detail, React Hook Form + Zod, DE/EN tabs per text field, drag to reorder (dnd-kit); experience, education, projects.
 - [ ] **M2.3** · L · Profile editor part 2: skills (evidence picker, "no evidence linked" hint), languages, certificates, awards, volunteering, publications, references, interests, links, person; completeness hints; "Unverified" dashed style everywhere.
@@ -439,3 +441,4 @@ Changes to how we work, from retros and reviews.
 | 2026-12-08 | P.3 dry run | `career-aid-step` skill revised after a dry run on P.4 (no-change steps, owner-only setup steps, binary downloads). GitHub merges are squash-only with the PR title as the commit title; branches are deleted after merging. |
 | 2026-12-09 | D retro | Gate steps end by asking the owner to type `/mattpocock-skills:retro`. The design check also covers the salary range on its track (range and median recoloured so every salary pair reaches 3:1) and runs in CI from M0.6. `career-aid-step` gains a design-preview recipe (background server, headless Chrome screenshots) and hands the owner an open command for visual output. |
 | 2026-12-12 | M0 retro | Gate order written into `career-aid-step` (final tag first, step PR last). The `release` skill writes the demo checklist: README install facts first, download straight into `~/Applications` with `gh -R`, the route to dev-only pages, sizes in MB from the release. DoD: user-facing CHANGELOG line per step. CI lints PR titles with commitlint, since they become the squash commits. M1.0a adds a design-check pair kind for component fills against their surfaces. |
+| 2026-12-24 | M1 gate | The owner can defer the 👤 part of a gate (demo, final tag, retro) when time is short: the gate splits into `<id>.gate-a` (agent part, up to a verified release candidate) and `<id>.gate` (owner part), and the next milestone's steps go on. The deferred gate must be done before the next milestone's gate. A final tag on a `main` that has moved on is cut from a `release/v0.N` branch off the demoed candidate commit, with only the version and the CHANGELOG changed. |
