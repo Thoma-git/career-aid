@@ -275,20 +275,20 @@ interface MasterProfile {
     birthDate?: ISODate; nationality?: string; workPermit?: string;   // optional, locale-dependent
     photo?: string;                                                    // relative path
   };
-  headlines: Array<{ id: Id; text: I18nText; tags: Tag[] }>;         // "Software Engineer | ETH Zurich"
-  summaries: Array<{ id: Id; text: I18nText; tags: Tag[] }>;         // short profile paragraphs
-  links: Array<{ id: Id; kind: "github"|"linkedin"|"portfolio"|"website"|"other"; label: I18nText; url: string; visibility: Visibility[] }>;
+  headlines: Array<{ id: Id; text: I18nText; tags: Tag[] } & Provenance>;         // "Software Engineer | ETH Zurich"
+  summaries: Array<{ id: Id; text: I18nText; tags: Tag[] } & Provenance>;         // short profile paragraphs
+  links: Array<{ id: Id; kind: "github"|"linkedin"|"portfolio"|"website"|"other"; label: I18nText; url: string; visibility: Visibility[] } & Provenance>;
   experience: ExperienceItem[];
   education: EducationItem[];
   projects: ProjectItem[];
   skills: SkillItem[];
-  languages: Array<{ id: Id; language: string; level: "A1"|"A2"|"B1"|"B2"|"C1"|"C2"|"native"; certificateDocId?: Id }>;
+  languages: Array<{ id: Id; language: string; level: "A1"|"A2"|"B1"|"B2"|"C1"|"C2"|"native"; certificateDocId?: Id } & Provenance>;
   certificates: Array<{ id: Id; name: I18nText; issuer?: string; date?: ISODate; documentId?: Id; tags: Tag[] } & Provenance>;
   awards: Array<{ id: Id; name: I18nText; issuer?: string; date?: ISODate; description?: I18nText } & Provenance>;
   volunteering: ExperienceItem[];
   publications: Array<{ id: Id; title: string; venue?: string; date?: ISODate; url?: string } & Provenance>;
   references: ReferenceItem[];
-  interests: Array<{ id: Id; text: I18nText }>;
+  interests: Array<{ id: Id; text: I18nText } & Provenance>;
 }
 
 interface Bullet {
@@ -571,7 +571,7 @@ The master profile is built once, verified item by item, and then maintained in 
 - **Bullet library:** each experience, project or education item can hold several phrasings of one achievement (e.g. a technical and a business version), each with tags and optional metrics. Variants pick bullets from this library.
 - **Skills with evidence:** each skill links to the items that prove it. Skills without evidence get a gentle warning ("no evidence linked"). The tailoring skill prefers skills with evidence.
 - **Visibility:** each item can be marked for CV, portfolio and/or private. Private items are never sent to an AI provider.
-- **Completeness hints** (non-blocking): bullets without results or numbers, missing dates, missing links for projects, items missing the second language, skills with no evidence.
+- **Completeness hints** (non-blocking): bullets without results or numbers, missing dates, missing links for projects, items missing the second language (only in a profile that uses both languages), skills with no evidence.
 - **Change awareness:** editing an item referenced by CV variants marks those variants `changedSinceApproval` and shows "Master profile changed" on them (section 10).
 - **History:** with version history on, every save is a commit, and the editor shows the history of each item.
 

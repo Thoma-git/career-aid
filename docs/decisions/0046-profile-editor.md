@@ -22,7 +22,7 @@ M2.2 builds the editor's shell and the pages for experience, education and proje
 
 ## Consequences
 
-- M2.3 adds a section by adding its codecs, its fields and its entry in `EDITOR_SECTIONS`. `/profile` opens on Experience until Personal exists.
+- A section is defined by its codecs (`lib/profile-form.ts`), its entry in `lib/profile-sections.ts` and its inputs (`section-fields.tsx`), since M2.3 (decision 0047). `/profile` opens on Personal.
 - **Translate with AI**, "Used in CV variants" and an item's history appear with the features behind them (M2.15, M3, and a later step for history).
 - An outside edit in the milliseconds between a save's read and its write can still be overwritten.
 - Tags are typed with commas for now; the combobox in `components.md` can replace the input without changing the data.
