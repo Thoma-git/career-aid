@@ -1,5 +1,5 @@
 // A workspace without a profile (decision 0046): the first and last name create it, since core
-// stores nothing about a person it can't name (decision 0045). The rest of Personal comes in M2.3.
+// stores nothing about a person it can't name (decision 0045). The Personal page has the rest.
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { profileQuery } from '@/lib/profile';
+import { profileQuery } from '@/lib/profile-query';
 import { trpc } from '@/trpc';
 
 export function StartProfile({ root }: { root: string }) {

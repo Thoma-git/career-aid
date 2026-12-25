@@ -2,7 +2,8 @@
 // which puts the old order back.
 import { useQueryClient } from '@tanstack/react-query';
 
-import { entryEdit, type EntryTarget, moveEntry, profileQuery } from '@/lib/profile';
+import { entryEdit, type EntryTarget, moveEntry } from '@/lib/profile';
+import { profileQuery } from '@/lib/profile-query';
 
 import { useEditor } from './editor-context';
 

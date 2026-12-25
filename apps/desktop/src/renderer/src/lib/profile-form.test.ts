@@ -10,7 +10,10 @@ import {
   isDirty,
   mergeForm,
   parseDateInput,
+  personKind,
   projectKind,
+  referenceKind,
+  skillKind,
 } from './profile-form';
 
 const ID = '01M8R9W9Z8JANE000000000201';
@@ -203,6 +206,46 @@ describe('a form of an item', () => {
     const form = { ...courseKind.empty(), name: { de: '', en: 'Statistics' }, credits: '7,5' };
     const built = courseKind.build(form, null);
     expect(built.ok && built.item.credits).toBe(7.5);
+  });
+});
+
+describe('the forms of the other sections', () => {
+  it('a skill needs a category; its level is stored as a number, its evidence starts empty', () => {
+    const form = { ...skillKind.empty(), name: 'Python' };
+    expect(skillKind.build(form, null)).toEqual({ ok: false, errors: { category: 'required' } });
+    const built = skillKind.build(
+      { ...form, category: 'language', level: '4', years: '2,5' },
+      null,
+    );
+    expect(built).toMatchObject({
+      ok: true,
+      item: { level: 4, years: 2.5, evidence: [], provenance: { verified: true } },
+    });
+  });
+
+  it('a new reference keeps its contact details off the CV until told otherwise', () => {
+    const form = { ...referenceKind.empty(), name: 'Marco', relation: { de: '', en: 'Manager' } };
+    const built = referenceKind.build(form, null);
+    expect(built.ok && built.item.shareMode).toBe('on-request');
+  });
+
+  it('a person keeps the photo, drops an emptied address and refuses a wrong email', () => {
+    const person = {
+      firstName: 'Jane',
+      lastName: 'Doe',
+      address: { city: 'Luzern' },
+      photo: 'photo.jpg',
+    };
+    const form = personKind.toForm(person);
+    const moved = { ...form, address: { ...form.address, city: ' ' } };
+    expect(personKind.build(moved, person)).toEqual({
+      ok: true,
+      item: { firstName: 'Jane', lastName: 'Doe', photo: 'photo.jpg' },
+    });
+    expect(personKind.build({ ...form, email: 'jane' }, person)).toEqual({
+      ok: false,
+      errors: { email: 'format' },
+    });
   });
 });
 

@@ -8,5 +8,7 @@ export {
   ExperienceItem,
   MasterProfile,
   ProjectItem,
+  ReferenceItem,
+  SkillItem,
 } from './schema/profile';
 export { type Lang, LANGS } from './schema/shared';

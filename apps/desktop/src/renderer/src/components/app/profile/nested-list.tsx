@@ -1,6 +1,6 @@
 // The lists inside an item (spec §6): its bullet library and, for education, its courses. A row shows
 // the text and tags; Edit opens its form in place. Every row saves on its own.
-import type { MasterProfile } from '@career-aid/core';
+import type { MasterProfile, ProfileSection } from '@career-aid/core';
 import { CopyIcon, PencilIcon, PlusIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { TFunction } from 'i18next';
@@ -9,13 +9,15 @@ import { useTranslation } from 'react-i18next';
 import { SortableList } from '@/components/app/sortable-list';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { getLanguage } from '@/lib/language';
-import { type EditorSection, entryEdit, pickText, skillsProvenBy } from '@/lib/profile';
+import { getLanguage, LANGUAGE_NAMES } from '@/lib/language';
+import { entryEdit, pickText, skillsProvenBy } from '@/lib/profile';
 import { bulletKind, courseKind, type FormKind } from '@/lib/profile-form';
+import { nestedHints } from '@/lib/profile-hints';
 
 import { DeleteButton } from './delete-button';
 import { type Guard, useEditor } from './editor-context';
 import { BilingualField, FormScopeProvider, TagsField, TextField } from './fields';
+import { HintLine } from './hint-line';
 import { useMoveEntry } from './use-move-entry';
 import { useAutosaveForm } from './use-autosave-form';
 
@@ -59,13 +61,13 @@ export function NestedList({
   list,
   entries,
 }: {
-  section: EditorSection;
+  section: ProfileSection;
   itemId: string;
   list: ListName;
   entries: NestedEntry[];
 }) {
   const { t } = useTranslation();
-  const { profile, readOnly, run, mayLeave } = useEditor();
+  const { profile, bothLanguages, readOnly, run, mayLeave } = useEditor();
   const { kind, title, hint, add, unnamed } = LISTS[list];
   const target = { section, itemId, list } as const;
   const move = useMoveEntry(target);
@@ -147,6 +149,15 @@ export function NestedList({
                       ))}
                     </ul>
                   )}
+                  {nestedHints(entry, bothLanguages).map((hint) =>
+                    hint.kind === 'no-result' ? (
+                      <HintLine key={hint.kind}>{t('profile.hint.noResult')}</HintLine>
+                    ) : (
+                      <HintLine key={hint.lang}>
+                        {t('profile.field.gap', { language: LANGUAGE_NAMES[hint.lang] })}
+                      </HintLine>
+                    ),
+                  )}
                 </div>
                 {!readOnly && (
                   <div className="flex flex-none">
@@ -214,7 +225,7 @@ function NestedForm({
   onCreated,
 }: {
   kind: FormKind;
-  target: { section: EditorSection; itemId: string; list: ListName };
+  target: { section: ProfileSection; itemId: string; list: ListName };
   item: NestedEntry | undefined;
   name: string;
   onGuard: (guard: Guard | null) => void;

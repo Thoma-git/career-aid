@@ -32,6 +32,8 @@ export interface NavItem {
   shortcut?: string;
   /** In the sidebar only while the open folder has issues, with their count (IA §2); the palette always lists it. */
   issueCount?: true;
+  /** Shows how many profile entries wait to be confirmed, while there are any (IA §2). */
+  unconfirmedCount?: true;
   /** Current only on this exact route; others stay current on their detail pages (IA §3). */
   exact?: true;
 }
@@ -48,7 +50,13 @@ export const NAV_GROUPS: { label?: Label; items: NavItem[] }[] = [
   {
     label: (t) => t('nav.material'),
     items: [
-      { label: (t) => t('nav.profile'), to: '/profile', icon: UserRoundIcon, shortcut: '4' },
+      {
+        label: (t) => t('nav.profile'),
+        to: '/profile',
+        icon: UserRoundIcon,
+        shortcut: '4',
+        unconfirmedCount: true,
+      },
       { label: (t) => t('nav.cvs'), to: '/cvs', icon: FileTextIcon, shortcut: '5' },
       { label: (t) => t('nav.letters'), to: '/letters', icon: PenLineIcon, shortcut: '6' },
       { label: (t) => t('nav.documents'), to: '/documents', icon: FolderIcon, shortcut: '7' },

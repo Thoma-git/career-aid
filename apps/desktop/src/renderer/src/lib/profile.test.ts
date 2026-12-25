@@ -1,11 +1,20 @@
 import type { MasterProfile } from '@career-aid/core';
 import { describe, expect, it, vi } from 'vitest';
 
-import { bulletKind, experienceKind } from './profile-form';
+import { bulletKind, experienceKind, personKind } from './profile-form';
 
 vi.mock('@/trpc', () => ({ trpc: {} }));
-const { entryTitle, moveEntry, neighbourOf, periodText, pickText, saveEdit, skillsProvenBy } =
-  await import('./profile');
+const {
+  degreeText,
+  evidenceEntries,
+  searchEvidence,
+  moveEntry,
+  neighbourOf,
+  periodText,
+  pickText,
+  saveEdit,
+  skillsProvenBy,
+} = await import('./profile');
 
 const JOB = '01M8R9W9Z8JANE000000000201';
 const BULLET = '01M8R9W9Z8JANE000000000202';
@@ -109,6 +118,21 @@ describe('saveEdit', () => {
     expect(added).toEqual({ op: 'add', ...target, item: { text: { en: 'Tested it' }, tags: [] } });
   });
 
+  it('saves the person with what the form does not show, and with outside edits to other fields', () => {
+    const newer = structuredClone(profile);
+    newer.person = { ...newer.person, photo: 'photo.jpg', phone: '079' };
+    const before = personKind.toForm(profile.person);
+    const typed = { ...before, address: { ...before.address, city: 'Luzern' } };
+    expect(saveEdit(personKind, { section: 'person' }, newer, 'person', typed, before)).toEqual({
+      op: 'set-person',
+      person: { ...newer.person, address: { city: 'Luzern' } },
+    });
+    const nameless = { ...typed, lastName: '' };
+    expect(
+      saveEdit(personKind, { section: 'person' }, newer, 'person', nameless, before),
+    ).toBeNull();
+  });
+
   it('is null when the item is gone, or no longer fits', () => {
     expect(
       saveEdit(experienceKind, { section: 'experience' }, profile, COURSE, form, base),
@@ -146,7 +170,7 @@ it('shows a text in the UI language, or in the one there is', () => {
   expect(pickText({ de: 'Praktikant', en: 'Intern' }, 'de')).toBe('Praktikant');
   expect(pickText({ en: 'Intern' }, 'de')).toBe('Intern');
   const [school] = profile.education;
-  expect(school && entryTitle(school, 'en')).toBe('Master, Informatik');
+  expect(school && degreeText(school, 'en')).toBe('Master, Informatik');
 });
 
 it('writes a period with an open end, a single date, or nothing', () => {
@@ -154,4 +178,33 @@ it('writes a period with an open end, a single date, or nothing', () => {
   expect(periodText({ start: '2026-02' }, 'now')).toBe('02.2026 – now');
   expect(periodText({ end: '2026-02' }, 'now')).toBe('02.2026');
   expect(periodText({}, 'now')).toBe('');
+});
+
+describe('evidence', () => {
+  it('lists what can prove a skill; a course is as confirmed as its education', () => {
+    const two = structuredClone(profile);
+    const [school] = two.education;
+    if (school) school.provenance = { source: 'cv-import', verified: false };
+    const place = 'Universität Reusstal';
+    expect(evidenceEntries(two, 'en')).toEqual([
+      {
+        id: JOB,
+        group: 'experience',
+        title: 'Intern',
+        place: 'Quellwerk Software AG',
+        verified: true,
+      },
+      { id: SCHOOL, group: 'education', title: 'Master, Informatik', place, verified: false },
+      { id: COURSE, group: 'courses', title: 'Statistics', place, verified: false },
+    ]);
+  });
+
+  it('is searched by words of the title and the place, in any case and order', () => {
+    const entries = evidenceEntries(profile, 'en');
+    const found = (query: string) => searchEvidence(entries, query).map((entry) => entry.id);
+    expect(found('')).toHaveLength(3);
+    expect(found('quellwerk INTERN')).toEqual([JOB]);
+    expect(found('reusstal stat')).toEqual([COURSE]);
+    expect(found('baker')).toEqual([]);
+  });
 });

@@ -1,51 +1,19 @@
-// The master profile as the editor reads and edits it (spec §6, decisions 0045, 0046): the query,
-// the edit a form's save makes, and what the lists show. The edits themselves run in core.
-import type {
-  I18nText,
-  Lang,
-  MasterProfile,
-  ProfileEdit,
-  ProfileReadResult,
-} from '@career-aid/core';
-import { queryOptions } from '@tanstack/react-query';
+// The master profile as the editor reads and edits it (spec §6, decisions 0045, 0046): the edit
+// a form's save makes, what the lists show, and the entries that can prove a skill. The edits themselves run in core.
+import type { I18nText, Lang, MasterProfile, ProfileEdit, ProfileSection } from '@career-aid/core';
 import type { z } from 'zod';
 
-import { trpc } from '@/trpc';
+import { formatDateInput, type FormKind, mergeForm } from './profile-form';
 
-import {
-  educationKind,
-  experienceKind,
-  formatDateInput,
-  type FormKind,
-  mergeForm,
-  projectKind,
-} from './profile-form';
-
-/** Under `profile`, which a change signal marks stale; the folder keeps two workspaces apart. */
-export const profileQuery = (root: string) =>
-  queryOptions({
-    queryKey: ['profile', root],
-    queryFn: (): Promise<ProfileReadResult> => trpc.profile.get.query(),
-  });
-
-/** The sections with a page, in IA order; the others follow in M2.3. */
-export const EDITOR_SECTIONS = ['experience', 'education', 'projects'] as const;
-export type EditorSection = (typeof EDITOR_SECTIONS)[number];
-export type EditorItem = MasterProfile[EditorSection][number];
-
-export const isEditorSection = (name: string): name is EditorSection =>
-  (EDITOR_SECTIONS as readonly string[]).includes(name);
-
-export const SECTION_KINDS = {
-  experience: experienceKind,
-  education: educationKind,
-  projects: projectKind,
-} as unknown as Record<EditorSection, FormKind>;
+export type ProfileItem = MasterProfile[ProfileSection][number];
 
 /** Where an entry lives: a section, or a list inside one of its items. */
 export type EntryTarget =
-  | { section: EditorSection }
-  | { section: EditorSection; itemId: string; list: 'bullets' | 'courses' };
+  | { section: ProfileSection }
+  | { section: ProfileSection; itemId: string; list: 'bullets' | 'courses' };
+
+/** What a form saves: an entry, or the person, who has no list and no id. */
+export type FormTarget = EntryTarget | { section: 'person' };
 
 export type Entry = { id: string };
 
@@ -60,22 +28,33 @@ function entriesAt(profile: MasterProfile, target: EntryTarget): Entry[] {
 
 /**
  * The edit that stores `form`: the entry as it is in `profile` with the fields the person changed
- * since `base` replaced, so an edit outside the app to the others stays; or a new one for a null `id` (newest first in a section, last in a list). Null when the entry is gone or
+ * since `base` replaced, so an edit outside the app to the others stays; or a new one for a null
+ * `id` (newest first in a section, last in a
+ * list). Null when the entry is gone or
  * the form doesn't fit.
  */
-export function saveEdit<T extends Entry, F>(
+export function saveEdit<T extends object, F>(
   kind: FormKind<T, F>,
-  target: EntryTarget,
+  target: FormTarget,
   profile: MasterProfile,
   id: string | null,
   form: F,
   base: F,
 ): ProfileEdit | null {
-  const latest = id === null ? null : entriesAt(profile, target).find((each) => each.id === id);
+  const latest = (
+    target.section === 'person'
+      ? profile.person
+      : id === null
+        ? null
+        : entriesAt(profile, target).find((each) => each.id === id)
+  ) as T | null | undefined;
   if (latest === undefined) return null;
-  const merged = latest ? mergeForm(base, form, kind.toForm(latest as T)) : form;
-  const built = kind.build(merged, latest as T | null);
+  const merged = latest ? mergeForm(base, form, kind.toForm(latest)) : form;
+  const built = kind.build(merged, latest);
   if (!built.ok) return null;
+  if (target.section === 'person') {
+    return { op: 'set-person', person: built.item } as unknown as ProfileEdit;
+  }
   // The kind belongs to the target's section, which the types can't show; core checks the edit.
   if (latest) return { op: 'update', ...target, item: built.item } as unknown as ProfileEdit;
   // Without the placeholder id: core assigns the real one.
@@ -126,23 +105,72 @@ type StoredText = z.infer<typeof I18nText>;
 export const pickText = (text: StoredText | undefined, lang: Lang): string =>
   text?.[lang] ?? Object.values(text ?? {}).find(Boolean) ?? '';
 
-export function entryTitle(item: EditorItem, lang: Lang): string {
-  if ('organisation' in item) return pickText(item.role, lang);
-  if ('institution' in item) {
-    return [pickText(item.degree, lang), pickText(item.field, lang)].filter(Boolean).join(', ');
-  }
-  return item.name;
-}
+/** "Master of Science, Computer Science" */
+export const degreeText = (item: MasterProfile['education'][number], lang: Lang): string =>
+  [pickText(item.degree, lang), pickText(item.field, lang)].filter(Boolean).join(', ');
 
-export function periodText(item: { start?: string; end?: string }, now: string): string {
+export function periodText(
+  item: { start?: string | undefined; end?: string | undefined },
+  now: string,
+): string {
   if (!item.start) return item.end ? formatDateInput(item.end) : '';
   return `${formatDateInput(item.start)} – ${item.end ? formatDateInput(item.end) : now}`;
 }
 
-export function entrySubtitle(item: EditorItem, now: string): string {
-  const place =
-    'organisation' in item ? item.organisation : 'institution' in item ? item.institution : '';
-  return [place, periodText(item as { start?: string; end?: string }, now)]
-    .filter(Boolean)
-    .join(' · ');
+/** An entry that can prove a skill (decision 0045), as the evidence list shows it. */
+export interface EvidenceEntry {
+  id: string;
+  /** For a course: `courses`, though it lives in an education entry. */
+  group: 'experience' | 'volunteering' | 'education' | 'courses' | 'projects';
+  title: string;
+  /** Where: the employer, or the school of a course. */
+  place: string;
+  verified: boolean;
+}
+
+export function evidenceEntries(profile: MasterProfile, lang: Lang): EvidenceEntry[] {
+  const jobs = (group: 'experience' | 'volunteering') =>
+    profile[group].map((item) => ({
+      id: item.id,
+      group,
+      title: pickText(item.role, lang),
+      place: item.organisation,
+      verified: item.provenance.verified,
+    }));
+  return [
+    ...jobs('experience'),
+    ...profile.projects.map((item) => ({
+      id: item.id,
+      group: 'projects' as const,
+      title: item.name,
+      place: '',
+      verified: item.provenance.verified,
+    })),
+    ...profile.education.map((item) => ({
+      id: item.id,
+      group: 'education' as const,
+      title: degreeText(item, lang),
+      place: item.institution,
+      verified: item.provenance.verified,
+    })),
+    ...profile.education.flatMap((item) =>
+      item.courses.map((course) => ({
+        id: course.id,
+        group: 'courses' as const,
+        title: pickText(course.name, lang),
+        place: item.institution,
+        verified: item.provenance.verified,
+      })),
+    ),
+    ...jobs('volunteering'),
+  ];
+}
+
+/** The entries whose title or place holds every word of `query`, in any case. */
+export function searchEvidence(entries: EvidenceEntry[], query: string): EvidenceEntry[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  return entries.filter(({ title, place }) => {
+    const text = `${title} ${place}`.toLowerCase();
+    return words.every((word) => text.includes(word));
+  });
 }

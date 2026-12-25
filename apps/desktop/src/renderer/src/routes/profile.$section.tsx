@@ -1,17 +1,10 @@
 // The profile editor (IA #17, wireframe 17, spec §6, decision 0046): the sections, the items of one,
 // and the chosen item. `?item=` holds the choice, so back and links lead to it; `new` is an item not
 // stored yet.
-import type { MasterProfile } from '@career-aid/core';
+import type { MasterProfile, ProfileSection } from '@career-aid/core';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link, notFound, useNavigate } from '@tanstack/react-router';
-import {
-  BriefcaseIcon,
-  FolderGit2Icon,
-  GraduationCapIcon,
-  type LucideIcon,
-  PlusIcon,
-  TriangleAlertIcon,
-} from 'lucide-react';
+import { PlusIcon, TriangleAlertIcon } from 'lucide-react';
 import { useState } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
@@ -19,7 +12,9 @@ import { useTranslation } from 'react-i18next';
 import { EmptyState } from '@/components/app/empty-state';
 import { PageHeader } from '@/components/app/page-header';
 import { ProfileEditorProvider, useEditor } from '@/components/app/profile/editor-context';
+import { HintLine } from '@/components/app/profile/hint-line';
 import { ItemDetail } from '@/components/app/profile/item-detail';
+import { PersonDetail } from '@/components/app/profile/person-detail';
 import { StartProfile } from '@/components/app/profile/start-profile';
 import { UnconfirmedBadge } from '@/components/app/profile/unconfirmed-badge';
 import { useMoveEntry } from '@/components/app/profile/use-move-entry';
@@ -36,16 +31,16 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { getLanguage } from '@/lib/language';
 import { navItem } from '@/lib/nav';
+import { neighbourOf, type ProfileItem } from '@/lib/profile';
+import { profileQuery, unconfirmedIn } from '@/lib/profile-query';
 import {
-  EDITOR_SECTIONS,
-  type EditorItem,
-  type EditorSection,
-  entrySubtitle,
-  entryTitle,
-  isEditorSection,
-  neighbourOf,
-  profileQuery,
-} from '@/lib/profile';
+  isProfilePage,
+  PAGE_NAMES,
+  pageLabel,
+  PROFILE_PAGES,
+  type ProfilePageName,
+  sectionDef,
+} from '@/lib/profile-sections';
 import { workspaceStateQuery } from '@/lib/workspace';
 import { cn } from 'cn';
 
@@ -57,45 +52,12 @@ export const Route = createFileRoute('/profile/$section')({
   params: {
     parse: ({ section }) => {
       // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router's notFound API
-      if (!isEditorSection(section)) throw notFound();
+      if (!isProfilePage(section)) throw notFound();
       return { section };
     },
   },
   component: ProfilePage,
 });
-
-const SECTIONS: Record<
-  EditorSection,
-  {
-    icon: LucideIcon;
-    label: (t: TFunction) => string;
-    add: (t: TFunction) => string;
-    emptyTitle: (t: TFunction) => string;
-    emptyDescription: (t: TFunction) => string;
-  }
-> = {
-  experience: {
-    icon: BriefcaseIcon,
-    label: (t) => t('profile.section.experience'),
-    add: (t) => t('profile.add.experience'),
-    emptyTitle: (t) => t('profile.none.experience'),
-    emptyDescription: (t) => t('profile.none.experienceHint'),
-  },
-  education: {
-    icon: GraduationCapIcon,
-    label: (t) => t('profile.section.education'),
-    add: (t) => t('profile.add.education'),
-    emptyTitle: (t) => t('profile.none.education'),
-    emptyDescription: (t) => t('profile.none.educationHint'),
-  },
-  projects: {
-    icon: FolderGit2Icon,
-    label: (t) => t('profile.section.projects'),
-    add: (t) => t('profile.add.projects'),
-    emptyTitle: (t) => t('profile.none.projects'),
-    emptyDescription: (t) => t('profile.none.projectsHint'),
-  },
-};
 
 function ProfilePage() {
   const { data: state } = useQuery(workspaceStateQuery);
@@ -129,7 +91,16 @@ function Profile({ root, readOnly }: { root: string; readOnly: boolean }) {
             {t('profile.status.unreadable')}
           </p>
         )}
-        <Editor key={section} section={section} profile={shown} />
+        <div className={GRID}>
+          <PageRail profile={shown} page={section} />
+          {section === 'personal' ? (
+            <div className={WIDE}>
+              <PersonDetail />
+            </div>
+          ) : (
+            <Editor key={section} page={section} profile={shown} />
+          )}
+        </div>
       </ProfileEditorProvider>
     );
   }
@@ -208,159 +179,223 @@ function problemText(
 /** The element ids of the list's links, so the focus can move to one. */
 const linkId = (id: string) => `profile-item-${id}`;
 
-function Editor({ section, profile }: { section: EditorSection; profile: MasterProfile }) {
+const GRID =
+  'grid grid-cols-[175px_245px_minmax(0,1fr)] items-start gap-5 max-[1100px]:grid-cols-[230px_minmax(0,1fr)] max-[960px]:grid-cols-1';
+/** The room of the list and the detail together. */
+const WIDE = 'col-span-2 min-w-0 max-[1100px]:col-span-full';
+
+function Editor({
+  page,
+  profile,
+}: {
+  page: Exclude<ProfilePageName, 'personal'>;
+  profile: MasterProfile;
+}) {
   const { t } = useTranslation();
   const { item: chosen } = Route.useSearch();
   const navigate = useNavigate();
   const { readOnly, mayLeave } = useEditor();
-  const move = useMoveEntry({ section });
+  const sections: readonly ProfileSection[] = PROFILE_PAGES[page];
   /** The new item's form keeps its key when the item gets its id, so typing isn't interrupted. */
-  const [draft, setDraft] = useState<{ n: number; id: string | null }>({ n: 0, id: null });
+  const [draft, setDraft] = useState<{ n: number; id: string | null; section: ProfileSection }>({
+    n: 0,
+    id: null,
+    section: PROFILE_PAGES[page][0],
+  });
 
-  const { icon, label, add, emptyTitle, emptyDescription } = SECTIONS[section];
-  const items: EditorItem[] = profile[section];
+  const entries = sections.flatMap((section) =>
+    (profile[section] as ProfileItem[]).map((item) => ({ section, item })),
+  );
+  const find = (id: string | null | undefined) => entries.find(({ item }) => item.id === id);
   /** The item shown while none is chosen: it stays the one shown when the list is reordered. */
-  const [first] = useState(items[0]?.id);
+  const [first] = useState(entries[0]?.item.id);
   const isNew = chosen === NEW && !readOnly;
   // Once stored, the draft's id is chosen a moment before the list has the item: it stays the draft,
   // not the fallback to the first item, which would take the form away under the person's hands.
   const isDraft = isNew || (draft.id !== null && chosen === draft.id);
-  const item = isDraft
-    ? items.find((each) => each.id === draft.id)
-    : (items.find((each) => each.id === chosen) ??
-      items.find((each) => each.id === first) ??
-      items[0]);
-  const now = t('profile.period.now');
+  const shown = isDraft
+    ? { section: draft.section, item: find(draft.id)?.item }
+    : (find(chosen) ?? find(first) ?? entries[0]);
 
   /** Shows an item without asking: nothing is unsaved, or the person said to discard it. */
   const show = (id: string | undefined, replace = false) =>
     navigate({
       to: '/profile/$section',
-      params: { section },
+      params: { section: page },
       search: id === undefined ? {} : { item: id },
       replace,
       ignoreBlocker: true,
     });
-  const addItem = async () => {
+  const addItem = async (section: ProfileSection) => {
     if (!(await mayLeave())) return;
-    setDraft((last) => ({ n: last.n + 1, id: null }));
+    setDraft((last) => ({ n: last.n + 1, id: null, section }));
     await show(NEW);
   };
-  const addButton = readOnly ? null : (
-    <Button size="sm" variant="outline" onClick={() => void addItem()}>
-      <PlusIcon aria-hidden />
-      {add(t)}
-    </Button>
-  );
+  const addButton = (section: ProfileSection) =>
+    readOnly ? null : (
+      <Button key={section} size="sm" variant="outline" onClick={() => void addItem(section)}>
+        <PlusIcon aria-hidden />
+        {sectionDef(section).add(t)}
+      </Button>
+    );
 
+  if (!shown) {
+    const { icon, emptyTitle, emptyHint } = sectionDef(PROFILE_PAGES[page][0]);
+    return (
+      <div className={WIDE}>
+        <EmptyState
+          icon={icon}
+          title={emptyTitle(t)}
+          description={emptyHint(t)}
+          action={
+            readOnly ? null : (
+              <div className="flex flex-wrap justify-center gap-2">{sections.map(addButton)}</div>
+            )
+          }
+        />
+      </div>
+    );
+  }
   return (
-    <div className="grid grid-cols-[175px_245px_minmax(0,1fr)] items-start gap-5 max-[1100px]:grid-cols-[230px_minmax(0,1fr)] max-[960px]:grid-cols-1">
-      <SectionRail profile={profile} section={section} />
-
-      {items.length === 0 && !isDraft ? (
-        <div className="col-span-2 max-[1100px]:col-span-full">
-          <EmptyState
-            icon={icon}
-            title={emptyTitle(t)}
-            description={emptyDescription(t)}
-            action={addButton}
-          />
-        </div>
-      ) : (
-        <>
-          <section aria-label={label(t)} className="flex min-w-0 flex-col gap-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-semibold">{label(t)}</h2>
-              {addButton}
-            </div>
-            <SortableList
-              entries={items.map((each) => ({
-                id: each.id,
-                name: entryTitle(each, getLanguage()),
-                item: each,
-              }))}
-              label={label(t)}
-              disabled={readOnly}
-              onMove={move}
-            >
-              {({ id, name, item: each }, handle) => (
-                <div
-                  className={cn(
-                    'flex items-center gap-1 rounded-lg border border-border bg-card p-1.5',
-                    !each.provenance.verified && 'border-dashed border-input',
-                    item?.id === id && 'border-foreground',
-                  )}
-                >
-                  {handle}
-                  <Link
-                    id={linkId(id)}
-                    to="/profile/$section"
-                    params={{ section }}
-                    search={{ item: id }}
-                    aria-current={item?.id === id ? 'true' : undefined}
-                    // The router marks every link to this page active; the choice is ours to mark.
-                    activeProps={{ 'aria-current': item?.id === id ? 'true' : undefined }}
-                    className="flex min-w-0 flex-1 flex-col items-start gap-0.5 rounded-md px-1.5 py-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-                  >
-                    <span className="max-w-full font-medium break-words">{name}</span>
-                    <span className="text-caption text-foreground-secondary">
-                      {entrySubtitle(each, now)}
-                    </span>
-                    {!each.provenance.verified && <UnconfirmedBadge />}
-                  </Link>
-                </div>
-              )}
-            </SortableList>
-          </section>
-
-          <ItemDetail
-            key={isDraft ? `draft-${String(draft.n)}` : item?.id}
+    <>
+      <div className="flex min-w-0 flex-col gap-6">
+        {sections.map((section) => (
+          <SectionList
+            key={section}
+            page={page}
             section={section}
-            item={item}
-            onCreated={(id) => {
-              setDraft((last) => ({ ...last, id }));
-              void show(id, true);
-            }}
-            onDuplicated={(id) => void show(id)}
-            onDeleted={(id) => {
-              const next = neighbourOf(items, id);
-              void show(next, true).then(() => {
-                // The dialog's button is gone with the item: the focus goes to the one shown now.
-                requestAnimationFrame(() => {
-                  if (next) document.getElementById(linkId(next))?.focus();
-                });
-              });
-            }}
+            items={profile[section]}
+            shownId={shown.item?.id}
+            addButton={addButton(section)}
           />
-        </>
-      )}
-    </div>
+        ))}
+      </div>
+      <ItemDetail
+        key={isDraft ? `draft-${String(draft.n)}` : shown.item?.id}
+        section={shown.section}
+        item={shown.item}
+        onCreated={(id) => {
+          setDraft((last) => ({ ...last, id }));
+          void show(id, true);
+        }}
+        onDuplicated={(id) => void show(id)}
+        onDeleted={(id) => {
+          const next = neighbourOf(profile[shown.section], id);
+          void show(next, true).then(() => {
+            // The dialog's button is gone with the item: the focus goes to the one shown now.
+            requestAnimationFrame(() => {
+              if (next) document.getElementById(linkId(next))?.focus();
+            });
+          });
+        }}
+      />
+    </>
   );
 }
 
-/** The sections with their counts; below 1100 px a select, as German names need the room. */
-function SectionRail({ profile, section }: { profile: MasterProfile; section: EditorSection }) {
+/** One section's items, to choose from and to reorder. */
+function SectionList({
+  page,
+  section,
+  items,
+  shownId,
+  addButton,
+}: {
+  page: ProfilePageName;
+  section: ProfileSection;
+  items: ProfileItem[];
+  shownId: string | undefined;
+  addButton: React.ReactNode;
+}) {
+  const { t } = useTranslation();
+  const { readOnly } = useEditor();
+  const move = useMoveEntry({ section });
+  const { label, emptyTitle, title, subtitle } = sectionDef(section);
+  const lang = getLanguage();
+  return (
+    <section aria-label={label(t)} className="flex min-w-0 flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-semibold">{label(t)}</h2>
+        {addButton}
+      </div>
+      {items.length === 0 && <p className="text-muted-foreground">{emptyTitle(t)}</p>}
+      <SortableList
+        entries={items.map((item) => ({ id: item.id, name: title(item, lang), item }))}
+        label={label(t)}
+        disabled={readOnly}
+        onMove={move}
+      >
+        {({ id, name, item }, handle) => {
+          const more = subtitle(item, t, lang);
+          return (
+            <div
+              className={cn(
+                'flex items-center gap-1 rounded-lg border border-border bg-card p-1.5',
+                !item.provenance.verified && 'border-dashed border-input',
+                shownId === id && 'border-foreground',
+              )}
+            >
+              {handle}
+              <Link
+                id={linkId(id)}
+                to="/profile/$section"
+                params={{ section: page }}
+                search={{ item: id }}
+                aria-current={shownId === id ? 'true' : undefined}
+                // The router marks every link to this page active; the choice is ours to mark.
+                activeProps={{ 'aria-current': shownId === id ? 'true' : undefined }}
+                className="flex min-w-0 flex-1 flex-col items-start gap-0.5 rounded-md px-1.5 py-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                <span className="max-w-full font-medium break-words">{name}</span>
+                {more && (
+                  <span className="max-w-full text-caption break-words text-foreground-secondary">
+                    {more}
+                  </span>
+                )}
+                {!item.provenance.verified && <UnconfirmedBadge />}
+                {'evidence' in item && item.evidence.length === 0 && (
+                  <HintLine>{t('profile.evidence.none')}</HintLine>
+                )}
+              </Link>
+            </div>
+          );
+        }}
+      </SortableList>
+    </section>
+  );
+}
+
+/** The pages with their counts; below 1100 px a select, as German names need the room. */
+function PageRail({ profile, page }: { profile: MasterProfile; page: ProfilePageName }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const rows = EDITOR_SECTIONS.map((name) => ({
-    name,
-    text: t('profile.section.withCount', {
-      section: SECTIONS[name].label(t),
-      total: profile[name].length,
-    }),
-    unconfirmed: profile[name].filter((item) => !item.provenance.verified).length,
-  }));
+  const rows = PAGE_NAMES.map((name) => {
+    const items = PROFILE_PAGES[name].flatMap((section): ProfileItem[] => profile[section]);
+    const label = pageLabel(name, t);
+    return {
+      name,
+      text:
+        name === 'personal'
+          ? label
+          : t('profile.section.withCount', { section: label, total: items.length }),
+      empty: name !== 'personal' && items.length === 0,
+      unconfirmed: unconfirmedIn(items),
+    };
+  });
   return (
     <>
       <nav aria-label={t('profile.sections')} className="max-[1100px]:hidden">
         <ul className="flex flex-col gap-0.5">
-          {rows.map(({ name, text, unconfirmed }) => (
+          {rows.map(({ name, text, empty, unconfirmed }) => (
             <li key={name}>
               <Link
                 to="/profile/$section"
                 params={{ section: name }}
                 activeOptions={{ includeSearch: false }}
-                className="flex items-center justify-between gap-2 rounded-md px-3 py-2 font-medium outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current=page]:bg-muted"
+                className={cn(
+                  'flex items-center justify-between gap-2 rounded-md px-3 py-2 font-medium outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current=page]:bg-muted',
+                  empty && 'font-normal text-foreground-secondary',
+                )}
               >
                 {text}
                 {unconfirmed > 0 && (
@@ -379,7 +414,7 @@ function SectionRail({ profile, section }: { profile: MasterProfile; section: Ed
       <div className="col-span-full min-[1101px]:hidden">
         <Select
           items={rows.map(({ name, text }) => ({ value: name, label: text }))}
-          value={section}
+          value={page}
           onValueChange={(next) => {
             if (next) void navigate({ to: '/profile/$section', params: { section: next } });
           }}

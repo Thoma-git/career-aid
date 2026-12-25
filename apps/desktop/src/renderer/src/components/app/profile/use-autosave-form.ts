@@ -5,19 +5,22 @@ import { type FieldValues, useForm } from 'react-hook-form';
 
 import { deepEqual } from '@career-aid/core/forms';
 
-import { type Entry, type EntryTarget, saveEdit } from '@/lib/profile';
+import { type FormTarget, saveEdit } from '@/lib/profile';
 import { type FieldProblem, type FormKind, isDirty, mergeForm } from '@/lib/profile-form';
 
 import { type Guard, useEditor } from './editor-context';
 
-export function useAutosaveForm<T extends Entry>({
+/** The stored entry's id; the person has none, but is always stored. */
+const idOf = (item: object): string => ('id' in item ? String(item.id) : 'person');
+
+export function useAutosaveForm<T extends object>({
   kind,
   target,
   item,
   onCreated,
 }: {
   kind: FormKind<T>;
-  target: EntryTarget;
+  target: FormTarget;
   /** Undefined for a new entry, until its first save. */
   item: T | undefined;
   /** The new entry was stored under this id. */
@@ -29,7 +32,7 @@ export function useAutosaveForm<T extends Entry>({
   const [errors, setErrors] = useState<Record<string, FieldProblem>>({});
   /** The form as last stored: what differs from it is unsaved. */
   const base = useRef<FieldValues>(initial);
-  const id = useRef(item?.id ?? null);
+  const id = useRef(item ? idOf(item) : null);
   const visited = useRef(new Set<string>());
   const saving = useRef<Promise<boolean>>(Promise.resolve(true));
   const abandoned = useRef(false);

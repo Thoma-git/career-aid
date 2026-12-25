@@ -9,6 +9,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { Badge } from '@/components/ui/badge';
 import { APP_MONOGRAM, APP_NAME } from '@/lib/app-name';
 import { NAV_GROUPS, type NavItem } from '@/lib/nav';
+import { profileQuery, unconfirmedTotal } from '@/lib/profile-query';
 import { issueTotal } from '@/lib/repair';
 import { workspaceStateQuery } from '@/lib/workspace';
 
@@ -17,8 +18,14 @@ import { WorkspaceSwitcher } from './workspace-switcher';
 
 const COLLAPSED = 'collapsed:sr-only';
 
-/** `count`: things there that need action (IA §2 badges), shown beside the label. */
-function NavLink({ item, count }: { item: NavItem; count?: number | undefined }) {
+/** `badge`: things there that need action (IA §2), a number shown beside the label and its meaning. */
+function NavLink({
+  item,
+  badge,
+}: {
+  item: NavItem;
+  badge?: { count: number; meaning: string } | undefined;
+}) {
   const { t } = useTranslation();
   const Icon = item.icon;
   const label = item.label(t);
@@ -35,16 +42,16 @@ function NavLink({ item, count }: { item: NavItem; count?: number | undefined })
       >
         <Icon aria-hidden className="size-4 shrink-0" />
         <span className={`flex-1 whitespace-nowrap ${COLLAPSED}`}>{label}</span>
-        {count !== undefined && (
+        {badge && (
           <Badge variant="secondary" className={COLLAPSED}>
-            <span aria-hidden>{count}</span>
-            <span className="sr-only">{t('repair.left', { count })}</span>
+            <span aria-hidden>{badge.count}</span>
+            <span className="sr-only">{badge.meaning}</span>
           </Badge>
         )}
       </TooltipTrigger>
       <TooltipContent side="right">
         {label}
-        {count !== undefined && ` · ${String(count)}`}
+        {badge && ` · ${String(badge.count)}`}
         {item.shortcut && <KeyHint shortcut={item.shortcut} />}
       </TooltipContent>
     </Tooltip>
@@ -55,6 +62,14 @@ export function AppSidebar() {
   const { t } = useTranslation();
   const { data } = useQuery(workspaceStateQuery);
   const issues = issueTotal(data);
+  const root = data?.status === 'open' ? data.root : null;
+  const { data: profile } = useQuery({ ...profileQuery(root ?? ''), enabled: root !== null });
+  const unconfirmed = unconfirmedTotal(profile);
+  const badgeOf = (item: NavItem) => {
+    if (item.issueCount) return { count: issues, meaning: t('repair.left', { count: issues }) };
+    if (!item.unconfirmedCount || unconfirmed === 0) return undefined;
+    return { count: unconfirmed, meaning: t('profile.unconfirmed.count', { count: unconfirmed }) };
+  };
   return (
     <aside className="flex w-(--layout-sidebar-width) flex-none flex-col gap-5 overflow-y-auto border-r border-sidebar-border bg-sidebar px-3 py-5 text-sidebar-foreground collapsed:w-(--layout-sidebar-collapsed-width) collapsed:items-center collapsed:px-2">
       <div className="flex items-center gap-2.5 px-1.5 text-card-title text-foreground collapsed:px-0">
@@ -86,7 +101,7 @@ export function AppSidebar() {
                 .filter((item) => !item.issueCount || issues > 0)
                 .map((item) => (
                   <li key={item.to}>
-                    <NavLink item={item} count={item.issueCount ? issues : undefined} />
+                    <NavLink item={item} badge={badgeOf(item)} />
                   </li>
                 ))}
             </ul>
