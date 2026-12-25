@@ -13,7 +13,7 @@ const person = { firstName: 'Jane', lastName: 'Doe' };
 const headline: ProfileEdit = {
   op: 'add',
   section: 'headlines',
-  item: { text: { en: 'Engineer' }, tags: [] },
+  item: { provenance: { source: 'manual', verified: true }, text: { en: 'Engineer' }, tags: [] },
 };
 
 async function setup({ writable = true } = {}) {

@@ -17,6 +17,7 @@ async function caller({ open = true } = {}) {
   if (open) await call.workspace.open();
   return call;
 }
+const provenance = { source: 'manual', verified: true } as const;
 
 describe('profile procedures', () => {
   it('refuse with no folder open', async () => {
@@ -31,7 +32,7 @@ describe('profile procedures', () => {
     const added = await call.profile.edit({
       op: 'add',
       section: 'interests',
-      item: { text: { de: 'Bergwandern' } },
+      item: { provenance, text: { de: 'Bergwandern' } },
     });
     expect(added).toMatchObject({
       outcome: 'saved',
@@ -50,7 +51,7 @@ describe('profile procedures', () => {
         op: 'add',
         section: 'interests',
         // @ts-expect-error: an id is the service's to give.
-        item: { id: '01JF0000000000000000000001', text: { de: 'x' } },
+        item: { id: '01JF0000000000000000000001', provenance, text: { de: 'x' } },
       }),
     ).rejects.toThrow();
     await expect(

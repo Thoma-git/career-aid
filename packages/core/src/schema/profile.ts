@@ -1,5 +1,6 @@
 // The master profile `profile/profile.yaml` (spec §5, decision 0028). Every CV, letter and
-// evaluation draws on it; only verified items feed generation.
+// evaluation draws on it. Every item carries provenance, as only verified ones feed generation
+// (decision 0047).
 import { z } from 'zod';
 
 import {
@@ -141,7 +142,12 @@ export const ReferenceItem = z
   })
   .meta({ id: 'ReferenceItem' });
 
-const textItem = z.strictObject({ id: Id, text: I18nText, tags: z.array(Tag) });
+const textItem = z.strictObject({
+  id: Id,
+  provenance: Provenance,
+  text: I18nText,
+  tags: z.array(Tag),
+});
 
 export const MasterProfile = z
   .strictObject({
@@ -171,6 +177,7 @@ export const MasterProfile = z
     links: z.array(
       z.strictObject({
         id: Id,
+        provenance: Provenance,
         kind: z.enum(['github', 'linkedin', 'portfolio', 'website', 'other']),
         label: I18nText,
         url: HttpUrl,
@@ -184,6 +191,7 @@ export const MasterProfile = z
     languages: z.array(
       z.strictObject({
         id: Id,
+        provenance: Provenance,
         language: Text,
         level: z.enum(['A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'native']),
         certificateDocId: Id.optional(),
@@ -222,7 +230,7 @@ export const MasterProfile = z
       }),
     ),
     references: z.array(ReferenceItem),
-    interests: z.array(z.strictObject({ id: Id, text: I18nText })),
+    interests: z.array(z.strictObject({ id: Id, provenance: Provenance, text: I18nText })),
   })
   .meta({
     title: 'career-aid master profile',

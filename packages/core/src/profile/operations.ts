@@ -34,18 +34,6 @@ export type ProfileSection = z.infer<typeof ProfileSection>;
 const BULLET_SECTIONS = ['experience', 'volunteering', 'education', 'projects'] as const;
 /** The lists inside an item. */
 const NESTED_LISTS = ['bullets', 'courses'] as const;
-/** Sections whose items carry provenance, so can be verified. */
-const PROVENANCE_SECTIONS = [
-  'experience',
-  'education',
-  'projects',
-  'skills',
-  'certificates',
-  'awards',
-  'volunteering',
-  'publications',
-  'references',
-] as const satisfies readonly ProfileSection[];
 /** Sections whose items say where they may appear. */
 const VISIBILITY_SECTIONS = [
   'links',
@@ -113,7 +101,7 @@ export const ProfileEdit = z.union([
   z.strictObject({ op: z.literal('set-person'), person: shape.person }),
   z.strictObject({
     op: z.literal('set-verified'),
-    section: z.enum(PROVENANCE_SECTIONS),
+    section: ProfileSection,
     id: Id,
     verified: z.boolean(),
   }),

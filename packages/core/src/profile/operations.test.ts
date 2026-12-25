@@ -13,6 +13,7 @@ import { arbitraryFor } from '../schema/testing/arbitrary';
 import { sampleOf, sampleValue } from '../schema/testing/sample';
 import {
   type EditContext,
+  PROFILE_SECTIONS,
   ProfileEdit,
   ProfileEditError,
   allIds,
@@ -50,7 +51,7 @@ const verified = {
 
 const profile = (): MasterProfile =>
   sampleValue('profile', {
-    headlines: [{ id: HEADLINE, text: { en: 'Engineer' }, tags: [] }],
+    headlines: [{ id: HEADLINE, provenance: verified, text: { en: 'Engineer' }, tags: [] }],
     summaries: [],
     links: [],
     experience: [
@@ -102,7 +103,7 @@ const codeOf = (run: () => unknown) => {
 
 describe('ProfileEdit schema', () => {
   it('refuses an add that names an id or a field the section does not have', () => {
-    const item = { text: { en: 'New' }, tags: [] };
+    const item = { provenance: verified, text: { en: 'New' }, tags: [] };
     expect(ProfileEdit.safeParse({ op: 'add', section: 'headlines', item }).success).toBe(true);
     expect(
       ProfileEdit.safeParse({ op: 'add', section: 'headlines', item: { ...item, id: HEADLINE } })
@@ -130,7 +131,12 @@ describe('applyProfileEdit', () => {
       const ctx = context();
       const added = ctx.next();
       const { profile: next, changes } = apply(
-        { op: 'add', section: 'headlines', item: { text: { de: 'Neu' }, tags: [] }, at: 0 },
+        {
+          op: 'add',
+          section: 'headlines',
+          item: { provenance: verified, text: { de: 'Neu' }, tags: [] },
+          at: 0,
+        },
         profile(),
         ctx,
       );
@@ -140,7 +146,7 @@ describe('applyProfileEdit', () => {
       const atEnd = apply({
         op: 'add',
         section: 'headlines',
-        item: { text: { de: 'Neu' }, tags: [] },
+        item: { provenance: verified, text: { de: 'Neu' }, tags: [] },
       });
       expect(atEnd.profile.headlines[0]?.id).toBe(HEADLINE);
     });
@@ -189,7 +195,11 @@ describe('applyProfileEdit', () => {
       const error = (() => {
         try {
           // Past the IPC schema, so only the profile check can catch it.
-          const edit = { op: 'add', section: 'headlines', item: { text: {}, tags: [] } } as const;
+          const edit = {
+            op: 'add',
+            section: 'headlines',
+            item: { provenance: verified, text: {}, tags: [] },
+          } as const;
           applyProfileEdit(profile(), edit as unknown as ProfileEdit, context());
         } catch (e) {
           return e as ProfileEditError;
@@ -224,7 +234,7 @@ describe('applyProfileEdit', () => {
           apply({
             op: 'update',
             section: 'headlines',
-            item: { id: id(99), text: { en: 'x' }, tags: [] },
+            item: { id: id(99), provenance: verified, text: { en: 'x' }, tags: [] },
           }),
         ),
       ).toBe('not-found');
@@ -373,6 +383,20 @@ describe('applyProfileEdit', () => {
   });
 
   describe('set-verified', () => {
+    it('reaches every section: an imported headline or language can wait to be confirmed', () => {
+      for (const section of PROFILE_SECTIONS) {
+        const edit = { op: 'set-verified', section, id: HEADLINE, verified: false };
+        expect(ProfileEdit.safeParse(edit).success, section).toBe(true);
+      }
+      const { profile: next } = apply({
+        op: 'set-verified',
+        section: 'headlines',
+        id: HEADLINE,
+        verified: false,
+      });
+      expect(next.headlines[0]?.provenance).toEqual({ source: 'cv-import', verified: false });
+    });
+
     it('confirms an item with the time, and takes it back without one', () => {
       const confirmed = apply({
         op: 'set-verified',
