@@ -1,14 +1,9 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 
-import { PlaceholderPage } from '@/components/app/placeholder-page';
-
-// Empty-state copy: IA §4.
+// IA §3 opens on Personal, which comes with M2.3; until then, on the first section there is.
 export const Route = createFileRoute('/profile/')({
-  component: () => (
-    <PlaceholderPage
-      to="/profile"
-      title={(t) => t('profile.empty.title')}
-      description={(t) => t('profile.empty.description')}
-    />
-  ),
+  beforeLoad: () => {
+    // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router's redirect API
+    throw redirect({ to: '/profile/$section', params: { section: 'experience' }, replace: true });
+  },
 });

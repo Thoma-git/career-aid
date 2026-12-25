@@ -83,9 +83,168 @@
     "title": "Befehlspalette"
   },
   "profile": {
+    "action": {
+      "confirm": "Bestätigen",
+      "done": "Fertig",
+      "duplicate": "Duplizieren",
+      "duplicateNamed": "«{{name}}» duplizieren",
+      "editNamed": "«{{name}}» bearbeiten"
+    },
+    "add": {
+      "education": "Ausbildung hinzufügen",
+      "experience": "Berufserfahrung hinzufügen",
+      "projects": "Projekt hinzufügen"
+    },
+    "bullets": {
+      "add": "Punkt hinzufügen",
+      "hint": "Sie können mehrere Formulierungen derselben Leistung behalten; jeder Lebenslauf wählt die passenden aus.",
+      "metrics": "Ergebnisse in Zahlen",
+      "metricsHint": "Eines pro Zeile, zum Beispiel «rund 40 Studierende».",
+      "new": "Neuer Punkt",
+      "text": "Text",
+      "title": "Aufzählungspunkte"
+    },
+    "courses": {
+      "add": "Kurs hinzufügen",
+      "credits": "Kreditpunkte (ECTS)",
+      "hint": "Kurse, die zeigen, was Sie gelernt haben; eine Kenntnis kann sie als Beleg nennen.",
+      "name": "Name des Kurses",
+      "new": "Neuer Kurs",
+      "title": "Kurse"
+    },
+    "delete": {
+      "cancel": "Abbrechen",
+      "confirm": "Löschen",
+      "description": "Das lässt sich hier nicht rückgängig machen.",
+      "named": "«{{name}}» löschen …",
+      "open": "Löschen …",
+      "title": "«{{name}}» löschen?",
+      "withSkills_one": "1 Kenntnis verliert diesen Beleg, bleibt aber bestehen. Das lässt sich hier nicht rückgängig machen.",
+      "withSkills_other": "{{count}} Kenntnisse verlieren diesen Beleg, bleiben aber bestehen. Das lässt sich hier nicht rückgängig machen."
+    },
+    "discard": {
+      "cancel": "Weiter bearbeiten",
+      "confirm": "Änderungen verwerfen",
+      "description": "Etwas, das Sie eingegeben haben, konnte noch nicht gespeichert werden; beim Feld steht, warum. Wenn Sie jetzt weitergehen, geht dieser Text verloren.",
+      "title": "Nicht gespeicherte Änderungen verwerfen?"
+    },
+    "employment": {
+      "freelance": "Freiberuflich",
+      "fullTime": "Vollzeit",
+      "internship": "Praktikum",
+      "other": "Andere",
+      "partTime": "Teilzeit",
+      "teachingAssistant": "Hilfsassistenz",
+      "workingStudent": "Werkstudent:in"
+    },
     "empty": {
       "description": "Ihre Erfahrung, Ausbildung und Fähigkeiten erscheinen hier, sobald Sie einen Lebenslauf importieren oder sie erfassen.",
       "title": "Noch kein Profil"
+    },
+    "field": {
+      "commaHint": "Mit Kommas trennen.",
+      "dateFormat": "Geben Sie Monat und Jahr ein, zum Beispiel 02.2026.",
+      "dateHint": "Monat und Jahr, zum Beispiel 02.2026.",
+      "dateRequired": "Geben Sie Monat und Jahr ein, zum Beispiel 02.2026.",
+      "degree": "Abschluss",
+      "description": "Beschreibung",
+      "employmentType": "Art",
+      "end": "Ende",
+      "endHint": "Leer lassen, wenn Sie noch dort arbeiten.",
+      "expectedEnd": "Voraussichtliches Ende",
+      "fieldOfStudy": "Studienrichtung",
+      "firstName": "Vorname",
+      "gap": "Der Text auf {{language}} fehlt.",
+      "grade": "Note",
+      "gradeHint": "Wie gedruckt, zum Beispiel 5.3 / 6.",
+      "inLanguage": "{{field}} ({{language}})",
+      "institution": "Schule oder Hochschule",
+      "isRequired": "(erforderlich)",
+      "jobTitle": "Funktion",
+      "languageMissing": "{{language}}, Text fehlt",
+      "languages": "Sprache von «{{field}}»",
+      "lastName": "Nachname",
+      "location": "Ort",
+      "name": "Name",
+      "noChoice": "Keine Angabe",
+      "numberFormat": "Geben Sie eine Zahl ein, zum Beispiel 6.",
+      "organisation": "Arbeitgeber",
+      "percentFormat": "Geben Sie eine Zahl von 0 bis 100 ein.",
+      "projectEndHint": "Leer lassen, wenn es noch läuft.",
+      "projectRole": "Ihre Rolle",
+      "repoUrl": "Quellcode (Link)",
+      "required": "Füllen Sie dieses Feld aus, um den Eintrag zu speichern.",
+      "requiredOneLanguage": "Füllen Sie dieses Feld in mindestens einer Sprache aus, um den Eintrag zu speichern.",
+      "start": "Beginn",
+      "studyEndHint": "Leer lassen, wenn Sie noch studieren.",
+      "tags": "Schlagwörter",
+      "tagsFormat": "Verwenden Sie Wörter, durch Kommas getrennt.",
+      "tech": "Technologien",
+      "textFormat": "Dieser Text lässt sich so nicht speichern.",
+      "thesis": "Abschlussarbeit",
+      "thesisGrade": "Note der Arbeit",
+      "thesisTitle": "Titel der Arbeit",
+      "thesisUrl": "Link zur Arbeit",
+      "url": "Website (Link)",
+      "urlFormat": "Geben Sie eine Webadresse ein, zum Beispiel https://example.com.",
+      "workload": "Pensum (%)",
+      "workSample": "Kann als Arbeitsprobe dienen"
+    },
+    "new": {
+      "education": "Neue Ausbildung",
+      "experience": "Neue Berufserfahrung",
+      "hint": "Wird gespeichert, sobald die erforderlichen Felder ausgefüllt sind. Danach können Sie Aufzählungspunkte hinzufügen.",
+      "projects": "Neues Projekt"
+    },
+    "none": {
+      "education": "Noch keine Ausbildung",
+      "educationHint": "Schulen, Abschlüsse und Kurse, die Sie hinzufügen, erscheinen hier.",
+      "experience": "Noch keine Berufserfahrung",
+      "experienceHint": "Stellen und Praktika, die Sie hinzufügen, erscheinen hier.",
+      "projects": "Noch keine Projekte",
+      "projectsHint": "Projekte, die Sie hinzufügen, erscheinen hier; eines kann als Arbeitsprobe dienen."
+    },
+    "period": {
+      "now": "heute"
+    },
+    "section": {
+      "education": "Ausbildung",
+      "experience": "Berufserfahrung",
+      "projects": "Projekte",
+      "withCount": "{{section}} · {{total}}"
+    },
+    "sections": "Bereiche des Profils",
+    "start": {
+      "action": "Profil anlegen",
+      "description": "Ihr Name genügt für den Anfang. Danach fügen Sie Berufserfahrung, Ausbildung und Projekte hinzu.",
+      "title": "Stammprofil beginnen"
+    },
+    "status": {
+      "failed": "Ihre letzte Änderung wurde nicht gespeichert. Sie steht noch auf dieser Seite.",
+      "gone": "Dieser Eintrag wurde ausserhalb dieser Seite geändert oder entfernt. Die Seite zeigt jetzt den aktuellen Stand.",
+      "readOnly": "Dieser Arbeitsbereich ist nur zum Lesen geöffnet, deshalb wurde nichts gespeichert.",
+      "retry": "Erneut versuchen",
+      "saved": "Gespeichert",
+      "saving": "Wird gespeichert …",
+      "unreadable": "career-aid kann profile.yaml nicht mehr lesen, deshalb wurde nichts gespeichert. Das Reparatur-Center sagt, warum."
+    },
+    "unconfirmed": {
+      "badge": "Nicht bestätigt",
+      "count_one": "1 Eintrag nicht bestätigt",
+      "count_other": "{{count}} Einträge nicht bestätigt",
+      "hint": "Prüfen Sie die Angaben und bestätigen Sie sie dann. Bis dahin verwenden Lebensläufe und Briefe diesen Eintrag nicht."
+    },
+    "unreadable": {
+      "action": "Reparatur-Center öffnen",
+      "description": "Es wurde nichts gelöscht. Das Reparatur-Center sagt, was nicht stimmt, und bietet Lösungen an.",
+      "title": "career-aid kann Ihr Profil nicht lesen"
+    },
+    "visibility": {
+      "cv": "Lebenslauf",
+      "label": "Sichtbar in:",
+      "portfolio": "Portfolio",
+      "private": "Privat",
+      "privateHint": "Private Einträge werden nie an einen KI-Anbieter gesendet."
     }
   },
   "repair": {
@@ -198,6 +357,14 @@
   "sidebar": {
     "aiOff": "KI aus",
     "localOnly": "Nur lokal"
+  },
+  "sortable": {
+    "cancelled": "Verschieben von «{{name}}» abgebrochen. Der Eintrag ist wieder an Stelle {{place}} von {{count}}.",
+    "instructions": "Mit der Leertaste nehmen Sie einen Eintrag auf, mit den Pfeiltasten verschieben Sie ihn, mit der Leertaste legen Sie ihn ab, mit Escape brechen Sie ab. Alt mit Pfeil nach oben oder unten verschiebt ihn direkt um eine Stelle.",
+    "lifted": "«{{name}}» aufgenommen, Stelle {{place}} von {{count}}.",
+    "move": "«{{name}}» verschieben",
+    "moved": "«{{name}}» ist jetzt an Stelle {{place}} von {{count}}.",
+    "over": "«{{name}}» ist über Stelle {{place}} von {{count}}."
   },
   "statistics": {
     "empty": {

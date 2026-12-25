@@ -19,6 +19,7 @@ import { Route as DocumentsIndexRouteImport } from './routes/documents.index'
 import { Route as InboxIndexRouteImport } from './routes/inbox.index'
 import { Route as LettersIndexRouteImport } from './routes/letters.index'
 import { Route as ProfileIndexRouteImport } from './routes/profile.index'
+import { Route as ProfileSectionRouteImport } from './routes/profile.$section'
 import { Route as SettingsIndexRouteImport } from './routes/settings.index'
 import { Route as SettingsAboutRouteImport } from './routes/settings.about'
 import { Route as SettingsAppearanceRouteImport } from './routes/settings.appearance'
@@ -76,6 +77,11 @@ const ProfileIndexRoute = ProfileIndexRouteImport.update({
   path: '/profile/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProfileSectionRoute = ProfileSectionRouteImport.update({
+  id: '/profile/$section',
+  path: '/profile/$section',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SettingsIndexRoute = SettingsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -113,6 +119,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRouteWithChildren
   '/statistics': typeof StatisticsRoute
   '/welcome': typeof WelcomeRoute
+  '/profile/$section': typeof ProfileSectionRoute
   '/settings/about': typeof SettingsAboutRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
   '/settings/language': typeof SettingsLanguageRoute
@@ -130,6 +137,7 @@ export interface FileRoutesByTo {
   '/repair': typeof RepairRoute
   '/statistics': typeof StatisticsRoute
   '/welcome': typeof WelcomeRoute
+  '/profile/$section': typeof ProfileSectionRoute
   '/settings/about': typeof SettingsAboutRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
   '/settings/language': typeof SettingsLanguageRoute
@@ -149,6 +157,7 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRouteWithChildren
   '/statistics': typeof StatisticsRoute
   '/welcome': typeof WelcomeRoute
+  '/profile/$section': typeof ProfileSectionRoute
   '/settings/about': typeof SettingsAboutRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
   '/settings/language': typeof SettingsLanguageRoute
@@ -169,6 +178,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/statistics'
     | '/welcome'
+    | '/profile/$section'
     | '/settings/about'
     | '/settings/appearance'
     | '/settings/language'
@@ -186,6 +196,7 @@ export interface FileRouteTypes {
     | '/repair'
     | '/statistics'
     | '/welcome'
+    | '/profile/$section'
     | '/settings/about'
     | '/settings/appearance'
     | '/settings/language'
@@ -204,6 +215,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/statistics'
     | '/welcome'
+    | '/profile/$section'
     | '/settings/about'
     | '/settings/appearance'
     | '/settings/language'
@@ -223,6 +235,7 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRouteWithChildren
   StatisticsRoute: typeof StatisticsRoute
   WelcomeRoute: typeof WelcomeRoute
+  ProfileSectionRoute: typeof ProfileSectionRoute
   CvsIndexRoute: typeof CvsIndexRoute
   DocumentsIndexRoute: typeof DocumentsIndexRoute
   InboxIndexRoute: typeof InboxIndexRoute
@@ -303,6 +316,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProfileIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/profile/$section': {
+      id: '/profile/$section'
+      path: '/profile/$section'
+      fullPath: '/profile/$section'
+      preLoaderRoute: typeof ProfileSectionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/settings/': {
       id: '/settings/'
       path: '/'
@@ -374,6 +394,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRouteWithChildren,
   StatisticsRoute: StatisticsRoute,
   WelcomeRoute: WelcomeRoute,
+  ProfileSectionRoute: ProfileSectionRoute,
   CvsIndexRoute: CvsIndexRoute,
   DocumentsIndexRoute: DocumentsIndexRoute,
   InboxIndexRoute: InboxIndexRoute,
