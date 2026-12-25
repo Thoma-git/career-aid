@@ -1,22 +1,14 @@
-// Reordering shows the new order at once and saves it; if the save fails, the profile is read again,
-// which puts the old order back.
-import { useQueryClient } from '@tanstack/react-query';
-
+// Reordering shows the new order at once and saves it.
 import { entryEdit, type EntryTarget, moveEntry } from '@/lib/profile';
-import { profileQuery } from '@/lib/profile-query';
 
 import { useEditor } from './editor-context';
+import { useShowAtOnce } from './use-show-at-once';
 
 export function useMoveEntry(target: EntryTarget): (id: string, to: number) => void {
-  const client = useQueryClient();
-  const { root, run } = useEditor();
+  const { run } = useEditor();
+  const showAtOnce = useShowAtOnce();
   return (id, to) => {
-    void client.cancelQueries({ queryKey: profileQuery(root).queryKey });
-    client.setQueryData(profileQuery(root).queryKey, (shown) =>
-      shown?.outcome === 'loaded' && shown.profile
-        ? { ...shown, profile: moveEntry(shown.profile, target, id, to) }
-        : shown,
-    );
+    showAtOnce((profile) => moveEntry(profile, target, id, to));
     void run({ edit: () => entryEdit(target, { op: 'move', id, to }) });
   };
 }

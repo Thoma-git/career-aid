@@ -169,6 +169,7 @@
     "field": {
       "address": "Address",
       "birthDate": "Date of birth",
+      "birthDateFormat": "Enter day, month and year, such as 03.05.2001.",
       "birthDateHint": "Such as 03.05.2001.",
       "category": "Category",
       "choose": "Please choose",

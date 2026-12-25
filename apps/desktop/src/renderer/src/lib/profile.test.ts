@@ -7,6 +7,7 @@ vi.mock('@/trpc', () => ({ trpc: {} }));
 const {
   degreeText,
   evidenceEntries,
+  linkEvidence,
   searchEvidence,
   moveEntry,
   neighbourOf,
@@ -197,6 +198,19 @@ describe('evidence', () => {
       { id: SCHOOL, group: 'education', title: 'Master, Informatik', place, verified: false },
       { id: COURSE, group: 'courses', title: 'Statistics', place, verified: false },
     ]);
+  });
+
+  it('is linked once and unlinked, on the one skill', () => {
+    const [first] = profile.skills;
+    const evidence = (after: MasterProfile) => after.skills.map((skill) => skill.evidence);
+    const id = first?.id ?? '';
+    expect(evidence(linkEvidence(profile, id, COURSE, true))).toEqual([
+      [JOB, COURSE],
+      [COURSE, JOB],
+      [],
+    ]);
+    expect(evidence(linkEvidence(profile, id, JOB, true))[0]).toEqual([JOB]);
+    expect(evidence(linkEvidence(profile, id, JOB, false))[0]).toEqual([]);
   });
 
   it('is searched by words of the title and the place, in any case and order', () => {

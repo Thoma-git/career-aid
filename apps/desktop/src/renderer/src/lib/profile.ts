@@ -166,6 +166,21 @@ export function evidenceEntries(profile: MasterProfile, lang: Lang): EvidenceEnt
   ];
 }
 
+/** `profile` with an entry linked to a skill or not, to show at once while core saves the same. */
+export const linkEvidence = (
+  profile: MasterProfile,
+  skillId: string,
+  itemId: string,
+  on: boolean,
+): MasterProfile => ({
+  ...profile,
+  skills: profile.skills.map((skill) => {
+    if (skill.id !== skillId) return skill;
+    const others = skill.evidence.filter((id) => id !== itemId);
+    return { ...skill, evidence: on ? [...others, itemId] : others };
+  }),
+});
+
 /** The entries whose title or place holds every word of `query`, in any case. */
 export function searchEvidence(entries: EvidenceEntry[], query: string): EvidenceEntry[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);

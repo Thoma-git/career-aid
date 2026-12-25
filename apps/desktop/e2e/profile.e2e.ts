@@ -347,6 +347,13 @@ test('personal details are saved, a wrong email says so, and the photo stays', a
   await expect.poll(stored).toContain('city: Zug');
   expect(await stored()).toContain('photo: photo.jpg');
 
+  await detail.getByLabel('Date of birth').fill('3/5/2001');
+  await page.keyboard.press('Tab');
+  await expect(detail.getByRole('alert')).toContainText('Enter day, month and year');
+  await detail.getByLabel('Date of birth').fill('3.5.2001');
+  await page.keyboard.press('Tab');
+  await expect.poll(stored).toContain('birthDate: 2001-05-03');
+
   await detail.getByLabel('Email').fill('jane');
   await page.keyboard.press('Tab');
   await expect(detail.getByRole('alert')).toContainText('Enter an email address');
@@ -375,8 +382,12 @@ test('a skill without evidence says so; ticking an entry links it, also an uncon
   await expect(dialog.getByRole('checkbox')).toHaveCount(1);
   await expect(dialog.getByText('Not confirmed')).toBeVisible();
   expect(await accessibilityViolations(page)).toEqual([]);
-  await dialog.getByRole('checkbox', { name: 'Transit delay dashboard' }).click();
-  await expect(dialog.getByRole('checkbox', { name: 'Transit delay dashboard' })).toBeChecked();
+  const dashboard = dialog.getByRole('checkbox', { name: 'Transit delay dashboard' });
+  // Ticked and unticked in one go: the second click undoes the first.
+  await dashboard.dblclick();
+  await expect(dashboard).not.toBeChecked();
+  await dashboard.click();
+  await expect(dashboard).toBeChecked();
   await expect
     .poll(stored)
     .toMatch(/name: Python[\s\S]*?evidence: \[ ?01M8R9W9Z8JANE000000000401 ?\]/);

@@ -43,13 +43,15 @@ function useScope(): FormScopeValue {
 }
 
 /** What a field expects, by what it holds; shown when its text doesn't fit. */
-type Expected = 'text' | 'date' | 'percent' | 'number' | 'url' | 'email' | 'tags';
+type Expected = 'text' | 'date' | 'birthDate' | 'percent' | 'number' | 'url' | 'email' | 'tags';
 
 function problemText(problem: FieldProblem, expected: Expected, t: TFunction): string {
   if (problem === 'required' && expected !== 'date') return t('profile.field.required');
   switch (expected) {
     case 'date':
       return t('profile.field.dateFormat');
+    case 'birthDate':
+      return t('profile.field.birthDateFormat');
     case 'percent':
       return t('profile.field.percentFormat');
     case 'number':

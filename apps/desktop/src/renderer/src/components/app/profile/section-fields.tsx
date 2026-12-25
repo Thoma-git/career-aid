@@ -103,7 +103,7 @@ export function PersonFields() {
             name="birthDate"
             label={t('profile.field.birthDate')}
             description={t('profile.field.birthDateHint')}
-            expected="date"
+            expected="birthDate"
           />
           <TextField name="nationality" label={t('profile.field.nationality')} />
         </div>

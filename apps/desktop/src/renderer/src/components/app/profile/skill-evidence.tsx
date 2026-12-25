@@ -18,12 +18,13 @@ import {
 import { Input } from '@/components/ui/input';
 import { getLanguage } from '@/lib/language';
 import type { Label } from '@/lib/nav';
-import { evidenceEntries, type EvidenceEntry, searchEvidence } from '@/lib/profile';
+import { evidenceEntries, type EvidenceEntry, linkEvidence, searchEvidence } from '@/lib/profile';
 
 import { useEditor } from './editor-context';
 import { CheckRow } from './fields';
 import { HintLine } from './hint-line';
 import { UnconfirmedBadge } from './unconfirmed-badge';
+import { useShowAtOnce } from './use-show-at-once';
 
 const GROUPS: { group: EvidenceEntry['group']; label: Label }[] = [
   { group: 'experience', label: (t) => t('profile.section.experience') },
@@ -36,13 +37,17 @@ const GROUPS: { group: EvidenceEntry['group']; label: Label }[] = [
 export function SkillEvidence({ skill }: { skill: MasterProfile['skills'][number] }) {
   const { t } = useTranslation();
   const { profile, readOnly, run } = useEditor();
+  const showAtOnce = useShowAtOnce();
   const heading = useRef<HTMLHeadingElement>(null);
   const entries = evidenceEntries(profile, getLanguage());
 
-  const link = (itemId: string, on: boolean) =>
-    run({
+  const link = (itemId: string, on: boolean) => {
+    // At once, so a second click on the same box undoes the first.
+    showAtOnce((shown) => linkEvidence(shown, skill.id, itemId, on));
+    void run({
       edit: () => ({ op: on ? 'link-evidence' : 'unlink-evidence', skillId: skill.id, itemId }),
     });
+  };
 
   return (
     <section aria-label={t('profile.evidence.title')} className="flex flex-col gap-2">
@@ -77,12 +82,11 @@ export function SkillEvidence({ skill }: { skill: MasterProfile['skills'][number
                     variant="ghost"
                     size="icon-sm"
                     aria-label={t('profile.evidence.remove', { name })}
-                    onClick={() =>
-                      void link(id, false).then((done) => {
-                        // The row that held the focus is gone.
-                        if (done) heading.current?.focus();
-                      })
-                    }
+                    onClick={() => {
+                      link(id, false);
+                      // The row that holds the focus goes.
+                      heading.current?.focus();
+                    }}
                   >
                     <XIcon aria-hidden />
                   </Button>
@@ -103,7 +107,7 @@ function EvidencePicker({
 }: {
   skill: MasterProfile['skills'][number];
   entries: EvidenceEntry[];
-  onLink: (id: string, on: boolean) => Promise<boolean>;
+  onLink: (id: string, on: boolean) => void;
 }) {
   const { t } = useTranslation();
   const { failure } = useEditor();
@@ -155,7 +159,9 @@ function EvidencePicker({
                     label={[entry.title, entry.place].filter(Boolean).join(' · ')}
                     checked={skill.evidence.includes(entry.id)}
                     disabled={false}
-                    onChange={(on) => void onLink(entry.id, on)}
+                    onChange={(on) => {
+                      onLink(entry.id, on);
+                    }}
                   >
                     {!entry.verified && <UnconfirmedBadge />}
                   </CheckRow>
