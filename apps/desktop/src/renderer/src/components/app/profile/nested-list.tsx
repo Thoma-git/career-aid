@@ -15,7 +15,7 @@ import { bulletKind, courseKind, type FormKind } from '@/lib/profile-form';
 
 import { DeleteButton } from './delete-button';
 import { type Guard, useEditor } from './editor-context';
-import { BilingualField, FormScopeProvider, TextField } from './fields';
+import { BilingualField, FormScopeProvider, TagsField, TextField } from './fields';
 import { useMoveEntry } from './use-move-entry';
 import { useAutosaveForm } from './use-autosave-form';
 
@@ -269,12 +269,7 @@ function NestedForm({
             </div>
           </>
         )}
-        <TextField
-          name="tags"
-          label={t('profile.field.tags')}
-          description={t('profile.field.commaHint')}
-          expected="tags"
-        />
+        <TagsField />
       </FormScopeProvider>
       <Button size="sm" variant="secondary" className="self-start" onClick={onDone}>
         {t('profile.action.done')}

@@ -44,9 +44,7 @@ function useScope(): FormScopeValue {
 type Expected = 'text' | 'date' | 'percent' | 'number' | 'url' | 'tags';
 
 function problemText(problem: FieldProblem, expected: Expected, t: TFunction): string {
-  if (problem === 'required') {
-    return expected === 'date' ? t('profile.field.dateRequired') : t('profile.field.required');
-  }
+  if (problem === 'required' && expected !== 'date') return t('profile.field.required');
   switch (expected) {
     case 'date':
       return t('profile.field.dateFormat');
@@ -100,7 +98,7 @@ function TextControl({
   'id' | 'lang' | 'aria-label' | 'aria-describedby' | 'aria-invalid' | 'aria-required' | 'inputMode'
 >) {
   const { control, commit, readOnly } = useScope();
-  const { field } = useController({ name, control: control });
+  const { field } = useController({ name, control });
   const shared = {
     ...props,
     name,
@@ -159,6 +157,19 @@ export function TextField({
   );
 }
 
+/** An entry's tags, typed with commas. */
+export function TagsField() {
+  const { t } = useTranslation();
+  return (
+    <TextField
+      name="tags"
+      label={t('profile.field.tags')}
+      description={t('profile.field.commaHint')}
+      expected="tags"
+    />
+  );
+}
+
 const LANG_CODES: Record<Lang, string> = { de: 'DE', en: 'EN' };
 
 /**
@@ -175,7 +186,7 @@ export function BilingualField({
   const { control, errors } = useScope();
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
-  const { field } = useController({ name, control: control });
+  const { field } = useController({ name, control });
   const texts = field.value as Record<Lang, string>;
   const missing = LANGS.filter((lang) => !texts[lang].trim());
   const [shown, setShown] = useState<Lang>(() => {
@@ -274,7 +285,7 @@ export function ChoiceField({
   const { t } = useTranslation();
   const { control, commit, readOnly } = useScope();
   const id = useId();
-  const { field } = useController({ name, control: control });
+  const { field } = useController({ name, control });
   const items = [{ value: '', label: t('profile.field.noChoice') }, ...options];
   return (
     <Field>
@@ -339,7 +350,7 @@ function CheckRow({
 
 export function FlagField({ name, label }: { name: string; label: string }) {
   const { control, commit, readOnly } = useScope();
-  const { field } = useController({ name, control: control });
+  const { field } = useController({ name, control });
   return (
     <CheckRow
       label={label}
@@ -363,7 +374,7 @@ const PLACES: { value: Visibility; label: (t: TFunction) => string }[] = [
 export function VisibilityField({ onSet }: { onSet: (places: Visibility[]) => void }) {
   const { t } = useTranslation();
   const { control, readOnly } = useScope();
-  const { field } = useController({ name: 'visibility', control: control });
+  const { field } = useController({ name: 'visibility', control });
   const chosen = field.value as Visibility[];
   return (
     <fieldset className="flex flex-col gap-1.5">

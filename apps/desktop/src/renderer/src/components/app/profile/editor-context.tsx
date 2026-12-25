@@ -6,16 +6,8 @@ import { useBlocker } from '@tanstack/react-router';
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+import { ConfirmContent } from '@/components/app/confirm-content';
+import { AlertDialog } from '@/components/ui/alert-dialog';
 import { setLeaveCheck } from '@/lib/leave-check';
 import { profileQuery } from '@/lib/profile';
 import { workspaceStateQuery } from '@/lib/workspace';
@@ -219,23 +211,15 @@ function DiscardDialog({ open, onReply }: { open: boolean; onReply: (leave: bool
         if (!next) onReply(false);
       }}
     >
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{t('profile.discard.title')}</AlertDialogTitle>
-          <AlertDialogDescription>{t('profile.discard.description')}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>{t('profile.discard.cancel')}</AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            onClick={() => {
-              onReply(true);
-            }}
-          >
-            {t('profile.discard.confirm')}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
+      <ConfirmContent
+        title={t('profile.discard.title')}
+        description={t('profile.discard.description')}
+        cancelLabel={t('profile.discard.cancel')}
+        confirmLabel={t('profile.discard.confirm')}
+        onConfirm={() => {
+          onReply(true);
+        }}
+      />
     </AlertDialog>
   );
 }

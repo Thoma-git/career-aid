@@ -1,11 +1,14 @@
 // The profile editor's forms as data (spec §6, decision 0046): how each field of an item becomes
 // what an input holds and back, and the check against core's own schema. Pure, so it is tested
 // without a browser; components/app/profile/ draws it.
+import './zod';
+
 import {
   Bullet,
   deepEqual,
   EducationItem,
   ExperienceItem,
+  isRecord,
   LANGS,
   ProjectItem,
 } from '@career-aid/core/forms';
@@ -290,15 +293,12 @@ export const isDirty = <T extends { id: string }, F>(
   current: F,
 ): boolean => !deepEqual(kind.read(base), kind.read(current));
 
-const isFields = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 /**
  * The form after its item changed (a save, an edit outside the app): fields still as in `base`
  * take the `incoming` value, fields the person changed since keep their text.
  */
 export function mergeForm<F>(base: F, current: F, incoming: F): F {
-  if (isFields(base) && isFields(current) && isFields(incoming)) {
+  if (isRecord(base) && isRecord(current) && isRecord(incoming)) {
     return Object.fromEntries(
       Object.entries(incoming).map(([name, value]) => [
         name,

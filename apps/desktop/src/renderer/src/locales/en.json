@@ -145,7 +145,6 @@
       "commaHint": "Separate them with commas.",
       "dateFormat": "Enter month and year, such as 02.2026.",
       "dateHint": "Month and year, such as 02.2026.",
-      "dateRequired": "Enter month and year, such as 02.2026.",
       "degree": "Degree",
       "description": "Description",
       "employmentType": "Type",

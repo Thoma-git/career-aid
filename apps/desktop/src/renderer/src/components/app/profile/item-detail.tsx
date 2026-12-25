@@ -24,6 +24,7 @@ import {
   ChoiceField,
   FlagField,
   FormScopeProvider,
+  TagsField,
   TextField,
   VisibilityField,
 } from './fields';
@@ -173,37 +174,31 @@ export function ItemDetail({
 
 const PAIR = 'grid grid-cols-2 items-start gap-4';
 
+function PeriodFields({ endHint, required = false }: { endHint: string; required?: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <div className={PAIR}>
+      <TextField
+        name="start"
+        label={t('profile.field.start')}
+        description={t('profile.field.dateHint')}
+        expected="date"
+        required={required}
+      />
+      <TextField name="end" label={t('profile.field.end')} description={endHint} expected="date" />
+    </div>
+  );
+}
+
 function SectionFields({ section }: { section: EditorSection }) {
   const { t } = useTranslation();
-  const tags = (
-    <TextField
-      name="tags"
-      label={t('profile.field.tags')}
-      description={t('profile.field.commaHint')}
-      expected="tags"
-    />
-  );
   switch (section) {
     case 'experience':
       return (
         <>
           <TextField name="organisation" label={t('profile.field.organisation')} required />
           <BilingualField name="role" label={t('profile.field.jobTitle')} required />
-          <div className={PAIR}>
-            <TextField
-              name="start"
-              label={t('profile.field.start')}
-              description={t('profile.field.dateHint')}
-              expected="date"
-              required
-            />
-            <TextField
-              name="end"
-              label={t('profile.field.end')}
-              description={t('profile.field.endHint')}
-              expected="date"
-            />
-          </div>
+          <PeriodFields endHint={t('profile.field.endHint')} required />
           <div className={PAIR}>
             <ChoiceField
               name="employmentType"
@@ -221,7 +216,7 @@ function SectionFields({ section }: { section: EditorSection }) {
           </div>
           <TextField name="location" label={t('profile.field.location')} />
           <BilingualField name="description" label={t('profile.field.description')} multiline />
-          {tags}
+          <TagsField />
         </>
       );
     case 'education':
@@ -230,21 +225,7 @@ function SectionFields({ section }: { section: EditorSection }) {
           <TextField name="institution" label={t('profile.field.institution')} required />
           <BilingualField name="degree" label={t('profile.field.degree')} required />
           <BilingualField name="field" label={t('profile.field.fieldOfStudy')} required />
-          <div className={PAIR}>
-            <TextField
-              name="start"
-              label={t('profile.field.start')}
-              description={t('profile.field.dateHint')}
-              expected="date"
-              required
-            />
-            <TextField
-              name="end"
-              label={t('profile.field.end')}
-              description={t('profile.field.studyEndHint')}
-              expected="date"
-            />
-          </div>
+          <PeriodFields endHint={t('profile.field.studyEndHint')} required />
           <div className={PAIR}>
             <TextField name="expectedEnd" label={t('profile.field.expectedEnd')} expected="date" />
             <TextField
@@ -261,7 +242,7 @@ function SectionFields({ section }: { section: EditorSection }) {
               <TextField name="thesis.url" label={t('profile.field.thesisUrl')} expected="url" />
             </div>
           </fieldset>
-          {tags}
+          <TagsField />
         </>
       );
     case 'projects':
@@ -275,20 +256,7 @@ function SectionFields({ section }: { section: EditorSection }) {
             multiline
           />
           <BilingualField name="role" label={t('profile.field.projectRole')} />
-          <div className={PAIR}>
-            <TextField
-              name="start"
-              label={t('profile.field.start')}
-              description={t('profile.field.dateHint')}
-              expected="date"
-            />
-            <TextField
-              name="end"
-              label={t('profile.field.end')}
-              description={t('profile.field.projectEndHint')}
-              expected="date"
-            />
-          </div>
+          <PeriodFields endHint={t('profile.field.projectEndHint')} />
           <div className={PAIR}>
             <TextField name="url" label={t('profile.field.url')} expected="url" />
             <TextField name="repoUrl" label={t('profile.field.repoUrl')} expected="url" />
@@ -298,7 +266,7 @@ function SectionFields({ section }: { section: EditorSection }) {
             label={t('profile.field.tech')}
             description={t('profile.field.commaHint')}
           />
-          {tags}
+          <TagsField />
           <FlagField name="isWorkSample" label={t('profile.field.workSample')} />
         </>
       );

@@ -1,4 +1,3 @@
-import './lib/zod';
 import './styles/app.css';
 
 import { CSPProvider } from '@base-ui/react/csp-provider';

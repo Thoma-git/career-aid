@@ -4,17 +4,8 @@ import { Trash2Icon } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
+import { ConfirmContent } from '@/components/app/confirm-content';
+import { AlertDialog, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 
 export function DeleteButton({
@@ -52,29 +43,21 @@ export function DeleteButton({
           {t('profile.delete.open')}
         </AlertDialogTrigger>
       )}
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{t('profile.delete.title', { name })}</AlertDialogTitle>
-          <AlertDialogDescription>
-            {skills > 0
-              ? t('profile.delete.withSkills', { count: skills })
-              : t('profile.delete.description')}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>{t('profile.delete.cancel')}</AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            onClick={() => {
-              // Closed at once: if the delete fails, the page behind says so.
-              setOpen(false);
-              onDelete();
-            }}
-          >
-            {t('profile.delete.confirm')}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
+      <ConfirmContent
+        title={t('profile.delete.title', { name })}
+        description={
+          skills > 0
+            ? t('profile.delete.withSkills', { count: skills })
+            : t('profile.delete.description')
+        }
+        cancelLabel={t('profile.delete.cancel')}
+        confirmLabel={t('profile.delete.confirm')}
+        onConfirm={() => {
+          // Closed at once: if the delete fails, the page behind says so.
+          setOpen(false);
+          onDelete();
+        }}
+      />
     </AlertDialog>
   );
 }

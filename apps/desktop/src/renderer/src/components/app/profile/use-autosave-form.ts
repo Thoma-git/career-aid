@@ -25,7 +25,7 @@ export function useAutosaveForm<T extends Entry>({
 }) {
   const { run, guard } = useEditor();
   const [initial] = useState<FieldValues>(() => (item ? kind.toForm(item) : kind.empty()));
-  const { control, getValues, setValue, reset } = useForm({ defaultValues: initial });
+  const { control, getValues, reset } = useForm({ defaultValues: initial });
   const [errors, setErrors] = useState<Record<string, FieldProblem>>({});
   /** The form as last stored: what differs from it is unsaved. */
   const base = useRef<FieldValues>(initial);
@@ -112,5 +112,5 @@ export function useAutosaveForm<T extends Entry>({
     abandoned.current = true;
   }, []);
 
-  return { control, errors, commit, setValue, guard: self, settle, abandon };
+  return { control, errors, commit, guard: self, settle, abandon };
 }
