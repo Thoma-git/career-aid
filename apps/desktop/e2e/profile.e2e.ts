@@ -24,9 +24,16 @@ test.afterEach(async () => {
 
 const stored = () => readFile(join(folder, 'profile/profile.yaml'), 'utf8');
 
-/** Below 1100 px, as in the test window, the pages are a select. */
+/** Chooses a page: in the rail, or in the select that replaces it below 1100 px (CI's window is wider). */
 async function openPage(page: Page, name: RegExp) {
-  await page.getByRole('combobox', { name: 'Profile sections' }).click();
+  const rail = page.getByRole('navigation', { name: 'Profile sections' });
+  const select = page.getByRole('combobox', { name: 'Profile sections' });
+  await expect(rail.or(select)).toBeVisible();
+  if (await rail.isVisible()) {
+    await rail.getByRole('link', { name }).click();
+    return;
+  }
+  await select.click();
   await page.getByRole('option', { name }).click();
 }
 
@@ -154,8 +161,14 @@ test('entries are reordered by keyboard, and deleting says which skills lose the
   await handle.focus();
   await page.keyboard.press('Space');
   await expect(page.getByText(/^“Working student.*” is over place 3 of 3\.$/)).toBeAttached();
-  await page.keyboard.press('ArrowUp');
-  await expect(page.getByText(/^“Working student.*” is over place 2 of 3\.$/)).toBeAttached();
+  // dnd-kit listens for the arrows a moment after the lift, so a key pressed at once can get lost. A
+  // second key only follows if the first did nothing: had it been slow, this would end on place 1.
+  await expect(async () => {
+    await page.keyboard.press('ArrowUp');
+    await expect(page.getByText(/^“Working student.*” is over place 2 of 3\.$/)).toBeAttached({
+      timeout: 1500,
+    });
+  }).toPass({ timeout: 6000 });
   await page.keyboard.press('Space');
   await expect(list.nth(1)).toContainText('Working student');
   await expect
