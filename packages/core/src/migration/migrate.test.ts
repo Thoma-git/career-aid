@@ -8,9 +8,9 @@ import { InMemoryPlatform } from '../platform/in-memory-platform';
 import { readOnlyFolder } from '../platform/lock';
 import { type DataFolder, FileError } from '../platform/platform';
 import { SCHEMA_VERSION } from '../schema/manifest';
-import { jsonText } from '../json';
+import { deepEqual, jsonText } from '../json';
 import { updateYaml } from '../yaml';
-import { deepEqual, migrateFolder, migrateText } from './migrate';
+import { migrateFolder, migrateText } from './migrate';
 import { MIGRATIONS, type Migration, MigrationError, migrationsFor } from './migration';
 import { SAMPLE_V2 } from './testing/sample-v2';
 

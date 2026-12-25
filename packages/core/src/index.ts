@@ -190,6 +190,25 @@ export {
   SkillItem,
 } from './schema/profile';
 export {
+  PROFILE_EDIT_ERROR_CODES,
+  PROFILE_SECTIONS,
+  ProfileChange,
+  ProfileEdit,
+  ProfileEditError,
+  type ProfileEditErrorCode,
+  ProfileSection,
+  applyProfileEdit,
+  emptyProfile,
+} from './profile/operations';
+export {
+  ProfileEditResult,
+  ProfileReadResult,
+  ProfileRefusal,
+  type ProfileService,
+  type ProfileTarget,
+  createProfileService,
+} from './profile/service';
+export {
   RunLog,
   SavedSearch,
   SavedSearchesFile,
