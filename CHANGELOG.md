@@ -15,6 +15,8 @@ All notable changes to career-aid are documented here. The format follows [Keep 
 - A workspace inside an iCloud Drive, Dropbox, OneDrive or Google Drive folder shows a note, once, to open it on one computer at a time.
 - When a page fails, the app shows an error screen with Try again and Go to Home instead of a blank page; the sidebar keeps working.
 - If your theme or language choice can't be saved, a notice says so once; the choice still applies until you close the app.
+- Profile: a page each for experience, education and projects, with your entries on the left and the chosen one on the right. Changes save when you leave a field; text that can't be saved yet stays, with the reason, and the app asks before discarding it. Texts have a German and an English tab. Entries can be reordered (by mouse or keyboard), duplicated and deleted, marked for the CV, the portfolio or as private, and hold bullets and courses of their own. Copies show as "Not confirmed" until you confirm them.
+- A new workspace starts its profile from your first and last name.
 - Jane Doe's example data now has her master profile (in German and English) and what she is looking for, so **Try with example data** opens a workspace with a person in it.
 
 ### Changed
@@ -27,6 +29,7 @@ All notable changes to career-aid are documented here. The format follows [Keep 
 
 ### For developers
 
+- The renderer imports core's schemas for its forms from `@career-aid/core/forms` (schemas and pure helpers only). Zod runs `jitless` there and Base UI adds no `<style>` tags, so the CSP is unchanged (decision 0046).
 - CI opens `examples/jane-doe/` with the app's validation and expects no issues, with the profile and criteria in the index; it also checks that every file there is a known data-file kind, the profile is in German and English, every item is verified and every skill is backed by an experience, project or course. `dataKindOf` is exported from core.
 - Core can apply the suggested fixes of the reference checks (`applyFix`, `restoreSources`): restore a missing job or snapshot file from a backup or the version history (a snapshot file only from a copy with the recorded hash), remove a dangling reference from a CV variant, or set a file's `id` to its folder name (a job's applications that used the old id follow). Each re-reads the file first and answers `stale` if the issue changed, or `blocked` if a folder or link stands where a restore would write. `Backups.readFile` and `History.readAt` read one file without restoring it.
 - The workspace session lists known folders with an accent colour (`workspace.known`), switches to one (`workspace.switchTo`, only a listed path), forgets one (`workspace.forget`, files untouched), keeps the one-time sync note until `workspace.dismissSyncNote`, and sends change signals over the `workspace.changes` subscription (decision 0044).

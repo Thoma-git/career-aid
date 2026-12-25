@@ -83,9 +83,167 @@
     "title": "Command palette"
   },
   "profile": {
+    "action": {
+      "confirm": "Confirm",
+      "done": "Done",
+      "duplicate": "Duplicate",
+      "duplicateNamed": "Duplicate “{{name}}”",
+      "editNamed": "Edit “{{name}}”"
+    },
+    "add": {
+      "education": "Add education",
+      "experience": "Add experience",
+      "projects": "Add a project"
+    },
+    "bullets": {
+      "add": "Add a bullet",
+      "hint": "You can keep several phrasings of one achievement; each CV picks the ones that fit.",
+      "metrics": "Results in numbers",
+      "metricsHint": "One per line, for example “about 40 students”.",
+      "new": "New bullet",
+      "text": "Text",
+      "title": "Bullets"
+    },
+    "courses": {
+      "add": "Add a course",
+      "credits": "Credits (ECTS)",
+      "hint": "Courses that show what you learned; a skill can name them as evidence.",
+      "name": "Course name",
+      "new": "New course",
+      "title": "Courses"
+    },
+    "delete": {
+      "cancel": "Cancel",
+      "confirm": "Delete",
+      "description": "This can't be undone here.",
+      "named": "Delete “{{name}}”…",
+      "open": "Delete…",
+      "title": "Delete “{{name}}”?",
+      "withSkills_one": "1 skill loses it as evidence; the skill itself stays. This can't be undone here.",
+      "withSkills_other": "{{count}} skills lose it as evidence; the skills themselves stay. This can't be undone here."
+    },
+    "discard": {
+      "cancel": "Keep editing",
+      "confirm": "Discard changes",
+      "description": "Something you typed couldn't be saved yet; the field says why. If you leave now, that text is lost.",
+      "title": "Discard unsaved changes?"
+    },
+    "employment": {
+      "freelance": "Freelance",
+      "fullTime": "Full-time",
+      "internship": "Internship",
+      "other": "Other",
+      "partTime": "Part-time",
+      "teachingAssistant": "Teaching assistant",
+      "workingStudent": "Working student"
+    },
     "empty": {
       "description": "Your experience, education and skills appear here once you import a CV or add them.",
       "title": "No profile yet"
+    },
+    "field": {
+      "commaHint": "Separate them with commas.",
+      "dateFormat": "Enter month and year, such as 02.2026.",
+      "dateHint": "Month and year, such as 02.2026.",
+      "degree": "Degree",
+      "description": "Description",
+      "employmentType": "Type",
+      "end": "End",
+      "endHint": "Leave it empty if you still work here.",
+      "expectedEnd": "Expected end",
+      "fieldOfStudy": "Field of study",
+      "firstName": "First name",
+      "gap": "{{language}} text is missing.",
+      "grade": "Grade",
+      "gradeHint": "As printed, for example 5.3 / 6.",
+      "inLanguage": "{{field}} ({{language}})",
+      "institution": "School or university",
+      "isRequired": "(required)",
+      "jobTitle": "Job title",
+      "languageMissing": "{{language}}, text missing",
+      "languages": "Language of “{{field}}”",
+      "lastName": "Last name",
+      "location": "Place",
+      "name": "Name",
+      "noChoice": "Not specified",
+      "numberFormat": "Enter a number, such as 6.",
+      "organisation": "Employer",
+      "percentFormat": "Enter a number from 0 to 100.",
+      "projectEndHint": "Leave it empty if it's still going.",
+      "projectRole": "Your role",
+      "repoUrl": "Source code (link)",
+      "required": "Fill this in to save the entry.",
+      "requiredOneLanguage": "Fill this in, in at least one language, to save the entry.",
+      "start": "Start",
+      "studyEndHint": "Leave it empty if you're still studying.",
+      "tags": "Tags",
+      "tagsFormat": "Use words separated by commas.",
+      "tech": "Technologies",
+      "textFormat": "This text can't be saved as it is.",
+      "thesis": "Thesis",
+      "thesisGrade": "Thesis grade",
+      "thesisTitle": "Thesis title",
+      "thesisUrl": "Thesis link",
+      "url": "Website (link)",
+      "urlFormat": "Enter a web address, such as https://example.com.",
+      "workload": "Workload (%)",
+      "workSample": "Can be sent as a work sample"
+    },
+    "new": {
+      "education": "New education",
+      "experience": "New experience",
+      "hint": "Saved as soon as the required fields are filled in. You can add bullets after that.",
+      "projects": "New project"
+    },
+    "none": {
+      "education": "No education yet",
+      "educationHint": "Schools, degrees and courses you add appear here.",
+      "experience": "No experience yet",
+      "experienceHint": "Jobs and internships you add appear here.",
+      "projects": "No projects yet",
+      "projectsHint": "Projects you add appear here; one can serve as a work sample."
+    },
+    "period": {
+      "now": "now"
+    },
+    "section": {
+      "education": "Education",
+      "experience": "Experience",
+      "projects": "Projects",
+      "withCount": "{{section}} · {{total}}"
+    },
+    "sections": "Profile sections",
+    "start": {
+      "action": "Create profile",
+      "description": "Your name is enough to begin. You add experience, education and projects next.",
+      "title": "Start your master profile"
+    },
+    "status": {
+      "failed": "Your last change wasn't saved. It's still on this page.",
+      "gone": "That entry was changed or removed outside this page. The page now shows the current state.",
+      "readOnly": "This workspace is open read-only, so nothing was saved.",
+      "retry": "Try again",
+      "saved": "Saved",
+      "saving": "Saving…",
+      "unreadable": "career-aid can't read profile.yaml any more, so nothing was saved. The Repair Center says why."
+    },
+    "unconfirmed": {
+      "badge": "Not confirmed",
+      "count_one": "1 entry not confirmed",
+      "count_other": "{{count}} entries not confirmed",
+      "hint": "Check the facts, then confirm. Until then, CVs and letters don't use this entry."
+    },
+    "unreadable": {
+      "action": "Open Repair Center",
+      "description": "Nothing was deleted. The Repair Center says what is wrong and offers fixes.",
+      "title": "career-aid can't read your profile"
+    },
+    "visibility": {
+      "cv": "CV",
+      "label": "Visible in:",
+      "portfolio": "Portfolio",
+      "private": "Private",
+      "privateHint": "Private entries are never sent to an AI provider."
     }
   },
   "repair": {
@@ -198,6 +356,14 @@
   "sidebar": {
     "aiOff": "AI off",
     "localOnly": "Local only"
+  },
+  "sortable": {
+    "cancelled": "Moving “{{name}}” was cancelled. It is back in place {{place}} of {{count}}.",
+    "instructions": "Press Space to lift an entry, the arrow keys to move it, Space to drop it, and Escape to cancel. Alt with the up or down arrow moves it one place directly.",
+    "lifted": "“{{name}}” lifted, place {{place}} of {{count}}.",
+    "move": "Move “{{name}}”",
+    "moved": "“{{name}}” is now in place {{place}} of {{count}}.",
+    "over": "“{{name}}” is over place {{place}} of {{count}}."
   },
   "statistics": {
     "empty": {

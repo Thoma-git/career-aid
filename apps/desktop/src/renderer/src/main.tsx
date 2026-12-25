@@ -1,5 +1,6 @@
 import './styles/app.css';
 
+import { CSPProvider } from '@base-ui/react/csp-provider';
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createHashHistory, createRouter, RouterProvider } from '@tanstack/react-router';
 import { StrictMode } from 'react';
@@ -64,10 +65,13 @@ if (root) {
   createRoot(root).render(
     <StrictMode>
       <QueryClientProvider client={queryClient}>
-        <TooltipProvider>
-          <RouterProvider router={router} />
-          <AppToasts />
-        </TooltipProvider>
+        {/* Base UI's Select adds a <style> tag to hide its scrollbar, which the CSP refuses. */}
+        <CSPProvider disableStyleElements>
+          <TooltipProvider>
+            <RouterProvider router={router} />
+            <AppToasts />
+          </TooltipProvider>
+        </CSPProvider>
       </QueryClientProvider>
     </StrictMode>,
   );

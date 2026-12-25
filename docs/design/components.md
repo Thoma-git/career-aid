@@ -357,11 +357,11 @@ Every PDF on screen, through react-pdf (pdf.js).
 
 #### `BilingualField`
 
-A profile field with DE / EN tabs (spec §6). Built from `tabs` + `field`. Shows a dot on a tab whose text is missing, and **Translate with AI** (behind `WhatWillBeSent`) into the empty language. Ctrl/⌘ Alt ←/→ switches the language.
+A profile field with DE / EN tabs (spec §6). Built from `tabs` + `field`. Shows a dot on a tab whose text is missing while the other language has one, and **Translate with AI** (behind `WhatWillBeSent`) into the empty language. Ctrl/⌘ Alt ←/→ switches the language.
 
 #### `ImportReviewItem`
 
-One extracted item in the CV import review (#3): the item's fields, Confirm / Edit / Delete, and a link that highlights the source region in `PdfPreview`. Confirmed items are solid; unconfirmed ones dashed with "Unverified" (the same look the Profile editor uses for unverified items).
+One extracted item in the CV import review (#3): the item's fields, Confirm / Edit / Delete, and a link that highlights the source region in `PdfPreview`. Confirmed items are solid; unconfirmed ones dashed with "Not confirmed" (the same look the Profile editor uses for unverified items).
 
 ### 3.5 Trust and AI
 
@@ -491,7 +491,7 @@ The components each screen needs beyond the shell (`sidebar`, `WorkspaceSwitcher
 | 14 | Application workspace | `tabs`, `StatusBadge`, `DeadlineCountdown`, `FitBadge`, `ChecklistItem`, `RoundsChain`, `CoverageTable compact`, Mark as submitted `dialog`, `alert` (CV changed, no archive), `select` (CV variant, recommended preselected), Download all (zip) |
 | 15 | Round panel | `sheet`, `RoundsChain` (header), `date-picker`, `MarkdownEditor`, `WhatWillBeSent` (prep pack), `alert-dialog` (failed) |
 | 16 | Tailoring | step 1: `CvBrief`; step 2: `resizable` (three panels), `ProfileMapping`, `DiffReview` per section, `GroundingNote`, `CoverageTable compact`, `PdfPreview`, `ProgressRun` |
-| 17 | Profile editor | `SortableList`, `BilingualField`, `accordion`, `LabelBadge` via "Unverified", `EmptyState card` |
+| 17 | Profile editor | `SortableList`, `BilingualField`, `accordion`, "Not confirmed" badge, `EmptyState card` |
 | 18 | Criteria | `field`s, `slider` + inputs, `DiffReview` (suggestion) |
 | 19 | Writing style | `MarkdownEditor`, `EmptyState card` |
 | 20 | CV library | `card` grid, `aspect-ratio` thumbnails, `ReadinessBadge`, `dropdown-menu`, `EmptyState` |

@@ -2,21 +2,12 @@
 // went, the suggested fix, and its actions. Discard asks first in an alert-dialog, focus on Cancel.
 import type { RepairAction, RepairIssue } from '@career-aid/core';
 import { TriangleAlertIcon } from 'lucide-react';
-import { useId, useRef, useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
+import { ConfirmContent } from '@/components/app/confirm-content';
+import { AlertDialog, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import {
   Item,
@@ -112,7 +103,6 @@ function DiscardButton({
   run: (action: RepairAction) => void;
 }) {
   const { t } = useTranslation();
-  const cancel = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
@@ -121,24 +111,16 @@ function DiscardButton({
       >
         {t('repair.action.discard')}
       </AlertDialogTrigger>
-      <AlertDialogContent initialFocus={cancel}>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{t('repair.discard.title')}</AlertDialogTitle>
-          <AlertDialogDescription>{discardText(issue, t)}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel ref={cancel}>{t('repair.discard.cancel')}</AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            onClick={() => {
-              setOpen(false);
-              run('discard');
-            }}
-          >
-            {t('repair.discard.confirm')}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
+      <ConfirmContent
+        title={t('repair.discard.title')}
+        description={discardText(issue, t)}
+        cancelLabel={t('repair.discard.cancel')}
+        confirmLabel={t('repair.discard.confirm')}
+        onConfirm={() => {
+          setOpen(false);
+          run('discard');
+        }}
+      />
     </AlertDialog>
   );
 }

@@ -4,7 +4,7 @@ Started 2026-12-08 · Owner: Thoma-git · Decisions: [0012](decisions/0012-roadm
 
 This is the single place that tracks progress from an empty repository to a polished v1.0. The spec says **what** to build; this file says **in which order, in which steps, and how each step is checked**. Evidence (spike results, demo notes) goes to [`milestones.md`](milestones.md); decisions go to [`decisions/`](decisions/).
 
-> **▶ Current step:** M2.2 — Profile editor part 1
+> **▶ Current step:** M2.3 — Profile editor part 2
 
 ---
 
@@ -238,7 +238,7 @@ Spec §6, §14, §15 (AI settings), §17 M2. 🔒
 
 - [x] **M2.0** · S · Time budgets under load, found in M1.gate-a: `pnpm test` fails locally on the 500-job scale test (`packages/core/src/data-index/scale.test.ts`, M1.8), 2.6–3.3 s against its 2 s budget, because all 83 test files run in parallel on the dev machine; alone it takes 0.8 s, and CI passes. Make the budget measure the code, not the machine's load (for example, timed tests in their own Vitest project that runs after the others without file parallelism), so `pnpm test` is clean locally again; keep the 2 s check meaningful in CI. — 2026-12-24, PR #88
 - [x] **M2.1** · M · Profile service: CRUD per section, reorder, duplicate, bullet library, skill evidence links, visibility, verified flags; change events that later mark CV variants `changedSinceApproval`. — 2026-12-25, PR #90
-- [ ] **M2.2** · L · Profile editor part 1: section pages with list/detail, React Hook Form + Zod, DE/EN tabs per text field, drag to reorder (dnd-kit); experience, education, projects.
+- [x] **M2.2** · L · Profile editor part 1: section pages with list/detail, React Hook Form + Zod, DE/EN tabs per text field, drag to reorder (dnd-kit); experience, education, projects. — 2026-12-25, PR #91
 - [ ] **M2.3** · L · Profile editor part 2: skills (evidence picker, "no evidence linked" hint), languages, certificates, awards, volunteering, publications, references, interests, links, person; completeness hints; "Unverified" dashed style everywhere.
 - [ ] **M2.4** · M · Criteria wizard (station/town as commute origin, workload range with the strong-fit ceiling `strongFitMaxPercent` (decision 0015), remote, languages, seniority, salary floor, start date, free text, weights) and writing-style input.
 - [ ] **M2.5** · M · JSON Resume import; public profile export (`portfolio` items only; never phone, address, birth date, nationality, permit, references, private items — unit test).

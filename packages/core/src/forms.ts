@@ -1,0 +1,12 @@
+// What the renderer may import at run time (decision 0046): the schemas its forms check against and
+// pure helpers. Nothing here reaches files, the network or keys; everything else goes over IPC.
+export { deepEqual, isRecord } from './json';
+export {
+  Bullet,
+  EducationItem,
+  EmploymentType,
+  ExperienceItem,
+  MasterProfile,
+  ProjectItem,
+} from './schema/profile';
+export { type Lang, LANGS } from './schema/shared';

@@ -562,7 +562,7 @@ The master profile is built once, verified item by item, and then maintained in 
 - Each item shows its fields in an editable form, with **Confirm**, **Edit**, or **Delete**. Confirming sets `verified: true`.
 - Clicking an item highlights the matching text in the PDF, when the extraction returned a page and text span. The skill SHOULD return these.
 - A progress bar shows verified items out of total. **Confirm all in section** exists, but always asks once: "Have you checked every item?"
-- **Unverified items MUST NOT be used by any generating skill** (CV tailoring, letters, messages, prep). The UI shows unverified items with a dashed border and an "Unverified" badge everywhere they appear.
+- **Unverified items MUST NOT be used by any generating skill** (CV tailoring, letters, messages, prep). The UI shows unverified items with a dashed border and a "Not confirmed" badge everywhere they appear.
 
 ### Profile editor
 
@@ -823,7 +823,7 @@ A CV = a theme (how it looks) + a variant (which master-profile content, in whic
 - **Left:** the master profile as a tree. Check sections and items in or out, choose which bullets per item, drag to reorder. Each item can have a **local override** (rephrased text for this variant only), marked with a dot. **Save to master** turns an override into a new bullet in the master library.
 - **Right:** live PDF preview (debounced around 300 ms), page count, and an overflow warning when it exceeds the theme's maximum pages.
 - **Top:** language toggle (shows missing translations), theme picker, readiness control.
-- Unverified master items can't be checked in. They show as disabled with "Verify first".
+- Unverified master items can't be checked in. They show as disabled with "Confirm first".
 - The preview is the real render of the variant's theme, whatever its layout (one column, sidebar, user template).
 - **AI drafts in the editor** (decision 0015): **Write a summary** (the introduction text at the top of a CV) and **Rephrase bullets**, built from verified master items only, stored as local overrides with their source items, checked by the grounding check, and editable at any time.
 

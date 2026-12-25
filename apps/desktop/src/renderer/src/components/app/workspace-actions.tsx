@@ -5,7 +5,7 @@
 import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { LoaderCircleIcon } from 'lucide-react';
-import { createContext, use, useState } from 'react';
+import { createContext, use, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
@@ -18,6 +18,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { mayLeavePage } from '@/lib/leave-check';
 import {
   applyResult,
   pageAfterOpen,
@@ -65,6 +66,17 @@ export function WorkspaceActionsProvider({ children }: { children: React.ReactNo
     },
   });
 
+  // Another folder replaces the page, so text not saved yet is saved or asked about first.
+  const { mutate } = action;
+  const runAction = useCallback(
+    (next: WorkspaceAction) => {
+      void mayLeavePage().then((leave) => {
+        if (leave) mutate(next);
+      });
+    },
+    [mutate],
+  );
+
   // The pickers of Open and Create are the system's own windows: no progress over them.
   const opening =
     action.isPending && action.variables.kind !== 'open' && action.variables.kind !== 'create'
@@ -72,13 +84,13 @@ export function WorkspaceActionsProvider({ children }: { children: React.ReactNo
       : null;
 
   return (
-    <ActionContext value={action.mutate}>
+    <ActionContext value={runAction}>
       {children}
       {opening && <SwitchProgress action={opening} />}
       <NoticeDialog
         notice={notice}
         busy={action.isPending}
-        onAction={action.mutate}
+        onAction={runAction}
         onClose={(next) => {
           setNotice(null);
           // After a create that warned, the new workspace is open: go to it either way.

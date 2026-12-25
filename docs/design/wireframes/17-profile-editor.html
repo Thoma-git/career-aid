@@ -45,7 +45,7 @@
             <div class="row between"><b data-de="Berufserfahrung">Experience</b><span class="btn sm">+ <span data-de="Hinzufügen">Add</span></span></div>
             <div class="card stack" style="padding:10px 12px; gap:2px; border-color:var(--ink)"><span class="row"><span class="muted" aria-label="Move">⠿</span><b>Teaching assistant</b></span><span class="small muted">Universität Reusstal · 02.2026 – <span data-de="heute">now</span></span></div>
             <div class="card stack" style="padding:10px 12px; gap:2px"><span class="row"><span class="muted">⠿</span><b>Software engineering intern</b></span><span class="small muted">Quellwerk Software AG · 08.2024 – 06.2025</span></div>
-            <div class="card stack unverified" style="padding:10px 12px; gap:2px"><span class="row between"><span class="row"><span class="muted">⠿</span><b>Working student, IT support</b></span><span class="row"><span class="co">2</span><span class="badge dashed" data-de="Nicht bestätigt">Unverified</span></span></span><span class="small muted">Hochschule Aaregg · 09.2022 – 07.2024</span></div>
+            <div class="card stack unverified" style="padding:10px 12px; gap:2px"><span class="row between"><span class="row"><span class="muted">⠿</span><b>Working student, IT support</b></span><span class="row"><span class="co">2</span><span class="badge dashed" data-de="Nicht bestätigt">Not confirmed</span></span></span><span class="small muted">Hochschule Aaregg · 09.2022 – 07.2024</span></div>
           </div>
 
           <div class="card stack" style="overflow:hidden">
@@ -81,14 +81,14 @@
   <dl>
     <dt>Purpose</dt><dd>Maintain the master profile, one section per page, list on the left, detail on the right.</dd>
     <dt>Primary action</dt><dd>None in the header (editing saves as you go). Per section: <b>+ Add</b>.</dd>
-    <dt>Components</dt><dd><code>SortableList</code>, <code>BilingualField</code>, <code>accordion</code> (small screens), <code>LabelBadge</code> "Unverified", <code>EmptyState card</code>, route <code>tabs</code> (Master profile / Criteria / Writing style)</dd>
+    <dt>Components</dt><dd><code>SortableList</code>, <code>BilingualField</code>, <code>accordion</code> (small screens), <code>LabelBadge</code> "Not confirmed", <code>EmptyState card</code>, route <code>tabs</code> (Master profile / Criteria / Writing style)</dd>
     <dt>Empty section</dt><dd>"No experience yet." with <b>Add experience</b>.</dd>
-    <dt>Cross-links</dt><dd>Any "Unverified" badge elsewhere in the app → this screen at that item. "Used in 2 CV variants" → <a href="20-cv-library.html">CV library</a> filtered.</dd>
+    <dt>Cross-links</dt><dd>Any "Not confirmed" badge elsewhere in the app → this screen at that item. "Used in 2 CV variants" → <a href="20-cv-library.html">CV library</a> filtered.</dd>
   </dl>
   <h3>Notes</h3>
   <ol>
     <li><span class="co">1</span> Section rail with counts; the dashed "2" marks unverified skills (badge only for items needing action). Empty sections stay listed in muted text.</li>
-    <li><span class="co">2</span> Unverified items: dashed border + "Unverified" badge, with <b>Verify</b> in the detail.</li>
+    <li><span class="co">2</span> Unverified items: dashed border + "Not confirmed" badge, with <b>Confirm</b> in the detail.</li>
     <li><span class="co">3</span> Visibility per item (CV, portfolio, private). Private items are never sent to an AI provider; the detail says so when Private is checked.</li>
     <li><span class="co">4</span> <code>BilingualField</code>: EN / DE tabs per text field, a "missing" hint, <b>Translate with AI</b> (result marked unverified until confirmed).</li>
     <li><span class="co">5</span> Bullet library: several phrasings per achievement with tags; drag to reorder. Completeness hints are inline and non-blocking.</li>
