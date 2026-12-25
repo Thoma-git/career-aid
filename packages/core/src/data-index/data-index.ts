@@ -2,6 +2,7 @@
 // maps per file kind and one MiniSearch full-text index, built from files that passed their schema
 // and never stored. `put` and `remove` change one file's entries, for the app's own writes and the
 // watcher.
+import { normalizeTerm } from './normalize-term';
 import MiniSearch from 'minisearch';
 
 import { compareCodeUnits } from '../platform/platform';
@@ -113,11 +114,6 @@ export interface DataIndex {
   paths(): string[];
   /** Full-text search, best first; case, accents and "ß"/"ss" don't matter. */
   search(query: string, options?: SearchOptions): SearchHit[];
-}
-
-/** Lowercase, without accents, "ß" as "ss": "Zürich" and "zurich" are one term. */
-export function normalizeTerm(term: string): string {
-  return term.toLowerCase().replaceAll('ß', 'ss').normalize('NFKD').replace(/\p{M}/gu, '');
 }
 
 interface SearchDoc {

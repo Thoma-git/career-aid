@@ -32,15 +32,14 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { getLanguage } from '@/lib/language';
 import { navItem } from '@/lib/nav';
 import { neighbourOf, type ProfileItem } from '@/lib/profile';
-import { profileQuery, unconfirmedIn } from '@/lib/profile-query';
 import {
   isProfilePage,
   PAGE_NAMES,
-  pageLabel,
   PROFILE_PAGES,
   type ProfilePageName,
-  sectionDef,
-} from '@/lib/profile-sections';
+} from '@/lib/profile-pages';
+import { profileQuery, unconfirmedIn } from '@/lib/profile-query';
+import { pageLabel, sectionDef } from '@/lib/profile-sections';
 import { workspaceStateQuery } from '@/lib/workspace';
 import { cn } from 'cn';
 

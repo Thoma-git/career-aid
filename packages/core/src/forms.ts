@@ -1,5 +1,6 @@
 // What the renderer may import at run time (decision 0046): the schemas its forms check against and
 // pure helpers. Nothing here reaches files, the network or keys; everything else goes over IPC.
+export { normalizeTerm } from './data-index/normalize-term';
 export { deepEqual, isRecord } from './json';
 export {
   Bullet,

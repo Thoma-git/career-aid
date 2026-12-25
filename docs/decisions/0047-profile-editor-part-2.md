@@ -24,5 +24,5 @@ M2.3 adds the remaining pages of the profile editor. Headlines, summaries, links
 
 - M2.13 marks every imported item unconfirmed. The person's details have no such flag, so the review screen (M2.14) must show them to be checked before they are stored.
 - Input builders for skills (M2.10) can filter every section by `provenance.verified`, with no exceptions but the person.
-- A new section needs its form kind, its entry in `lib/profile-sections.ts` and its inputs in `section-fields.tsx`; the types and a test fail if one is missing.
+- A new section needs its form kind, its page in `lib/profile-pages.ts`, its entry in `lib/profile-sections.ts` and its inputs in `section-fields.tsx`; the types and a test fail if one is missing.
 - A required choice shows a placeholder, never an empty option that disappears: Base UI resets a select's value when its options change.

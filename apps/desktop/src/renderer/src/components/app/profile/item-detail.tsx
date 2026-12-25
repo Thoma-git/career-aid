@@ -29,12 +29,6 @@ const HINTS: Record<ItemHint, Label> = {
 };
 
 type PlacedSection = Extract<ProfileEdit, { op: 'set-visibility' }>['section'];
-const BULLET_SECTIONS = new Set<ProfileSection>([
-  'experience',
-  'volunteering',
-  'education',
-  'projects',
-]);
 
 export function ItemDetail({
   section,
@@ -53,7 +47,7 @@ export function ItemDetail({
 }) {
   const { t } = useTranslation();
   const { profile, readOnly, run, mayLeave } = useEditor();
-  const { kind, title: titleOf, newTitle } = sectionDef(section);
+  const { kind, title: titleOf, newTitle, newHint } = sectionDef(section);
   const { control, errors, commit, settle, abandon } = useAutosaveForm({
     kind,
     target: { section },
@@ -64,13 +58,6 @@ export function ItemDetail({
 
   /** Every section with a visibility has it in its form. */
   const hasPlaces = 'visibility' in kind.empty();
-  const holdsBullets = BULLET_SECTIONS.has(section);
-  const newHint =
-    section === 'skills'
-      ? t('profile.new.skillHint')
-      : holdsBullets
-        ? t('profile.new.bulletHint')
-        : t('profile.new.hint');
 
   const root = useRef<HTMLElement>(null);
   const isNew = useRef(!item);
@@ -125,7 +112,7 @@ export function ItemDetail({
         {item && !item.provenance.verified && (
           <p className="text-caption text-muted-foreground">{t('profile.unconfirmed.hint')}</p>
         )}
-        {!item && <p className="text-muted-foreground">{newHint}</p>}
+        {!item && <p className="text-muted-foreground">{newHint?.(t) ?? t('profile.new.hint')}</p>}
         {item &&
           itemHints(section, item).map((hint) => <HintLine key={hint}>{HINTS[hint](t)}</HintLine>)}
       </div>

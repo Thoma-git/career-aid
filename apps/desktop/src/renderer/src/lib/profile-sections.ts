@@ -1,4 +1,4 @@
-// The profile editor's pages and sections (IA §3, wireframe 17): one definition per section with its
+// The profile editor's sections (IA §3, wireframe 17): one definition per section with its
 // form, its words and what its list shows. The inputs are drawn in components/app/profile/.
 import type { Lang, MasterProfile, ProfileSection } from '@career-aid/core';
 import type { TFunction } from 'i18next';
@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 
 import type { Label } from './nav';
+import type { ProfilePageName } from './profile-pages';
 import { degreeText, periodText, pickText, type ProfileItem } from './profile';
 import {
   awardKind,
@@ -38,29 +39,6 @@ import {
   textKind,
 } from './profile-form';
 
-/** The pages in IA order, each with the sections it edits; Personal edits the person instead. */
-export const PROFILE_PAGES = {
-  personal: [],
-  headline: ['headlines', 'summaries'],
-  experience: ['experience'],
-  education: ['education'],
-  projects: ['projects'],
-  skills: ['skills'],
-  languages: ['languages'],
-  certificates: ['certificates'],
-  awards: ['awards'],
-  volunteering: ['volunteering'],
-  publications: ['publications'],
-  references: ['references'],
-  interests: ['interests'],
-  links: ['links'],
-} as const satisfies Record<string, readonly ProfileSection[]>;
-export type ProfilePageName = keyof typeof PROFILE_PAGES;
-export const PAGE_NAMES = Object.keys(PROFILE_PAGES) as ProfilePageName[];
-
-export const isProfilePage = (name: string): name is ProfilePageName =>
-  Object.hasOwn(PROFILE_PAGES, name);
-
 export function pageLabel(page: ProfilePageName, t: TFunction): string {
   if (page === 'personal') return t('profile.section.personal');
   if (page === 'headline') return t('profile.section.headline');
@@ -74,6 +52,8 @@ export interface SectionDef<T extends ProfileItem = ProfileItem> {
   add: Label;
   /** The heading of an item not stored yet. */
   newTitle: Label;
+  /** What a new item can hold once it is stored; without it, only when it is stored. */
+  newHint?: Label;
   emptyTitle: Label;
   emptyHint: Label;
   title: (item: T, lang: Lang) => string;
@@ -145,6 +125,7 @@ const DEFS: { [S in ProfileSection]: SectionDef<Item<S>> } = {
     label: (t) => t('profile.section.experience'),
     add: (t) => t('profile.add.experience'),
     newTitle: (t) => t('profile.new.experience'),
+    newHint: (t) => t('profile.new.bulletHint'),
     emptyTitle: (t) => t('profile.none.experience'),
     emptyHint: (t) => t('profile.none.experienceHint'),
     title: (item, lang) => pickText(item.role, lang),
@@ -156,6 +137,7 @@ const DEFS: { [S in ProfileSection]: SectionDef<Item<S>> } = {
     label: (t) => t('profile.section.education'),
     add: (t) => t('profile.add.education'),
     newTitle: (t) => t('profile.new.education'),
+    newHint: (t) => t('profile.new.bulletHint'),
     emptyTitle: (t) => t('profile.none.education'),
     emptyHint: (t) => t('profile.none.educationHint'),
     title: degreeText,
@@ -167,6 +149,7 @@ const DEFS: { [S in ProfileSection]: SectionDef<Item<S>> } = {
     label: (t) => t('profile.section.projects'),
     add: (t) => t('profile.add.projects'),
     newTitle: (t) => t('profile.new.projects'),
+    newHint: (t) => t('profile.new.bulletHint'),
     emptyTitle: (t) => t('profile.none.projects'),
     emptyHint: (t) => t('profile.none.projectsHint'),
     title: (item) => item.name,
@@ -178,6 +161,7 @@ const DEFS: { [S in ProfileSection]: SectionDef<Item<S>> } = {
     label: (t) => t('profile.section.skills'),
     add: (t) => t('profile.add.skills'),
     newTitle: (t) => t('profile.new.skills'),
+    newHint: (t) => t('profile.new.skillHint'),
     emptyTitle: (t) => t('profile.none.skills'),
     emptyHint: (t) => t('profile.none.skillsHint'),
     title: (item) => item.name,
@@ -223,6 +207,7 @@ const DEFS: { [S in ProfileSection]: SectionDef<Item<S>> } = {
     label: (t) => t('profile.section.volunteering'),
     add: (t) => t('profile.add.volunteering'),
     newTitle: (t) => t('profile.new.volunteering'),
+    newHint: (t) => t('profile.new.bulletHint'),
     emptyTitle: (t) => t('profile.none.volunteering'),
     emptyHint: (t) => t('profile.none.volunteeringHint'),
     title: (item, lang) => pickText(item.role, lang),

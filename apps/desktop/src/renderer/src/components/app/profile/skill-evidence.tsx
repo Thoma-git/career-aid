@@ -41,9 +41,14 @@ export function SkillEvidence({ skill }: { skill: MasterProfile['skills'][number
   const heading = useRef<HTMLHeadingElement>(null);
   const entries = evidenceEntries(profile, getLanguage());
 
-  const link = (itemId: string, on: boolean) => {
-    // At once, so a second click on the same box undoes the first.
-    showAtOnce((shown) => linkEvidence(shown, skill.id, itemId, on));
+  const toggle = (itemId: string) => {
+    // From the latest profile, not the one drawn: a second click may come before the next render,
+    // and must undo the first.
+    let on = true;
+    showAtOnce((latest) => {
+      on = !latest.skills.find(({ id }) => id === skill.id)?.evidence.includes(itemId);
+      return linkEvidence(latest, skill.id, itemId, on);
+    });
     void run({
       edit: () => ({ op: on ? 'link-evidence' : 'unlink-evidence', skillId: skill.id, itemId }),
     });
@@ -55,7 +60,7 @@ export function SkillEvidence({ skill }: { skill: MasterProfile['skills'][number
         <h3 ref={heading} tabIndex={-1} className="font-semibold outline-none">
           {t('profile.evidence.title')}
         </h3>
-        {!readOnly && <EvidencePicker skill={skill} entries={entries} onLink={link} />}
+        {!readOnly && <EvidencePicker skill={skill} entries={entries} onToggle={toggle} />}
       </div>
       {skill.evidence.length === 0 ? (
         <HintLine>{t('profile.evidence.noneHint')}</HintLine>
@@ -83,7 +88,7 @@ export function SkillEvidence({ skill }: { skill: MasterProfile['skills'][number
                     size="icon-sm"
                     aria-label={t('profile.evidence.remove', { name })}
                     onClick={() => {
-                      link(id, false);
+                      toggle(id);
                       // The row that holds the focus goes.
                       heading.current?.focus();
                     }}
@@ -103,11 +108,11 @@ export function SkillEvidence({ skill }: { skill: MasterProfile['skills'][number
 function EvidencePicker({
   skill,
   entries,
-  onLink,
+  onToggle,
 }: {
   skill: MasterProfile['skills'][number];
   entries: EvidenceEntry[];
-  onLink: (id: string, on: boolean) => void;
+  onToggle: (id: string) => void;
 }) {
   const { t } = useTranslation();
   const { failure } = useEditor();
@@ -159,8 +164,8 @@ function EvidencePicker({
                     label={[entry.title, entry.place].filter(Boolean).join(' · ')}
                     checked={skill.evidence.includes(entry.id)}
                     disabled={false}
-                    onChange={(on) => {
-                      onLink(entry.id, on);
+                    onChange={() => {
+                      onToggle(entry.id);
                     }}
                   >
                     {!entry.verified && <UnconfirmedBadge />}

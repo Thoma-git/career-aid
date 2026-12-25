@@ -219,6 +219,7 @@ describe('evidence', () => {
     expect(found('')).toHaveLength(3);
     expect(found('quellwerk INTERN')).toEqual([JOB]);
     expect(found('reusstal stat')).toEqual([COURSE]);
+    expect(found('universitat reusstal')).toEqual([SCHOOL, COURSE]);
     expect(found('baker')).toEqual([]);
   });
 });

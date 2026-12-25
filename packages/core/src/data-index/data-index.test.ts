@@ -1,13 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { SAMPLE_ID, sampleKey } from '../repository/testing/sample-key';
-import {
-  type DataIndex,
-  INDEXED_KINDS,
-  type IndexEntry,
-  createDataIndex,
-  normalizeTerm,
-} from './data-index';
+import { type DataIndex, INDEXED_KINDS, type IndexEntry, createDataIndex } from './data-index';
+import { normalizeTerm } from './normalize-term';
 import { Contact } from '../schema/contact';
 import { sampleOf, sampleValue } from '../schema/testing/sample';
 

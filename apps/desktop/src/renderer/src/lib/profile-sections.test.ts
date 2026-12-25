@@ -1,10 +1,11 @@
 import { PROFILE_SECTIONS } from '@career-aid/core';
 import { expect, it, vi } from 'vitest';
 
+import { isProfilePage, PROFILE_PAGES } from './profile-pages';
 import { unconfirmedTotal } from './profile-query';
 
 vi.mock('@/trpc', () => ({ trpc: {} }));
-const { isProfilePage, PROFILE_PAGES, sectionDef, shorten } = await import('./profile-sections');
+const { sectionDef, shorten } = await import('./profile-sections');
 
 it('every section of the profile has exactly one page', () => {
   expect(Object.values(PROFILE_PAGES).flat().sort()).toEqual([...PROFILE_SECTIONS].sort());

@@ -1,6 +1,7 @@
 // The master profile as the editor reads and edits it (spec §6, decisions 0045, 0046): the edit
 // a form's save makes, what the lists show, and the entries that can prove a skill. The edits themselves run in core.
 import type { I18nText, Lang, MasterProfile, ProfileEdit, ProfileSection } from '@career-aid/core';
+import { normalizeTerm } from '@career-aid/core/forms';
 import type { z } from 'zod';
 
 import { formatDateInput, type FormKind, mergeForm } from './profile-form';
@@ -129,40 +130,28 @@ export interface EvidenceEntry {
 }
 
 export function evidenceEntries(profile: MasterProfile, lang: Lang): EvidenceEntry[] {
-  const jobs = (group: 'experience' | 'volunteering') =>
-    profile[group].map((item) => ({
-      id: item.id,
-      group,
-      title: pickText(item.role, lang),
-      place: item.organisation,
-      verified: item.provenance.verified,
-    }));
+  const { experience, volunteering, education, projects } = profile;
+  const entry = (
+    group: EvidenceEntry['group'],
+    { id }: Entry,
+    title: string,
+    place: string,
+    { provenance }: ProfileItem,
+  ): EvidenceEntry => ({ id, group, title, place, verified: provenance.verified });
+  const job = (group: 'experience' | 'volunteering') => (item: (typeof experience)[number]) =>
+    entry(group, item, pickText(item.role, lang), item.organisation, item);
   return [
-    ...jobs('experience'),
-    ...profile.projects.map((item) => ({
-      id: item.id,
-      group: 'projects' as const,
-      title: item.name,
-      place: '',
-      verified: item.provenance.verified,
-    })),
-    ...profile.education.map((item) => ({
-      id: item.id,
-      group: 'education' as const,
-      title: degreeText(item, lang),
-      place: item.institution,
-      verified: item.provenance.verified,
-    })),
-    ...profile.education.flatMap((item) =>
-      item.courses.map((course) => ({
-        id: course.id,
-        group: 'courses' as const,
-        title: pickText(course.name, lang),
-        place: item.institution,
-        verified: item.provenance.verified,
-      })),
+    ...experience.map(job('experience')),
+    ...projects.map((item) => entry('projects', item, item.name, '', item)),
+    ...education.map((item) =>
+      entry('education', item, degreeText(item, lang), item.institution, item),
     ),
-    ...jobs('volunteering'),
+    ...education.flatMap((item) =>
+      item.courses.map((course) =>
+        entry('courses', course, pickText(course.name, lang), item.institution, item),
+      ),
+    ),
+    ...volunteering.map(job('volunteering')),
   ];
 }
 
@@ -181,11 +170,11 @@ export const linkEvidence = (
   }),
 });
 
-/** The entries whose title or place holds every word of `query`, in any case. */
+/** The entries whose title or place holds every word of `query`, in any case and without accents. */
 export function searchEvidence(entries: EvidenceEntry[], query: string): EvidenceEntry[] {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const words = normalizeTerm(query).split(/\s+/).filter(Boolean);
   return entries.filter(({ title, place }) => {
-    const text = `${title} ${place}`.toLowerCase();
+    const text = normalizeTerm(`${title} ${place}`);
     return words.every((word) => text.includes(word));
   });
 }

@@ -29,6 +29,7 @@ function NavLink({
   const { t } = useTranslation();
   const Icon = item.icon;
   const label = item.label(t);
+  const hasBadge = badge !== undefined && badge.count > 0;
   return (
     <Tooltip>
       <TooltipTrigger
@@ -42,7 +43,7 @@ function NavLink({
       >
         <Icon aria-hidden className="size-4 shrink-0" />
         <span className={`flex-1 whitespace-nowrap ${COLLAPSED}`}>{label}</span>
-        {badge && (
+        {hasBadge && (
           <Badge variant="secondary" className={COLLAPSED}>
             <span aria-hidden>{badge.count}</span>
             <span className="sr-only">{badge.meaning}</span>
@@ -51,7 +52,7 @@ function NavLink({
       </TooltipTrigger>
       <TooltipContent side="right">
         {label}
-        {badge && ` · ${String(badge.count)}`}
+        {hasBadge && ` · ${String(badge.count)}`}
         {item.shortcut && <KeyHint shortcut={item.shortcut} />}
       </TooltipContent>
     </Tooltip>
@@ -65,10 +66,12 @@ export function AppSidebar() {
   const root = data?.status === 'open' ? data.root : null;
   const { data: profile } = useQuery({ ...profileQuery(root ?? ''), enabled: root !== null });
   const unconfirmed = unconfirmedTotal(profile);
-  const badgeOf = (item: NavItem) => {
-    if (item.issueCount) return { count: issues, meaning: t('repair.left', { count: issues }) };
-    if (!item.unconfirmedCount || unconfirmed === 0) return undefined;
-    return { count: unconfirmed, meaning: t('profile.unconfirmed.count', { count: unconfirmed }) };
+  const badges = {
+    issues: { count: issues, meaning: t('repair.left', { count: issues }) },
+    unconfirmed: {
+      count: unconfirmed,
+      meaning: t('profile.unconfirmed.count', { count: unconfirmed }),
+    },
   };
   return (
     <aside className="flex w-(--layout-sidebar-width) flex-none flex-col gap-5 overflow-y-auto border-r border-sidebar-border bg-sidebar px-3 py-5 text-sidebar-foreground collapsed:w-(--layout-sidebar-collapsed-width) collapsed:items-center collapsed:px-2">
@@ -98,10 +101,10 @@ export function AppSidebar() {
             )}
             <ul className="flex flex-col gap-0.5" aria-label={label?.(t)}>
               {items
-                .filter((item) => !item.issueCount || issues > 0)
+                .filter((item) => item.badge !== 'issues' || issues > 0)
                 .map((item) => (
                   <li key={item.to}>
-                    <NavLink item={item} badge={badgeOf(item)} />
+                    <NavLink item={item} badge={item.badge && badges[item.badge]} />
                   </li>
                 ))}
             </ul>

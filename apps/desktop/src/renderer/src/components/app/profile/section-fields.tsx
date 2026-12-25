@@ -248,16 +248,6 @@ export function SectionFields({ section }: { section: ProfileSection }) {
         </div>
       );
     case 'certificates':
-      return (
-        <>
-          <BilingualField name="name" label={t('profile.field.name')} required />
-          <div className={PAIR}>
-            <TextField name="issuer" label={t('profile.field.issuer')} />
-            <DateField label={t('profile.field.date')} />
-          </div>
-          <TagsField />
-        </>
-      );
     case 'awards':
       return (
         <>
@@ -266,7 +256,11 @@ export function SectionFields({ section }: { section: ProfileSection }) {
             <TextField name="issuer" label={t('profile.field.issuer')} />
             <DateField label={t('profile.field.date')} />
           </div>
-          <BilingualField name="description" label={t('profile.field.description')} multiline />
+          {section === 'certificates' ? (
+            <TagsField />
+          ) : (
+            <BilingualField name="description" label={t('profile.field.description')} multiline />
+          )}
         </>
       );
     case 'publications':
