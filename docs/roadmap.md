@@ -4,7 +4,7 @@ Started 2026-12-08 · Owner: Thoma-git · Decisions: [0012](decisions/0012-roadm
 
 This is the single place that tracks progress from an empty repository to a polished v1.0. The spec says **what** to build; this file says **in which order, in which steps, and how each step is checked**. Evidence (spike results, demo notes) goes to [`milestones.md`](milestones.md); decisions go to [`decisions/`](decisions/).
 
-> **▶ Current step:** M2.3 — Profile editor part 2
+> **▶ Current step:** M2.4 — Criteria wizard
 
 ---
 
@@ -239,7 +239,7 @@ Spec §6, §14, §15 (AI settings), §17 M2. 🔒
 - [x] **M2.0** · S · Time budgets under load, found in M1.gate-a: `pnpm test` fails locally on the 500-job scale test (`packages/core/src/data-index/scale.test.ts`, M1.8), 2.6–3.3 s against its 2 s budget, because all 83 test files run in parallel on the dev machine; alone it takes 0.8 s, and CI passes. Make the budget measure the code, not the machine's load (for example, timed tests in their own Vitest project that runs after the others without file parallelism), so `pnpm test` is clean locally again; keep the 2 s check meaningful in CI. — 2026-12-24, PR #88
 - [x] **M2.1** · M · Profile service: CRUD per section, reorder, duplicate, bullet library, skill evidence links, visibility, verified flags; change events that later mark CV variants `changedSinceApproval`. — 2026-12-25, PR #90
 - [x] **M2.2** · L · Profile editor part 1: section pages with list/detail, React Hook Form + Zod, DE/EN tabs per text field, drag to reorder (dnd-kit); experience, education, projects. — 2026-12-25, PR #91
-- [ ] **M2.3** · L · Profile editor part 2: skills (evidence picker, "no evidence linked" hint), languages, certificates, awards, volunteering, publications, references, interests, links, person; completeness hints; "Unverified" dashed style everywhere.
+- [x] **M2.3** · L · Profile editor part 2: skills (evidence picker, "no evidence linked" hint), languages, certificates, awards, volunteering, publications, references, interests, links, person; completeness hints; "Unverified" dashed style everywhere. — 2026-12-25, PR #92
 - [ ] **M2.4** · M · Criteria wizard (station/town as commute origin, workload range with the strong-fit ceiling `strongFitMaxPercent` (decision 0015), remote, languages, seniority, salary floor, start date, free text, weights) and writing-style input.
 - [ ] **M2.5** · M · JSON Resume import; public profile export (`portfolio` items only; never phone, address, birth date, nationality, permit, references, private items — unit test).
 
@@ -271,7 +271,7 @@ Spec §10, §17 M3. 🔒
 - [ ] **M3.2** · M · Render pipeline on the Typst runner from M2.12: render model → `model.json` → PDF/PNG/SVG, `SOURCE_DATE_EPOCH` from the variant's `updatedAt`, bundled OFL fonts listed in `THIRD_PARTY_NOTICES.md`; < 1 s per Jane Doe render; byte-identical across two runs.
 - [ ] **M3.3** · M · `classic` template from D.8 and the visual regression harness (Typst PNG + pixelmatch, stored images under `tests/fixtures/visual/`).
 - [ ] **M3.4** · L · `sidebar` and `compact` templates; shared letter header so CV and letter match; selectable text, standard headings, PDF metadata.
-- [ ] **M3.5** · M · Theme service, workspace default theme (`defaultThemeId`, decision 0015) and theme editor (template, accent, font, size, margins, photo, personal details, date format, section order, max pages) with live preview.
+- [ ] **M3.5** · M · Theme service, workspace default theme (`defaultThemeId`, decision 0015) and theme editor (template, accent, font, size, margins, photo, personal details, date format, section order, max pages) with live preview. Choosing the person's photo (`person.photo`, a file in the workspace) comes here too: M2.3 left it out (decision 0047).
 - [ ] **M3.6** · L · Variant service: section/item/bullet selection, local overrides, save-to-master, readiness rules (AI change → Generated; user edit after approval → "Edited after approval"; master change → "Master profile changed" with what changed), unverified items blocked.
 - [ ] **M3.7** · L · Variant editor UI: profile tree with checkboxes and drag, override dots, live preview (300 ms debounce, latency recorded), page count and overflow warning, language toggle with missing translations, theme picker.
 - [ ] **M3.8** · M · Review mode: rendered section by section, Mark as read, Needs work notes, Thumbs up only when all read, one-click re-approval of changed sections.
@@ -308,7 +308,7 @@ Spec §9, §10 (reuse, tailoring), §11, §12 (tracker, home), §13, §14 (groun
 
 - [ ] **M5.1** · M · Application service and status state machine: every legal transition and every illegal one tested (100 %), `statusHistory` with `auto` flag.
 - [ ] **M5.2** · M · Start application: job → `applying`, posting archive (HTML without scripts, PDF, images, optional MHTML), process suggestion (planned rounds or one "?"), deadline reminders (data only; notifications in M7).
-- [ ] **M5.3** · L · Documents library: upload, hash, page count, `document-classify`, preview, metadata, tags, `sensitive` handling, expiry; downloads with the naming pattern, multi-download zip; type, page count and size per file.
+- [ ] **M5.3** · L · Documents library: upload, hash, page count, `document-classify`, preview, metadata, tags, `sensitive` handling, expiry; downloads with the naming pattern, multi-download zip; type, page count and size per file. Also link certificates, languages and transcripts in the profile to their document (`documentId`, `certificateDocId`, `transcriptDocumentId`), left out of M2.3 (decision 0047).
 - [ ] **M5.4** · M · Requirements checklist: sources (posting, defaults, user), `requirements-check`, matching against documents and profile, needs-update recency logic, gaps and eligibility notes, blocking items on top.
 - [ ] **M5.5** · M · Reuse before create: `cv-variant-match` ranking, "covers 7/9 — missing …", Use as is / Tailor a copy / Create from master; a dropdown of every variant with the recommended one preselected (decision 0015).
 - [ ] **M5.6** · M · Grounding check (pure, property tests): source ids exist and are verified; numbers, dates, organisations, degrees and technologies traceable; violations listed; Thumbs up blocked until resolved; "I confirm this is true" → offer to add to master.

@@ -9,7 +9,8 @@ import { useTranslation } from 'react-i18next';
 import { ConfirmContent } from '@/components/app/confirm-content';
 import { AlertDialog } from '@/components/ui/alert-dialog';
 import { setLeaveCheck } from '@/lib/leave-check';
-import { profileQuery } from '@/lib/profile';
+import { usesBothLanguages } from '@/lib/profile-hints';
+import { profileQuery } from '@/lib/profile-query';
 import { workspaceStateQuery } from '@/lib/workspace';
 import { trpc } from '@/trpc';
 
@@ -34,6 +35,8 @@ interface Editor {
   /** The open folder: names the profile's query. */
   root: string;
   profile: MasterProfile;
+  /** The profile has text in German and in English: a missing one is worth a hint. */
+  bothLanguages: boolean;
   readOnly: boolean;
   /** Saves one edit; answers whether it is stored. */
   run: (request: EditRequest) => Promise<boolean>;
@@ -189,10 +192,22 @@ export function ProfileEditorProvider({
     };
   }, []);
 
+  const bothLanguages = useMemo(() => usesBothLanguages(profile), [profile]);
   const editor = useMemo(
     () =>
-      ({ root, profile, readOnly, run, status, failure, retry, guard, mayLeave }) satisfies Editor,
-    [root, profile, readOnly, run, status, failure, retry, guard, mayLeave],
+      ({
+        root,
+        profile,
+        bothLanguages,
+        readOnly,
+        run,
+        status,
+        failure,
+        retry,
+        guard,
+        mayLeave,
+      }) satisfies Editor,
+    [root, profile, bothLanguages, readOnly, run, status, failure, retry, guard, mayLeave],
   );
   return (
     <EditorContext value={editor}>

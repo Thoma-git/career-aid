@@ -24,6 +24,19 @@ test.afterEach(async () => {
 
 const stored = () => readFile(join(folder, 'profile/profile.yaml'), 'utf8');
 
+/** Chooses a page: in the rail, or in the select that replaces it below 1100 px (CI's window is wider). */
+async function openPage(page: Page, name: RegExp) {
+  const rail = page.getByRole('navigation', { name: 'Profile sections' });
+  const select = page.getByRole('combobox', { name: 'Profile sections' });
+  await expect(rail.or(select)).toBeVisible();
+  if (await rail.isVisible()) {
+    await rail.getByRole('link', { name }).click();
+    return;
+  }
+  await select.click();
+  await page.getByRole('option', { name }).click();
+}
+
 /** Opens a copy of Jane's folder, changed by `edit` first, on `section`. */
 async function openJane(
   app: ElectronApplication,
@@ -148,8 +161,14 @@ test('entries are reordered by keyboard, and deleting says which skills lose the
   await handle.focus();
   await page.keyboard.press('Space');
   await expect(page.getByText(/^“Working student.*” is over place 3 of 3\.$/)).toBeAttached();
-  await page.keyboard.press('ArrowUp');
-  await expect(page.getByText(/^“Working student.*” is over place 2 of 3\.$/)).toBeAttached();
+  // dnd-kit listens for the arrows a moment after the lift, so a key pressed at once can get lost. A
+  // second key only follows if the first did nothing: had it been slow, this would end on place 1.
+  await expect(async () => {
+    await page.keyboard.press('ArrowUp');
+    await expect(page.getByText(/^“Working student.*” is over place 2 of 3\.$/)).toBeAttached({
+      timeout: 1500,
+    });
+  }).toPass({ timeout: 6000 });
   await page.keyboard.press('Space');
   await expect(list.nth(1)).toContainText('Working student');
   await expect
@@ -227,8 +246,19 @@ test('a new workspace starts its profile from a name', async ({ app, page }) => 
   expect(await accessibilityViolations(page)).toEqual([]);
   await page.getByLabel('Last name').fill('Doe');
   await page.getByRole('button', { name: 'Create profile' }).click();
-  await expect(page.getByText('No experience yet')).toBeVisible();
+  // Personal is the first page.
+  const detail = page.getByRole('article', { name: 'Personal' });
+  await expect(detail.getByLabel(/^Last name/)).toHaveValue('Doe');
   expect(await stored()).toContain('lastName: Doe');
+  await openPage(page, /^Headline · 0/);
+  await expect(page.getByText('No headline yet')).toBeVisible();
+  await page.getByRole('button', { name: 'Add a summary' }).click();
+  await expect(page.getByRole('article', { name: 'New summary' })).toBeVisible();
+  await page.keyboard.type('Computer science student.');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('list', { name: 'Summaries' }).getByRole('link')).toHaveCount(1);
+  await expect(page.getByText('No headline yet')).toBeVisible();
+  await expect.poll(stored).toContain('en: Computer science student.');
 });
 
 test('two bullets in a row: each gets its own form, and a save never moves the focus', async ({
@@ -314,4 +344,138 @@ test('opening another workspace asks before unsaved text goes', async ({ app, pa
   const dialog = page.getByRole('alertdialog', { name: 'Discard unsaved changes?' });
   await dialog.getByRole('button', { name: 'Keep editing' }).click();
   await expect(start).toHaveValue('last summer');
+});
+
+test('personal details are saved, a wrong email says so, and the photo stays', async ({
+  app,
+  page,
+}) => {
+  await openJane(app, page, 'personal', (yaml) =>
+    yaml.replace('lastName: Doe', 'lastName: Doe\n  photo: photo.jpg'),
+  );
+  const detail = page.getByRole('article', { name: 'Personal' });
+  expect(await accessibilityViolations(page)).toEqual([]);
+  await detail.getByLabel('Town').fill('Zug');
+  await page.keyboard.press('Tab');
+  await expect.poll(stored).toContain('city: Zug');
+  expect(await stored()).toContain('photo: photo.jpg');
+
+  await detail.getByLabel('Date of birth').fill('3/5/2001');
+  await page.keyboard.press('Tab');
+  await expect(detail.getByRole('alert')).toContainText('Enter day, month and year');
+  await detail.getByLabel('Date of birth').fill('3.5.2001');
+  await page.keyboard.press('Tab');
+  await expect.poll(stored).toContain('birthDate: 2001-05-03');
+
+  await detail.getByLabel('Email').fill('jane');
+  await page.keyboard.press('Tab');
+  await expect(detail.getByRole('alert')).toContainText('Enter an email address');
+  expect(await stored()).toContain('email: jane.doe@example.com');
+});
+
+test('a skill without evidence says so; ticking an entry links it, also an unconfirmed one', async ({
+  app,
+  page,
+}) => {
+  await openJane(app, page, 'skills', (yaml) =>
+    yaml
+      .replace(/(name: Python[\s\S]*?evidence: )\[.*\]/, '$1[]')
+      .replace(
+        /(id: 01M8R9W9Z8JANE000000000401\n\s+provenance: ).*/,
+        '$1{ source: cv-import, verified: false }',
+      ),
+  );
+  const python = items(page, 'Skills').filter({ hasText: 'Python' });
+  await expect(python).toContainText('No evidence linked');
+  await expect(items(page, 'Skills').filter({ hasText: 'SQL' })).not.toContainText('No evidence');
+  const detail = page.getByRole('article', { name: 'Python' });
+  await detail.getByRole('button', { name: 'Link evidence…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'What proves “Python”?' });
+  await dialog.getByRole('searchbox').fill('dashboard');
+  await expect(dialog.getByRole('checkbox')).toHaveCount(1);
+  await expect(dialog.getByText('Not confirmed')).toBeVisible();
+  expect(await accessibilityViolations(page)).toEqual([]);
+  const dashboard = dialog.getByRole('checkbox', { name: 'Transit delay dashboard' });
+  // Ticked and unticked in one go: the second click undoes the first.
+  await dashboard.dblclick();
+  await expect(dashboard).not.toBeChecked();
+  await dashboard.click();
+  await expect(dashboard).toBeChecked();
+  await expect
+    .poll(stored)
+    .toMatch(/name: Python[\s\S]*?evidence: \[ ?01M8R9W9Z8JANE000000000401 ?\]/);
+  await dialog.getByRole('button', { name: 'Done' }).click();
+  await expect(python).not.toContainText('No evidence linked');
+
+  await detail.getByRole('button', { name: 'Unlink “Transit delay dashboard”' }).click();
+  await expect(python).toContainText('No evidence linked');
+  await expect(detail.getByRole('heading', { name: 'Evidence' })).toBeFocused();
+});
+
+test('a new skill waits for its category, and an imported language for Confirm', async ({
+  app,
+  page,
+}) => {
+  await openJane(app, page, 'skills', (yaml) =>
+    yaml.replace(
+      /(id: 01M8R9W9Z8JANE000000000602\n\s+provenance: ).*/,
+      '$1{ source: cv-import, verified: false }',
+    ),
+  );
+  const badge = page.getByRole('link', { name: /^Profile/ });
+  await expect(badge).toContainText('1 entry not confirmed');
+  await page.getByRole('button', { name: 'Add a skill' }).click();
+  await page.keyboard.type('Kotlin');
+  const detail = page.getByRole('article');
+  await openPage(page, /^Languages/);
+  const dialog = page.getByRole('alertdialog', { name: 'Discard unsaved changes?' });
+  await dialog.getByRole('button', { name: 'Keep editing' }).click();
+  await expect(detail.getByRole('alert')).toHaveText('Fill this in to save the entry.');
+  await detail.getByRole('combobox', { name: /^Category/ }).click();
+  await page.getByRole('option', { name: 'Programming language' }).click();
+  await expect(items(page, 'Skills')).toHaveCount(14);
+
+  await openPage(page, /^Languages/);
+  await items(page, 'Languages').filter({ hasText: 'English' }).click();
+  await detail.getByRole('button', { name: 'Confirm' }).click();
+  await expect(detail.getByText('Not confirmed')).toHaveCount(0);
+  await expect(badge).not.toContainText('not confirmed');
+});
+
+test('hints say what would make an entry stronger, and go once it is there', async ({
+  app,
+  page,
+}) => {
+  await openJane(app, page, 'projects');
+  await items(page, 'Projects').filter({ hasText: 'Climbing' }).click();
+  const detail = page.getByRole('article', { name: 'Climbing gym booking app' });
+  await expect(detail.getByText(/^No link yet/)).toBeVisible();
+  await expect(detail.getByText(/^No result or number yet/)).toBeVisible();
+  await detail.getByLabel('Website (link)').fill('climbing.example.com');
+  await page.keyboard.press('Tab');
+  await expect(detail.getByText(/^No link yet/)).toHaveCount(0);
+});
+
+test('every page opens without accessibility problems', async ({ app, page }) => {
+  await openJane(app, page, 'personal');
+  for (const name of [
+    'headline',
+    'experience',
+    'education',
+    'projects',
+    'skills',
+    'languages',
+    'certificates',
+    'awards',
+    'volunteering',
+    'publications',
+    'references',
+    'interests',
+    'links',
+  ]) {
+    await goTo(page, `/profile/${name}`);
+    const empty = name === 'volunteering' || name === 'publications';
+    await expect(empty ? page.getByText(/^No .* yet$/) : page.getByRole('article')).toBeVisible();
+    expect(await accessibilityViolations(page), name).toEqual([]);
+  }
 });

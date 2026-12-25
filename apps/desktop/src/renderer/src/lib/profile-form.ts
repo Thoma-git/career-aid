@@ -10,7 +10,10 @@ import {
   ExperienceItem,
   isRecord,
   LANGS,
+  MasterProfile,
   ProjectItem,
+  ReferenceItem,
+  SkillItem,
 } from '@career-aid/core/forms';
 import type { Lang, Visibility } from '@career-aid/core';
 import type { z } from 'zod';
@@ -123,6 +126,12 @@ const visibility: Codec<Visibility[]> = {
   read: (form) => form,
 };
 
+/** A new reference keeps its contact details off the CV until the person says otherwise. */
+const shareMode: Codec<string> = {
+  show: (stored) => asText(stored) || 'on-request',
+  read: optional,
+};
+
 // `Codec`'s methods are bivariant, so a codec of any form type fits here; `FormOf` keeps each one's.
 type Codecs = Record<string, Codec<unknown>>;
 type FormOf<C> = { [K in keyof C]: C[K] extends Codec<infer F> ? F : never };
@@ -140,24 +149,26 @@ const readAll = (codecs: Codecs, form: Record<string, unknown>): Record<string, 
     }),
   );
 
-const THESIS = { title: translated, grade: text, url };
-const thesis: Codec<FormOf<typeof THESIS>> = {
-  show: (stored) => showAll(THESIS, (stored ?? {}) as Record<string, unknown>),
+/** A field with fields of its own; left out once all of them are empty. */
+const group = <C extends Codecs>(codecs: C): Codec<FormOf<C>> => ({
+  show: (stored) => showAll(codecs, (stored ?? {}) as Record<string, unknown>),
   read: (form) => {
-    const value = readAll(THESIS, form);
+    const value = readAll(codecs, form);
     return Object.keys(value).length > 0 ? value : undefined;
   },
-};
-/** Fields with fields of their own: an error names the inner one. */
-const GROUPS = new Set(['thesis']);
+});
+const thesis = group({ title: translated, grade: text, url });
+const address = group({ street: text, postalCode: text, city: text, country: text });
+/** The groups: an error in one names the inner field. */
+const GROUPS = new Set(['thesis', 'address']);
 
 /** Why a field can't be saved: it is needed and empty, or what it holds doesn't fit. */
 export type FieldProblem = 'required' | 'format';
 
 type Built<T> = { ok: true; item: T } | { ok: false; errors: Record<string, FieldProblem> };
 
-/** The form of one kind of item: a section's, or a bullet or course inside one. */
-export interface FormKind<T extends { id: string } = { id: string }, F = Record<string, unknown>> {
+/** The form of one kind of item: a section's, a bullet or course inside one, or the person. */
+export interface FormKind<T extends object = { id: string }, F = Record<string, unknown>> {
   empty(): F;
   toForm(item: T): F;
   /** The form's own fields as they would be stored, whether or not they are valid. */
@@ -173,7 +184,7 @@ export interface FormKind<T extends { id: string } = { id: string }, F = Record<
 /** Stands in for the id core assigns, so a new item can be checked against the whole schema. */
 const PLACEHOLDER_ID = '00000000000000000000000000';
 
-function formKind<T extends { id: string }, C extends Codecs>(
+function formKind<T extends object, C extends Codecs>(
   schema: z.ZodType<T>,
   codecs: C,
   /** What a new item holds besides the form's fields. */
@@ -182,7 +193,7 @@ function formKind<T extends { id: string }, C extends Codecs>(
   const read = (form: FormOf<C>) => readAll(codecs, form);
   return {
     empty: () => showAll(codecs, {}),
-    toForm: (item) => showAll(codecs, item),
+    toForm: (item) => showAll(codecs, item as Record<string, unknown>),
     read,
     build(form, latest, now = new Date().toISOString()) {
       const stored = latest as Record<string, unknown> | null;
@@ -223,9 +234,37 @@ function problems(
 /** Typed by the person, so confirmed at once (owner's choice, decision 0046). */
 const byHand = (now: string) => ({
   provenance: { source: 'manual', verified: true, verifiedAt: now },
-  bullets: [],
 });
+const withBullets = (now: string) => ({ ...byHand(now), bullets: [] });
 
+const shape = MasterProfile.shape;
+
+/** The person: always stored, so it is only ever edited, never added. */
+export const personKind = formKind(
+  shape.person,
+  {
+    firstName: text,
+    lastName: text,
+    email: text,
+    phone: text,
+    address,
+    birthDate: date,
+    nationality: text,
+    workPermit: text,
+  },
+  () => ({}),
+);
+
+/** Headlines and summaries. */
+export const textKind = formKind(shape.headlines.element, { text: translated, tags }, byHand);
+
+export const linkKind = formKind(
+  shape.links.element,
+  { label: translated, url, kind: text, visibility },
+  byHand,
+);
+
+/** Jobs and volunteering. */
 export const experienceKind = formKind(
   ExperienceItem,
   {
@@ -240,7 +279,7 @@ export const experienceKind = formKind(
     tags,
     visibility,
   },
-  byHand,
+  withBullets,
 );
 
 export const educationKind = formKind(
@@ -257,7 +296,7 @@ export const educationKind = formKind(
     tags,
     visibility,
   },
-  (now) => ({ ...byHand(now), courses: [] }),
+  (now) => ({ ...withBullets(now), courses: [] }),
 );
 
 export const projectKind = formKind(
@@ -275,8 +314,54 @@ export const projectKind = formKind(
     visibility,
     isWorkSample: flag,
   },
+  withBullets,
+);
+
+export const skillKind = formKind(
+  SkillItem,
+  { name: text, category: text, level: number, years: number, tags },
+  (now) => ({ ...byHand(now), evidence: [] }),
+);
+
+export const languageKind = formKind(
+  shape.languages.element,
+  { language: text, level: text },
   byHand,
 );
+
+export const certificateKind = formKind(
+  shape.certificates.element,
+  { name: translated, issuer: text, date, tags },
+  byHand,
+);
+
+export const awardKind = formKind(
+  shape.awards.element,
+  { name: translated, issuer: text, date, description: translated },
+  byHand,
+);
+
+export const publicationKind = formKind(
+  shape.publications.element,
+  { title: text, venue: text, date, url },
+  byHand,
+);
+
+export const referenceKind = formKind(
+  ReferenceItem,
+  {
+    name: text,
+    role: text,
+    organisation: text,
+    relation: translated,
+    email: text,
+    phone: text,
+    shareMode,
+  },
+  byHand,
+);
+
+export const interestKind = formKind(shape.interests.element, { text: translated }, byHand);
 
 export const bulletKind = formKind(Bullet, { text: translated, tags, metrics: lines }, () => ({}));
 
@@ -287,11 +372,8 @@ export const courseKind = formKind(
 );
 
 /** Whether saving `current` would store something else than `base` did. */
-export const isDirty = <T extends { id: string }, F>(
-  kind: FormKind<T, F>,
-  base: F,
-  current: F,
-): boolean => !deepEqual(kind.read(base), kind.read(current));
+export const isDirty = <T extends object, F>(kind: FormKind<T, F>, base: F, current: F): boolean =>
+  !deepEqual(kind.read(base), kind.read(current));
 
 /**
  * The form after its item changed (a save, an edit outside the app): fields still as in `base`

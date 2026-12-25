@@ -24,6 +24,8 @@ import { getLanguage, LANGUAGE_NAMES } from '@/lib/language';
 import type { FieldProblem } from '@/lib/profile-form';
 import { IS_MAC } from '@/lib/shortcuts';
 
+import { useEditor } from './editor-context';
+
 export interface FormScopeValue {
   control: Control;
   errors: Record<string, FieldProblem>;
@@ -41,19 +43,23 @@ function useScope(): FormScopeValue {
 }
 
 /** What a field expects, by what it holds; shown when its text doesn't fit. */
-type Expected = 'text' | 'date' | 'percent' | 'number' | 'url' | 'tags';
+type Expected = 'text' | 'date' | 'birthDate' | 'percent' | 'number' | 'url' | 'email' | 'tags';
 
 function problemText(problem: FieldProblem, expected: Expected, t: TFunction): string {
   if (problem === 'required' && expected !== 'date') return t('profile.field.required');
   switch (expected) {
     case 'date':
       return t('profile.field.dateFormat');
+    case 'birthDate':
+      return t('profile.field.birthDateFormat');
     case 'percent':
       return t('profile.field.percentFormat');
     case 'number':
       return t('profile.field.numberFormat');
     case 'url':
       return t('profile.field.urlFormat');
+    case 'email':
+      return t('profile.field.emailFormat');
     case 'tags':
       return t('profile.field.tagsFormat');
     case 'text':
@@ -184,6 +190,7 @@ export function BilingualField({
 }: Pick<TextProps, 'name' | 'label' | 'required' | 'multiline'>) {
   const { t } = useTranslation();
   const { control, errors } = useScope();
+  const { bothLanguages } = useEditor();
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
   const { field } = useController({ name, control });
@@ -196,8 +203,9 @@ export function BilingualField({
       : (LANGS.find((lang) => texts[lang]) ?? ui);
   });
   const problem = errors[name];
-  // Nothing to mark while both are empty: the field is just not filled in.
-  const gap = missing.length === 1 ? missing[0] : undefined;
+  // Nothing to mark while both are empty (the field is just not filled in), or in a profile that
+  // uses one language only (decision 0047).
+  const gap = bothLanguages && missing.length === 1 ? missing[0] : undefined;
 
   const onKeyDown = (event: React.KeyboardEvent) => {
     const mod = IS_MAC ? event.metaKey : event.ctrlKey;
@@ -272,35 +280,52 @@ export function BilingualField({
   );
 }
 
-/** A fixed choice that may stay open. */
+/** A fixed choice; unless `required`, it may stay open. */
 export function ChoiceField({
   name,
   label,
   options,
+  required = false,
 }: {
   name: string;
   label: string;
+  required?: boolean;
   options: { value: string; label: string }[];
 }) {
   const { t } = useTranslation();
-  const { control, commit, readOnly } = useScope();
+  const { control, errors, commit, readOnly } = useScope();
   const id = useId();
   const { field } = useController({ name, control });
-  const items = [{ value: '', label: t('profile.field.noChoice') }, ...options];
+  const problem = errors[name];
+  // A needed choice starts with a placeholder, not an option to go back to. The options must stay the
+  // same ones: Base UI resets the value when they change under it.
+  const items = required
+    ? options
+    : [{ value: '', label: t('profile.field.noChoice') }, ...options];
   return (
-    <Field>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+    <Field data-invalid={problem !== undefined}>
+      <FieldLabel htmlFor={id}>
+        <LabelText label={label} required={required} />
+      </FieldLabel>
       <Select
         items={items}
-        value={field.value as string}
+        value={required && field.value === '' ? null : (field.value as string)}
         disabled={readOnly}
         onValueChange={(value) => {
           field.onChange(value ?? '');
           commit(name);
         }}
       >
-        <SelectTrigger id={id} className="w-full">
-          <SelectValue />
+        <SelectTrigger
+          id={id}
+          className="w-full"
+          aria-required={required}
+          aria-invalid={problem !== undefined}
+          aria-describedby={problem ? `${id}-problem` : undefined}
+        >
+          <SelectValue
+            placeholder={required ? t('profile.field.choose') : t('profile.field.noChoice')}
+          />
         </SelectTrigger>
         <SelectContent alignItemWithTrigger={false}>
           {items.map((item) => (
@@ -310,20 +335,24 @@ export function ChoiceField({
           ))}
         </SelectContent>
       </Select>
+      {problem && <FieldError id={`${id}-problem`}>{problemText(problem, 'text', t)}</FieldError>}
     </Field>
   );
 }
 
-function CheckRow({
+export function CheckRow({
   label,
   checked,
   disabled,
   onChange,
+  children,
 }: {
   label: string;
   checked: boolean;
   disabled: boolean;
   onChange: (checked: boolean) => void;
+  /** Shown after the label, not part of the checkbox's name. */
+  children?: React.ReactNode;
 }) {
   const id = useId();
   return (
@@ -344,6 +373,7 @@ function CheckRow({
       >
         {label}
       </span>
+      {children}
     </span>
   );
 }

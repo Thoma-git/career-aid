@@ -30,8 +30,11 @@ export interface NavItem {
   icon: LucideIcon;
   /** The key pressed with Ctrl (⌘ on macOS). */
   shortcut?: string;
-  /** In the sidebar only while the open folder has issues, with their count (IA §2); the palette always lists it. */
-  issueCount?: true;
+  /**
+   * What the sidebar counts here while there is any (IA §2): the open folder's issues, which also
+   * decide whether Repair Center is in the sidebar at all, or profile entries not confirmed yet.
+   */
+  badge?: 'issues' | 'unconfirmed';
   /** Current only on this exact route; others stay current on their detail pages (IA §3). */
   exact?: true;
 }
@@ -48,7 +51,13 @@ export const NAV_GROUPS: { label?: Label; items: NavItem[] }[] = [
   {
     label: (t) => t('nav.material'),
     items: [
-      { label: (t) => t('nav.profile'), to: '/profile', icon: UserRoundIcon, shortcut: '4' },
+      {
+        label: (t) => t('nav.profile'),
+        to: '/profile',
+        icon: UserRoundIcon,
+        shortcut: '4',
+        badge: 'unconfirmed',
+      },
       { label: (t) => t('nav.cvs'), to: '/cvs', icon: FileTextIcon, shortcut: '5' },
       { label: (t) => t('nav.letters'), to: '/letters', icon: PenLineIcon, shortcut: '6' },
       { label: (t) => t('nav.documents'), to: '/documents', icon: FolderIcon, shortcut: '7' },
@@ -66,7 +75,7 @@ export const NAV_GROUPS: { label?: Label; items: NavItem[] }[] = [
   },
   {
     items: [
-      { label: (t) => t('nav.repair'), to: '/repair', icon: WrenchIcon, issueCount: true },
+      { label: (t) => t('nav.repair'), to: '/repair', icon: WrenchIcon, badge: 'issues' },
       { label: (t) => t('nav.settings'), to: '/settings', icon: SettingsIcon, shortcut: ',' },
     ],
   },

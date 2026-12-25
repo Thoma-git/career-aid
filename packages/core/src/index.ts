@@ -41,7 +41,6 @@ export {
   type SearchKind,
   type SearchOptions,
   createDataIndex,
-  normalizeTerm,
 } from './data-index/data-index';
 export { type LoadedIndex, loadIndex } from './data-index/load';
 export {

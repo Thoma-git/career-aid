@@ -32,8 +32,8 @@ const ABC_HASH = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015
 const text = { de: 'x' };
 const profile = () =>
   sampleValue('profile', {
-    headlines: [{ id: HEADLINE, text, tags: [] }],
-    summaries: [{ id: SUMMARY, text, tags: [] }],
+    headlines: [{ id: HEADLINE, provenance: { source: 'manual', verified: true }, text, tags: [] }],
+    summaries: [{ id: SUMMARY, provenance: { source: 'manual', verified: true }, text, tags: [] }],
     experience: [
       sampleOf(ExperienceItem, { id: ITEM, bullets: [sampleOf(Bullet, { id: BULLET })] }),
     ],

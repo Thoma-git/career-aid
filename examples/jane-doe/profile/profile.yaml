@@ -15,12 +15,14 @@ person:
   workPermit: Ausweis B (EU/EFTA)
 headlines:
   - id: 01M8R9W9Z8JANE000000000101
+    provenance: { source: manual, verified: true }
     text:
       de: Informatikstudentin (MSc) | Software und Daten
       en: Computer Science MSc student | Software and data
     tags: [software engineering, data]
 summaries:
   - id: 01M8R9W9Z8JANE000000000102
+    provenance: { source: manual, verified: true }
     text:
       de: >-
         Masterstudentin in Informatik mit Praxis in Full-Stack-Entwicklung (TypeScript, React,
@@ -33,6 +35,7 @@ summaries:
     tags: [software engineering, data]
 links:
   - id: 01M8R9W9Z8JANE000000000103
+    provenance: { source: manual, verified: true }
     kind: github
     label:
       de: Git
@@ -40,6 +43,7 @@ links:
     url: https://git.example.com/janedoe
     visibility: [cv, portfolio]
   - id: 01M8R9W9Z8JANE000000000104
+    provenance: { source: manual, verified: true }
     kind: portfolio
     label:
       de: Portfolio
@@ -316,12 +320,15 @@ skills:
     tags: [ci]
 languages:
   - id: 01M8R9W9Z8JANE000000000601
+    provenance: { source: manual, verified: true }
     language: Deutsch
     level: native
   - id: 01M8R9W9Z8JANE000000000602
+    provenance: { source: manual, verified: true }
     language: English
     level: C1
   - id: 01M8R9W9Z8JANE000000000603
+    provenance: { source: manual, verified: true }
     language: Français
     level: B1
 certificates:
@@ -368,10 +375,12 @@ references:
     shareMode: on-request
 interests:
   - id: 01M8R9W9Z8JANE000000000901
+    provenance: { source: manual, verified: true }
     text:
       de: Bouldern
       en: Bouldering
   - id: 01M8R9W9Z8JANE000000000902
+    provenance: { source: manual, verified: true }
     text:
       de: Velofahren
       en: Cycling

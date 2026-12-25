@@ -77,6 +77,8 @@ describe('NAV_ITEMS', () => {
   });
 
   it('hides only Repair Center from the sidebar while there are no issues', () => {
-    expect(NAV_ITEMS.filter((item) => item.issueCount).map((item) => item.to)).toEqual(['/repair']);
+    expect(NAV_ITEMS.filter((item) => item.badge === 'issues').map((item) => item.to)).toEqual([
+      '/repair',
+    ]);
   });
 });
