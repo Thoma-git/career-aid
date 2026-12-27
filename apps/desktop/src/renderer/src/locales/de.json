@@ -120,6 +120,7 @@
     },
     "weights": {
       "allZero": "Mindestens ein Teil muss mehr als 0 zählen.",
+      "blocked": "Eine Zahl unter «Erweitert» passt nicht, deshalb sind Ihre Änderungen noch nicht gespeichert.",
       "format": "Geben Sie eine Zahl ein, 0 oder höher.",
       "hint": "Die Passung einer Stelle ist ein Durchschnitt dieser Teile, die je von 0 bis 100 bewertet werden. Eine höhere Zahl zählt mehr; 0 lässt den Teil weg.",
       "reset": "Auf Standard zurücksetzen",

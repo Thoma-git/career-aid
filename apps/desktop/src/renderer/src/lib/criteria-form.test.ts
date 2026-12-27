@@ -1,7 +1,13 @@
 import { emptyCriteria } from '@career-aid/core/forms';
 import { describe, expect, it } from 'vitest';
 
-import { criteriaKind, editedCriteria, parseAmount, weightShares } from './criteria-form';
+import {
+  criteriaKind,
+  editedCriteria,
+  keepSalaryChoices,
+  parseAmount,
+  weightShares,
+} from './criteria-form';
 
 const full = {
   ...emptyCriteria(),
@@ -63,6 +69,28 @@ describe('the criteria form', () => {
     expect(criteriaKind.build({ ...form, weights: { ...form.weights, skills: '' } }, full)).toEqual(
       { ok: false, errors: { 'weights.skills': 'required' } },
     );
+  });
+
+  it('keeps the currency and period chosen while no amount is set', () => {
+    const euro = { minimum: '', currency: 'EUR', period: 'month', basis: 'actual' };
+    const none = emptyCriteria();
+    const shown = criteriaKind.toForm(none);
+    const cleared = { ...shown, salary: euro };
+    expect(keepSalaryChoices(cleared, shown)).toEqual(cleared);
+    expect(keepSalaryChoices(cleared, form)).toEqual(form);
+    // Typed before the page took in the save that removed the old amount.
+    const typed = { ...cleared, salary: { ...euro, minimum: '5500' } };
+    expect(editedCriteria(none, typed, cleared)?.salary).toEqual({ ...euro, minimum: 5500 });
+  });
+
+  it('keeps a stored name with a comma when the list beside it is edited', () => {
+    const stored = { ...full, companies: { prefer: [], avoid: ['Beispiel, Muster & Co.'] } };
+    const base = criteriaKind.toForm(stored);
+    const typed = { ...base, companies: { ...base.companies, prefer: 'Quellwerk' } };
+    expect(editedCriteria(stored, typed, base)?.companies).toEqual({
+      prefer: ['Quellwerk'],
+      avoid: ['Beispiel, Muster & Co.'],
+    });
   });
 
   it('keeps an outside edit to a field the person did not change', () => {

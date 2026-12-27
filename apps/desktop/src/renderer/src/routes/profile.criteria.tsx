@@ -27,8 +27,9 @@ import { useAutosave } from '@/components/app/profile/use-autosave-form';
 import { useKept } from '@/components/app/profile/use-kept';
 import { Refused, useSaver } from '@/components/app/profile/use-saver';
 import { Button } from '@/components/ui/button';
+import { FieldError } from '@/components/ui/field';
 import { Skeleton } from '@/components/ui/skeleton';
-import { criteriaKind, editedCriteria, NO_CRITERIA } from '@/lib/criteria-form';
+import { criteriaKind, editedCriteria, keepSalaryChoices, NO_CRITERIA } from '@/lib/criteria-form';
 import { criteriaQuery } from '@/lib/criteria-query';
 import { type CriteriaGroup, GROUP_LABELS, GROUPS, groupSummary } from '@/lib/criteria-text';
 import { navItem } from '@/lib/nav';
@@ -54,6 +55,9 @@ function CriteriaContent({ root, readOnly }: { root: string; readOnly: boolean }
   const [wizard, setWizard] = useState(false);
   const loaded = data?.outcome === 'loaded' ? data.criteria : null;
   const { shown, unreadable } = useKept(loaded, data?.outcome === 'refused');
+  // Once open, the editor stays: a file removed outside the app must not take unsaved text away.
+  const [opened, setOpened] = useState(false);
+  if (shown && !opened) setOpened(true);
 
   return (
     <>
@@ -61,7 +65,7 @@ function CriteriaContent({ root, readOnly }: { root: string; readOnly: boolean }
       <div className={GRID}>
         <PageRail profile={profile} page="criteria" />
         <div className={WIDE}>
-          {shown || wizard ? (
+          {shown || opened || wizard ? (
             <CriteriaEditor
               root={root}
               criteria={shown}
@@ -146,6 +150,7 @@ function CriteriaEditor({
     saver,
     kind: criteriaKind,
     item: stored,
+    adjust: keepSalaryChoices,
     toEdit: (doc: Criteria | null, _id, form, base) => editedCriteria(doc, form, base),
   });
 
@@ -241,6 +246,10 @@ function CriteriaEditor({
               <WeightFields />
             </div>
           </details>
+        )}
+        {/* Outside the section, which may be closed: it keeps the whole form from being saved. */}
+        {!wizard && Object.keys(errors).some((name) => name.startsWith('weights')) && (
+          <FieldError>{t('criteria.weights.blocked')}</FieldError>
         )}
       </FormScopeProvider>
       {wizard && (

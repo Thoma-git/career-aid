@@ -22,8 +22,10 @@ type Fields = Record<string, unknown>;
 function unsetWithout<F extends object>(codec: Codec<F>, needed: (keyof F)[]): Codec<F> {
   return {
     ...codec,
-    read: (form) =>
-      needed.every((name) => String(form[name]).trim() === '') ? undefined : codec.read(form),
+    read: (form, stored) =>
+      needed.every((name) => String(form[name]).trim() === '')
+        ? undefined
+        : codec.read(form, stored),
   };
 }
 
@@ -106,9 +108,22 @@ export const NO_CRITERIA: Criteria = emptyCriteria();
 export function editedCriteria(stored: Criteria | null, form: Fields, base: Fields) {
   const latest = stored ?? NO_CRITERIA;
   type Form = ReturnType<typeof criteriaKind.toForm>;
-  const merged = mergeForm(base as Form, form as Form, criteriaKind.toForm(latest));
+  const typed = form as Form;
+  const merged = mergeForm(base as Form, typed, criteriaKind.toForm(latest));
+  // A file without a salary has no currency or period to merge with: the person's are the ones.
+  if (!latest.salary) merged.salary = typed.salary;
   const built = criteriaKind.build(merged, latest);
   return built.ok ? built.item : null;
+}
+
+/**
+ * The form after the file changed. While no salary is set, the file can't hold the currency and
+ * period chosen for the next one, so they stay as they are on the page.
+ */
+export function keepSalaryChoices(current: Fields, merged: Fields): Fields {
+  type Salary = Record<string, string>;
+  const unset = (form: Fields) => (form['salary'] as Salary)['minimum']?.trim() === '';
+  return unset(current) && unset(merged) ? { ...merged, salary: current['salary'] } : merged;
 }
 
 /** Each weight's share of the fit score in whole percent; 0 for what isn't a number. */

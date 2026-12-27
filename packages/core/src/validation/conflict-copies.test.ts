@@ -13,6 +13,7 @@ describe('conflictOriginalOf', () => {
     ['profile/profile (conflicted copy).yaml', 'profile/profile.yaml'],
     ["profile/profile (Jane's conflicted copy 2026-12-19).yaml", 'profile/profile.yaml'],
     ['profile/criteria (Kopie mit Konflikt von Jane).yaml', 'profile/criteria.yaml'],
+    ['profile/writing-style (conflicted copy).md', 'profile/writing-style.md'],
     // OneDrive: the computer's name, with a number for a second copy.
     ['profile/profile-DESKTOP-1.yaml', 'profile/profile.yaml'],
     ['profile/profile-LAPTOP7K2.yaml', 'profile/profile.yaml'],
@@ -37,6 +38,7 @@ describe('conflictOriginalOf', () => {
 
   it.each([
     'profile/profile.yaml',
+    'profile/writing-style.md',
     `jobs/${JOB}/job.yaml`,
     'usage/2026-12.jsonl',
     'profile/notes.md',

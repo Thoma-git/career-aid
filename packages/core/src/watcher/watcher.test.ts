@@ -147,6 +147,22 @@ describe('watchDataFolder', () => {
     expect(updates).toEqual([]);
   });
 
+  it('watches the rest of the folder when the writing style cannot be read', async () => {
+    const style = 'profile/writing-style.md';
+    const { outside, updates, settle } = await setup({
+      files: { [style]: 'Short.' },
+      folder: (f) =>
+        wrapFolder(f, {
+          sha256: (path) =>
+            path === style ? Promise.reject(new FileError('io', path)) : f.sha256(path),
+        }),
+    });
+    await outside.mkdir(`jobs/${JOB}`);
+    await outside.writeAtomic(jobPath(JOB), jobYaml(JOB));
+    await settle();
+    expect(updates).toContainEqual({ type: 'updated', path: jobPath(JOB) });
+  });
+
   it('reports an outside change to the writing style, not its own', async () => {
     const path = 'profile/writing-style.md';
     const { platform, watcher, outside, updates, settle } = await setup({

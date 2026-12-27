@@ -44,6 +44,7 @@ export function useAutosave<T extends object, Doc, Edit, Saved>({
   item,
   toEdit,
   createdId = () => null,
+  adjust = (_current, merged) => merged,
   onCreated,
 }: {
   saver: Pick<Saver<Doc, Edit, Saved>, 'run' | 'guard'>;
@@ -52,6 +53,8 @@ export function useAutosave<T extends object, Doc, Edit, Saved>({
   toEdit: (doc: Doc, id: string | null, form: FieldValues, base: FieldValues) => Edit | null;
   /** The id a new entry got. */
   createdId?: (saved: Saved) => string | null;
+  /** Last word on the form after the file changed. */
+  adjust?: (current: FieldValues, merged: FieldValues) => FieldValues;
   /** Undefined for a new entry, until its first save. */
   item: T | undefined;
   /** The new entry was stored under this id. */
@@ -70,9 +73,9 @@ export function useAutosave<T extends object, Doc, Edit, Saved>({
   const settling = useRef<() => Promise<boolean>>(() => Promise.resolve(true));
 
   // The callbacks below keep their identity for the form's life, so they read these from here.
-  const latest = useRef({ item, toEdit, createdId, onCreated });
+  const latest = useRef({ item, toEdit, createdId, adjust, onCreated });
   useEffect(() => {
-    latest.current = { item, toEdit, createdId, onCreated };
+    latest.current = { item, toEdit, createdId, adjust, onCreated };
   });
 
   const check = useCallback(
@@ -134,7 +137,10 @@ export function useAutosave<T extends object, Doc, Edit, Saved>({
     if (!item) return;
     const incoming = kind.toForm(item);
     const current = getValues();
-    const merged = mergeForm<FieldValues>(base.current, current, incoming);
+    const merged = latest.current.adjust(
+      current,
+      mergeForm<FieldValues>(base.current, current, incoming),
+    );
     base.current = incoming;
     if (!deepEqual(merged, current)) reset(merged);
   }, [item, kind, getValues, reset]);

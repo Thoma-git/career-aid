@@ -10,8 +10,19 @@
     "dialog-title",
     "page-title"
   ],
-  "shadows": ["raised", "overlay"],
-  "radii": ["xs", "sm", "md", "lg", "xl", "2xl", "full"],
+  "shadows": [
+    "raised",
+    "overlay"
+  ],
+  "radii": [
+    "xs",
+    "sm",
+    "md",
+    "lg",
+    "xl",
+    "2xl",
+    "full"
+  ],
   "colours": {
     "ui": [
       "background",
@@ -203,7 +214,12 @@
       "feedback-local-border",
       "feedback-deadline"
     ],
-    "salary": ["salary-track", "salary-range", "salary-median", "salary-floor"],
+    "salary": [
+      "salary-track",
+      "salary-range",
+      "salary-median",
+      "salary-floor"
+    ],
     "workspace": [
       "workspace-indigo",
       "workspace-teal",

@@ -94,6 +94,7 @@ function StyleEditor({
     show: () => undefined,
   });
   const { run, guard, failure } = saver;
+  const conflict = failure?.code === 'changed';
 
   const [text, setText] = useState(asTyped(stored ?? null));
   /** The file's text this edit began with. */
@@ -105,7 +106,9 @@ function StyleEditor({
     setText(next);
   }, []);
 
+  const latest = useRef(stored);
   useEffect(() => {
+    latest.current = stored;
     // The file changed outside the app: shown, unless there is unsaved text; saving that asks.
     if (stored === undefined || typed.current !== asTyped(base.current)) return;
     base.current = stored;
@@ -116,17 +119,26 @@ function StyleEditor({
   const [self] = useState<Guard>(() => ({ settle: () => settling.current() }));
   const settle = useCallback(async () => {
     await saving.current;
-    if (typed.current === asTyped(base.current)) return true;
+    if (typed.current === asTyped(base.current)) {
+      // Nothing unsaved (any more): on with the file as it is now, and no conflict is left.
+      const now = latest.current;
+      if (now === undefined) return true;
+      base.current = now;
+      if (typed.current !== asTyped(now)) change(asTyped(now));
+      if (!conflict) return true;
+      return run({ form: self, edit: () => ({ text: now ?? '', base: now }) });
+    }
     const sent = typed.current;
     saving.current = run({
       form: self,
       edit: () => ({ text: sent, base: base.current }),
       onSaved: (saved) => {
         base.current = saved;
+        latest.current = saved;
       },
     });
     return saving.current;
-  }, [run, self]);
+  }, [run, self, change, conflict]);
   useEffect(() => {
     settling.current = settle;
   }, [settle]);
@@ -138,18 +150,19 @@ function StyleEditor({
     if (now.outcome === 'refused') return;
     base.current = now.text;
     if (keep === 'file') change(asTyped(now.text));
-    // With the file's text this has nothing to write; it clears the notice either way.
+    // The file's own text writes nothing; it clears the notice.
+    const text = keep === 'file' ? (now.text ?? '') : typed.current;
     await run({
       form: self,
-      edit: () => ({ text: typed.current, base: base.current }),
+      edit: () => ({ text, base: now.text }),
       onSaved: (saved) => {
         base.current = saved;
+        latest.current = saved;
       },
     });
     area.current?.focus();
   };
 
-  const conflict = failure?.code === 'changed';
   return (
     <div className="flex max-w-3xl flex-col gap-4">
       <div className="flex flex-col gap-1">
@@ -186,8 +199,8 @@ function StyleEditor({
           change(event.target.value);
         }}
         onBlur={() => {
-          // A conflict waits for the person's choice.
-          if (!conflict) void settle();
+          // A conflict waits for the person's choice, unless they took their text back.
+          if (!conflict || typed.current === asTyped(base.current)) void settle();
         }}
       />
       <p id={`${id}-hint`} className="text-caption text-muted-foreground">

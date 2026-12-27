@@ -8,188 +8,188 @@
 // You should NOT make any changes in this file as it will be overwritten.
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
-import { Route as rootRouteImport } from './routes/__root';
-import { Route as IndexRouteImport } from './routes/index';
-import { Route as RepairRouteImport } from './routes/repair';
-import { Route as SettingsRouteImport } from './routes/settings';
-import { Route as StatisticsRouteImport } from './routes/statistics';
-import { Route as WelcomeRouteImport } from './routes/welcome';
-import { Route as CvsIndexRouteImport } from './routes/cvs.index';
-import { Route as DocumentsIndexRouteImport } from './routes/documents.index';
-import { Route as InboxIndexRouteImport } from './routes/inbox.index';
-import { Route as LettersIndexRouteImport } from './routes/letters.index';
-import { Route as ProfileIndexRouteImport } from './routes/profile.index';
-import { Route as ProfileSectionRouteImport } from './routes/profile.$section';
-import { Route as ProfileCriteriaRouteImport } from './routes/profile.criteria';
-import { Route as ProfileWritingStyleRouteImport } from './routes/profile.writing-style';
-import { Route as SettingsIndexRouteImport } from './routes/settings.index';
-import { Route as SettingsAboutRouteImport } from './routes/settings.about';
-import { Route as SettingsAppearanceRouteImport } from './routes/settings.appearance';
-import { Route as SettingsLanguageRouteImport } from './routes/settings.language';
-import { Route as SettingsWorkspacesRouteImport } from './routes/settings.workspaces';
-import { Route as TrackerIndexRouteImport } from './routes/tracker.index';
+import { Route as rootRouteImport } from './routes/__root'
+import { Route as IndexRouteImport } from './routes/index'
+import { Route as RepairRouteImport } from './routes/repair'
+import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as StatisticsRouteImport } from './routes/statistics'
+import { Route as WelcomeRouteImport } from './routes/welcome'
+import { Route as CvsIndexRouteImport } from './routes/cvs.index'
+import { Route as DocumentsIndexRouteImport } from './routes/documents.index'
+import { Route as InboxIndexRouteImport } from './routes/inbox.index'
+import { Route as LettersIndexRouteImport } from './routes/letters.index'
+import { Route as ProfileIndexRouteImport } from './routes/profile.index'
+import { Route as ProfileSectionRouteImport } from './routes/profile.$section'
+import { Route as ProfileCriteriaRouteImport } from './routes/profile.criteria'
+import { Route as ProfileWritingStyleRouteImport } from './routes/profile.writing-style'
+import { Route as SettingsIndexRouteImport } from './routes/settings.index'
+import { Route as SettingsAboutRouteImport } from './routes/settings.about'
+import { Route as SettingsAppearanceRouteImport } from './routes/settings.appearance'
+import { Route as SettingsLanguageRouteImport } from './routes/settings.language'
+import { Route as SettingsWorkspacesRouteImport } from './routes/settings.workspaces'
+import { Route as TrackerIndexRouteImport } from './routes/tracker.index'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const RepairRoute = RepairRouteImport.update({
   id: '/repair',
   path: '/repair',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const StatisticsRoute = StatisticsRouteImport.update({
   id: '/statistics',
   path: '/statistics',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const WelcomeRoute = WelcomeRouteImport.update({
   id: '/welcome',
   path: '/welcome',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const CvsIndexRoute = CvsIndexRouteImport.update({
   id: '/cvs/',
   path: '/cvs/',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const DocumentsIndexRoute = DocumentsIndexRouteImport.update({
   id: '/documents/',
   path: '/documents/',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const InboxIndexRoute = InboxIndexRouteImport.update({
   id: '/inbox/',
   path: '/inbox/',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const LettersIndexRoute = LettersIndexRouteImport.update({
   id: '/letters/',
   path: '/letters/',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const ProfileIndexRoute = ProfileIndexRouteImport.update({
   id: '/profile/',
   path: '/profile/',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const ProfileSectionRoute = ProfileSectionRouteImport.update({
   id: '/profile/$section',
   path: '/profile/$section',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const ProfileCriteriaRoute = ProfileCriteriaRouteImport.update({
   id: '/profile/criteria',
   path: '/profile/criteria',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const ProfileWritingStyleRoute = ProfileWritingStyleRouteImport.update({
   id: '/profile/writing-style',
   path: '/profile/writing-style',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const SettingsIndexRoute = SettingsIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => SettingsRoute,
-} as any);
+} as any)
 const SettingsAboutRoute = SettingsAboutRouteImport.update({
   id: '/about',
   path: '/about',
   getParentRoute: () => SettingsRoute,
-} as any);
+} as any)
 const SettingsAppearanceRoute = SettingsAppearanceRouteImport.update({
   id: '/appearance',
   path: '/appearance',
   getParentRoute: () => SettingsRoute,
-} as any);
+} as any)
 const SettingsLanguageRoute = SettingsLanguageRouteImport.update({
   id: '/language',
   path: '/language',
   getParentRoute: () => SettingsRoute,
-} as any);
+} as any)
 const SettingsWorkspacesRoute = SettingsWorkspacesRouteImport.update({
   id: '/workspaces',
   path: '/workspaces',
   getParentRoute: () => SettingsRoute,
-} as any);
+} as any)
 const TrackerIndexRoute = TrackerIndexRouteImport.update({
   id: '/tracker/',
   path: '/tracker/',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute;
-  '/repair': typeof RepairRoute;
-  '/settings': typeof SettingsRouteWithChildren;
-  '/statistics': typeof StatisticsRoute;
-  '/welcome': typeof WelcomeRoute;
-  '/profile/$section': typeof ProfileSectionRoute;
-  '/profile/criteria': typeof ProfileCriteriaRoute;
-  '/profile/writing-style': typeof ProfileWritingStyleRoute;
-  '/settings/about': typeof SettingsAboutRoute;
-  '/settings/appearance': typeof SettingsAppearanceRoute;
-  '/settings/language': typeof SettingsLanguageRoute;
-  '/settings/workspaces': typeof SettingsWorkspacesRoute;
-  '/cvs/': typeof CvsIndexRoute;
-  '/documents/': typeof DocumentsIndexRoute;
-  '/inbox/': typeof InboxIndexRoute;
-  '/letters/': typeof LettersIndexRoute;
-  '/profile/': typeof ProfileIndexRoute;
-  '/settings/': typeof SettingsIndexRoute;
-  '/tracker/': typeof TrackerIndexRoute;
+  '/': typeof IndexRoute
+  '/repair': typeof RepairRoute
+  '/settings': typeof SettingsRouteWithChildren
+  '/statistics': typeof StatisticsRoute
+  '/welcome': typeof WelcomeRoute
+  '/profile/$section': typeof ProfileSectionRoute
+  '/profile/criteria': typeof ProfileCriteriaRoute
+  '/profile/writing-style': typeof ProfileWritingStyleRoute
+  '/settings/about': typeof SettingsAboutRoute
+  '/settings/appearance': typeof SettingsAppearanceRoute
+  '/settings/language': typeof SettingsLanguageRoute
+  '/settings/workspaces': typeof SettingsWorkspacesRoute
+  '/cvs/': typeof CvsIndexRoute
+  '/documents/': typeof DocumentsIndexRoute
+  '/inbox/': typeof InboxIndexRoute
+  '/letters/': typeof LettersIndexRoute
+  '/profile/': typeof ProfileIndexRoute
+  '/settings/': typeof SettingsIndexRoute
+  '/tracker/': typeof TrackerIndexRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute;
-  '/repair': typeof RepairRoute;
-  '/statistics': typeof StatisticsRoute;
-  '/welcome': typeof WelcomeRoute;
-  '/profile/$section': typeof ProfileSectionRoute;
-  '/profile/criteria': typeof ProfileCriteriaRoute;
-  '/profile/writing-style': typeof ProfileWritingStyleRoute;
-  '/settings/about': typeof SettingsAboutRoute;
-  '/settings/appearance': typeof SettingsAppearanceRoute;
-  '/settings/language': typeof SettingsLanguageRoute;
-  '/settings/workspaces': typeof SettingsWorkspacesRoute;
-  '/cvs': typeof CvsIndexRoute;
-  '/documents': typeof DocumentsIndexRoute;
-  '/inbox': typeof InboxIndexRoute;
-  '/letters': typeof LettersIndexRoute;
-  '/profile': typeof ProfileIndexRoute;
-  '/settings': typeof SettingsIndexRoute;
-  '/tracker': typeof TrackerIndexRoute;
+  '/': typeof IndexRoute
+  '/repair': typeof RepairRoute
+  '/statistics': typeof StatisticsRoute
+  '/welcome': typeof WelcomeRoute
+  '/profile/$section': typeof ProfileSectionRoute
+  '/profile/criteria': typeof ProfileCriteriaRoute
+  '/profile/writing-style': typeof ProfileWritingStyleRoute
+  '/settings/about': typeof SettingsAboutRoute
+  '/settings/appearance': typeof SettingsAppearanceRoute
+  '/settings/language': typeof SettingsLanguageRoute
+  '/settings/workspaces': typeof SettingsWorkspacesRoute
+  '/cvs': typeof CvsIndexRoute
+  '/documents': typeof DocumentsIndexRoute
+  '/inbox': typeof InboxIndexRoute
+  '/letters': typeof LettersIndexRoute
+  '/profile': typeof ProfileIndexRoute
+  '/settings': typeof SettingsIndexRoute
+  '/tracker': typeof TrackerIndexRoute
 }
 export interface FileRoutesById {
-  __root__: typeof rootRouteImport;
-  '/': typeof IndexRoute;
-  '/repair': typeof RepairRoute;
-  '/settings': typeof SettingsRouteWithChildren;
-  '/statistics': typeof StatisticsRoute;
-  '/welcome': typeof WelcomeRoute;
-  '/profile/$section': typeof ProfileSectionRoute;
-  '/profile/criteria': typeof ProfileCriteriaRoute;
-  '/profile/writing-style': typeof ProfileWritingStyleRoute;
-  '/settings/about': typeof SettingsAboutRoute;
-  '/settings/appearance': typeof SettingsAppearanceRoute;
-  '/settings/language': typeof SettingsLanguageRoute;
-  '/settings/workspaces': typeof SettingsWorkspacesRoute;
-  '/cvs/': typeof CvsIndexRoute;
-  '/documents/': typeof DocumentsIndexRoute;
-  '/inbox/': typeof InboxIndexRoute;
-  '/letters/': typeof LettersIndexRoute;
-  '/profile/': typeof ProfileIndexRoute;
-  '/settings/': typeof SettingsIndexRoute;
-  '/tracker/': typeof TrackerIndexRoute;
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/repair': typeof RepairRoute
+  '/settings': typeof SettingsRouteWithChildren
+  '/statistics': typeof StatisticsRoute
+  '/welcome': typeof WelcomeRoute
+  '/profile/$section': typeof ProfileSectionRoute
+  '/profile/criteria': typeof ProfileCriteriaRoute
+  '/profile/writing-style': typeof ProfileWritingStyleRoute
+  '/settings/about': typeof SettingsAboutRoute
+  '/settings/appearance': typeof SettingsAppearanceRoute
+  '/settings/language': typeof SettingsLanguageRoute
+  '/settings/workspaces': typeof SettingsWorkspacesRoute
+  '/cvs/': typeof CvsIndexRoute
+  '/documents/': typeof DocumentsIndexRoute
+  '/inbox/': typeof InboxIndexRoute
+  '/letters/': typeof LettersIndexRoute
+  '/profile/': typeof ProfileIndexRoute
+  '/settings/': typeof SettingsIndexRoute
+  '/tracker/': typeof TrackerIndexRoute
 }
 export interface FileRouteTypes {
-  fileRoutesByFullPath: FileRoutesByFullPath;
+  fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/repair'
@@ -209,8 +209,8 @@ export interface FileRouteTypes {
     | '/letters/'
     | '/profile/'
     | '/settings/'
-    | '/tracker/';
-  fileRoutesByTo: FileRoutesByTo;
+    | '/tracker/'
+  fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/repair'
@@ -229,7 +229,7 @@ export interface FileRouteTypes {
     | '/letters'
     | '/profile'
     | '/settings'
-    | '/tracker';
+    | '/tracker'
   id:
     | '__root__'
     | '/'
@@ -250,170 +250,170 @@ export interface FileRouteTypes {
     | '/letters/'
     | '/profile/'
     | '/settings/'
-    | '/tracker/';
-  fileRoutesById: FileRoutesById;
+    | '/tracker/'
+  fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute;
-  RepairRoute: typeof RepairRoute;
-  SettingsRoute: typeof SettingsRouteWithChildren;
-  StatisticsRoute: typeof StatisticsRoute;
-  WelcomeRoute: typeof WelcomeRoute;
-  ProfileSectionRoute: typeof ProfileSectionRoute;
-  ProfileCriteriaRoute: typeof ProfileCriteriaRoute;
-  ProfileWritingStyleRoute: typeof ProfileWritingStyleRoute;
-  CvsIndexRoute: typeof CvsIndexRoute;
-  DocumentsIndexRoute: typeof DocumentsIndexRoute;
-  InboxIndexRoute: typeof InboxIndexRoute;
-  LettersIndexRoute: typeof LettersIndexRoute;
-  ProfileIndexRoute: typeof ProfileIndexRoute;
-  TrackerIndexRoute: typeof TrackerIndexRoute;
+  IndexRoute: typeof IndexRoute
+  RepairRoute: typeof RepairRoute
+  SettingsRoute: typeof SettingsRouteWithChildren
+  StatisticsRoute: typeof StatisticsRoute
+  WelcomeRoute: typeof WelcomeRoute
+  ProfileSectionRoute: typeof ProfileSectionRoute
+  ProfileCriteriaRoute: typeof ProfileCriteriaRoute
+  ProfileWritingStyleRoute: typeof ProfileWritingStyleRoute
+  CvsIndexRoute: typeof CvsIndexRoute
+  DocumentsIndexRoute: typeof DocumentsIndexRoute
+  InboxIndexRoute: typeof InboxIndexRoute
+  LettersIndexRoute: typeof LettersIndexRoute
+  ProfileIndexRoute: typeof ProfileIndexRoute
+  TrackerIndexRoute: typeof TrackerIndexRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
     '/': {
-      id: '/';
-      path: '/';
-      fullPath: '/';
-      preLoaderRoute: typeof IndexRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/repair': {
-      id: '/repair';
-      path: '/repair';
-      fullPath: '/repair';
-      preLoaderRoute: typeof RepairRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/repair'
+      path: '/repair'
+      fullPath: '/repair'
+      preLoaderRoute: typeof RepairRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/settings': {
-      id: '/settings';
-      path: '/settings';
-      fullPath: '/settings';
-      preLoaderRoute: typeof SettingsRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/statistics': {
-      id: '/statistics';
-      path: '/statistics';
-      fullPath: '/statistics';
-      preLoaderRoute: typeof StatisticsRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/statistics'
+      path: '/statistics'
+      fullPath: '/statistics'
+      preLoaderRoute: typeof StatisticsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/welcome': {
-      id: '/welcome';
-      path: '/welcome';
-      fullPath: '/welcome';
-      preLoaderRoute: typeof WelcomeRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/welcome'
+      path: '/welcome'
+      fullPath: '/welcome'
+      preLoaderRoute: typeof WelcomeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/cvs/': {
-      id: '/cvs/';
-      path: '/cvs';
-      fullPath: '/cvs/';
-      preLoaderRoute: typeof CvsIndexRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/cvs/'
+      path: '/cvs'
+      fullPath: '/cvs/'
+      preLoaderRoute: typeof CvsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/documents/': {
-      id: '/documents/';
-      path: '/documents';
-      fullPath: '/documents/';
-      preLoaderRoute: typeof DocumentsIndexRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/documents/'
+      path: '/documents'
+      fullPath: '/documents/'
+      preLoaderRoute: typeof DocumentsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/inbox/': {
-      id: '/inbox/';
-      path: '/inbox';
-      fullPath: '/inbox/';
-      preLoaderRoute: typeof InboxIndexRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/inbox/'
+      path: '/inbox'
+      fullPath: '/inbox/'
+      preLoaderRoute: typeof InboxIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/letters/': {
-      id: '/letters/';
-      path: '/letters';
-      fullPath: '/letters/';
-      preLoaderRoute: typeof LettersIndexRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/letters/'
+      path: '/letters'
+      fullPath: '/letters/'
+      preLoaderRoute: typeof LettersIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/profile/': {
-      id: '/profile/';
-      path: '/profile';
-      fullPath: '/profile/';
-      preLoaderRoute: typeof ProfileIndexRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/profile/'
+      path: '/profile'
+      fullPath: '/profile/'
+      preLoaderRoute: typeof ProfileIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/profile/$section': {
-      id: '/profile/$section';
-      path: '/profile/$section';
-      fullPath: '/profile/$section';
-      preLoaderRoute: typeof ProfileSectionRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/profile/$section'
+      path: '/profile/$section'
+      fullPath: '/profile/$section'
+      preLoaderRoute: typeof ProfileSectionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/profile/criteria': {
-      id: '/profile/criteria';
-      path: '/profile/criteria';
-      fullPath: '/profile/criteria';
-      preLoaderRoute: typeof ProfileCriteriaRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/profile/criteria'
+      path: '/profile/criteria'
+      fullPath: '/profile/criteria'
+      preLoaderRoute: typeof ProfileCriteriaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/profile/writing-style': {
-      id: '/profile/writing-style';
-      path: '/profile/writing-style';
-      fullPath: '/profile/writing-style';
-      preLoaderRoute: typeof ProfileWritingStyleRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/profile/writing-style'
+      path: '/profile/writing-style'
+      fullPath: '/profile/writing-style'
+      preLoaderRoute: typeof ProfileWritingStyleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/settings/': {
-      id: '/settings/';
-      path: '/';
-      fullPath: '/settings/';
-      preLoaderRoute: typeof SettingsIndexRouteImport;
-      parentRoute: typeof SettingsRoute;
-    };
+      id: '/settings/'
+      path: '/'
+      fullPath: '/settings/'
+      preLoaderRoute: typeof SettingsIndexRouteImport
+      parentRoute: typeof SettingsRoute
+    }
     '/settings/about': {
-      id: '/settings/about';
-      path: '/about';
-      fullPath: '/settings/about';
-      preLoaderRoute: typeof SettingsAboutRouteImport;
-      parentRoute: typeof SettingsRoute;
-    };
+      id: '/settings/about'
+      path: '/about'
+      fullPath: '/settings/about'
+      preLoaderRoute: typeof SettingsAboutRouteImport
+      parentRoute: typeof SettingsRoute
+    }
     '/settings/appearance': {
-      id: '/settings/appearance';
-      path: '/appearance';
-      fullPath: '/settings/appearance';
-      preLoaderRoute: typeof SettingsAppearanceRouteImport;
-      parentRoute: typeof SettingsRoute;
-    };
+      id: '/settings/appearance'
+      path: '/appearance'
+      fullPath: '/settings/appearance'
+      preLoaderRoute: typeof SettingsAppearanceRouteImport
+      parentRoute: typeof SettingsRoute
+    }
     '/settings/language': {
-      id: '/settings/language';
-      path: '/language';
-      fullPath: '/settings/language';
-      preLoaderRoute: typeof SettingsLanguageRouteImport;
-      parentRoute: typeof SettingsRoute;
-    };
+      id: '/settings/language'
+      path: '/language'
+      fullPath: '/settings/language'
+      preLoaderRoute: typeof SettingsLanguageRouteImport
+      parentRoute: typeof SettingsRoute
+    }
     '/settings/workspaces': {
-      id: '/settings/workspaces';
-      path: '/workspaces';
-      fullPath: '/settings/workspaces';
-      preLoaderRoute: typeof SettingsWorkspacesRouteImport;
-      parentRoute: typeof SettingsRoute;
-    };
+      id: '/settings/workspaces'
+      path: '/workspaces'
+      fullPath: '/settings/workspaces'
+      preLoaderRoute: typeof SettingsWorkspacesRouteImport
+      parentRoute: typeof SettingsRoute
+    }
     '/tracker/': {
-      id: '/tracker/';
-      path: '/tracker';
-      fullPath: '/tracker/';
-      preLoaderRoute: typeof TrackerIndexRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/tracker/'
+      path: '/tracker'
+      fullPath: '/tracker/'
+      preLoaderRoute: typeof TrackerIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 interface SettingsRouteChildren {
-  SettingsAboutRoute: typeof SettingsAboutRoute;
-  SettingsAppearanceRoute: typeof SettingsAppearanceRoute;
-  SettingsLanguageRoute: typeof SettingsLanguageRoute;
-  SettingsWorkspacesRoute: typeof SettingsWorkspacesRoute;
-  SettingsIndexRoute: typeof SettingsIndexRoute;
+  SettingsAboutRoute: typeof SettingsAboutRoute
+  SettingsAppearanceRoute: typeof SettingsAppearanceRoute
+  SettingsLanguageRoute: typeof SettingsLanguageRoute
+  SettingsWorkspacesRoute: typeof SettingsWorkspacesRoute
+  SettingsIndexRoute: typeof SettingsIndexRoute
 }
 
 const SettingsRouteChildren: SettingsRouteChildren = {
@@ -422,9 +422,11 @@ const SettingsRouteChildren: SettingsRouteChildren = {
   SettingsLanguageRoute: SettingsLanguageRoute,
   SettingsWorkspacesRoute: SettingsWorkspacesRoute,
   SettingsIndexRoute: SettingsIndexRoute,
-};
+}
 
-const SettingsRouteWithChildren = SettingsRoute._addFileChildren(SettingsRouteChildren);
+const SettingsRouteWithChildren = SettingsRoute._addFileChildren(
+  SettingsRouteChildren,
+)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
@@ -441,7 +443,7 @@ const rootRouteChildren: RootRouteChildren = {
   LettersIndexRoute: LettersIndexRoute,
   ProfileIndexRoute: ProfileIndexRoute,
   TrackerIndexRoute: TrackerIndexRoute,
-};
+}
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
-  ._addFileTypes<FileRouteTypes>();
+  ._addFileTypes<FileRouteTypes>()

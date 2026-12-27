@@ -21,7 +21,8 @@ import type { z } from 'zod';
 /** Between a stored value and what its input holds. `undefined` from `read` leaves the field out. */
 export interface Codec<F> {
   show(stored: unknown): F;
-  read(form: F): unknown;
+  /** `stored` is what the field holds in the file; a group keeps its inner fields nobody changed. */
+  read(form: F, stored?: unknown): unknown;
   /** It has fields of its own: an error in one names that inner field. */
   isGroup?: true;
 }
@@ -143,10 +144,19 @@ const showAll = <C extends Codecs>(codecs: C, stored: Record<string, unknown>) =
     Object.entries(codecs).map(([name, codec]) => [name, codec.show(stored[name])]),
   ) as FormOf<C>;
 
-const readAll = (codecs: Codecs, form: Record<string, unknown>): Record<string, unknown> =>
+const readAll = (
+  codecs: Codecs,
+  form: Record<string, unknown>,
+  stored?: Record<string, unknown> | null,
+): Record<string, unknown> =>
   Object.fromEntries(
     Object.entries(codecs).flatMap(([name, codec]) => {
-      const value = codec.read(form[name]);
+      const kept = stored?.[name];
+      // Exactly as stored while its input shows the same: the text can't say all, such as a comma.
+      const value =
+        kept !== undefined && deepEqual(codec.show(kept), form[name])
+          ? kept
+          : codec.read(form[name], kept);
       return value === undefined ? [] : [[name, value]];
     }),
   );
@@ -155,8 +165,8 @@ const readAll = (codecs: Codecs, form: Record<string, unknown>): Record<string, 
 export const group = <C extends Codecs>(codecs: C): Codec<FormOf<C>> => ({
   isGroup: true,
   show: (stored) => showAll(codecs, (stored ?? {}) as Record<string, unknown>),
-  read: (form) => {
-    const value = readAll(codecs, form);
+  read: (form, stored) => {
+    const value = readAll(codecs, form, stored as Record<string, unknown> | undefined);
     return Object.keys(value).length > 0 ? value : undefined;
   },
 });
@@ -206,7 +216,9 @@ export function formKind<T extends object, C extends Codecs>(
             Object.entries(stored).filter(([name]) => !(name in codecs) || same(name)),
           )
         : { id: PLACEHOLDER_ID, ...fresh(now) };
-      const typed = Object.fromEntries(Object.entries(read(form)).filter(([name]) => !same(name)));
+      const typed = Object.fromEntries(
+        Object.entries(readAll(codecs, form, stored)).filter(([name]) => !same(name)),
+      );
       const candidate = { ...kept, ...typed };
       const result = schema.safeParse(candidate);
       return result.success

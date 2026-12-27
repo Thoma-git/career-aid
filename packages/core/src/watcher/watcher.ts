@@ -276,7 +276,8 @@ export async function watchDataFolder({
   const [lockHash, manifestHash, styleHash, listed] = await Promise.all([
     hashOf(LOCK_PATH),
     hashOf(MANIFEST_PATH),
-    hashOf(WRITING_STYLE_PATH),
+    // Only this one file: it must not cost the folder its watcher.
+    hashOf(WRITING_STYLE_PATH).catch(() => null),
     Promise.all(
       NOT_INDEXED_KINDS.map(async (kind) =>
         (await repository.list(kind)).map((key) => pathFor(kind, key)),

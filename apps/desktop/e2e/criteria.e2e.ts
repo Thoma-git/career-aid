@@ -101,9 +101,27 @@ test('the page edits one field and keeps the rest, comments included', async ({ 
   await skills.press('Tab');
   await expect.poll(criteria).toContain('skills: 60');
   expect(await accessibilityViolations(page)).toEqual([]);
+  // What keeps the form from being saved shows with the section closed too.
+  const advanced = page.getByText('Advanced: what counts how much');
+  await skills.fill('');
+  await skills.press('Tab');
+  await advanced.click();
+  await expect(page.getByText(/^A number under “Advanced”/)).toBeVisible();
+  await advanced.click();
   await page.getByRole('button', { name: 'Reset to defaults' }).click();
   await expect(skills).toHaveValue('30');
   await expect.poll(criteria).toContain('skills: 30');
+});
+
+test('unsaved text outlives the file being removed outside the app', async ({ app, page }) => {
+  await open(app, page, '/profile/criteria');
+  const words = page.getByLabel('In your own words');
+  await words.fill('Real analyses');
+  await rm(criteriaFile());
+  await expect(page.getByLabel('Roles')).toHaveValue('');
+  await expect(words).toHaveValue('Real analyses');
+  await words.blur();
+  await expect.poll(() => criteria().catch(() => '')).toContain('freeText: Real analyses');
 });
 
 test('text that does not fit is asked about before leaving', async ({ app, page }) => {
@@ -156,10 +174,11 @@ test.describe('writing style', () => {
     await expect(conflict).toHaveCount(0);
 
     await text.fill('Mine too');
-    await writeFile(styleFile(), 'Outside once more');
+    // Windows line endings: the page shows plain ones, and taking the file's text writes nothing.
+    await writeFile(styleFile(), 'Outside\r\nonce more');
     await text.blur();
     await page.getByRole('button', { name: "Use the file's text" }).click();
-    await expect(text).toHaveValue('Outside once more');
-    expect(await style()).toBe('Outside once more');
+    await expect(text).toHaveValue('Outside\nonce more');
+    expect(await style()).toBe('Outside\r\nonce more');
   });
 });

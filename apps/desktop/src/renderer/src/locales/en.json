@@ -120,6 +120,7 @@
     },
     "weights": {
       "allZero": "At least one part must count more than 0.",
+      "blocked": "A number under “Advanced” doesn't fit, so your changes aren't saved yet.",
       "format": "Enter a number, 0 or higher.",
       "hint": "The fit of a job is an average of these parts, each scored from 0 to 100. A higher number counts more; 0 leaves the part out.",
       "reset": "Reset to defaults",
