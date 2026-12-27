@@ -58,6 +58,7 @@ The sidebar labels in [IA §3](information-architecture.md) are final: Start, Ei
 | Workspace | Workspace | Arbeitsbereich | The data folder in the switcher (decision 0013). Never "profile" in the UI. |
 | Master profile | Master profile | Stammprofil | Sidebar item: "Profile" / "Profil". |
 | Criteria | Criteria | Kriterien | |
+| Writing style | Writing style | Schreibstil | |
 | Job | Job | Stelle | "Inserat" is the posting text itself. |
 | Evaluation | Evaluation | Beurteilung | |
 | Fit (score) | Fit | Passung | Labels: Strong / Good / Partial / Weak → Stark / Gut / Teilweise / Schwach. |

@@ -354,9 +354,8 @@ interface Criteria {
   roles: string[];                     // "software engineer", "AI engineer", "full-stack"
   keywords: string[]; excludeKeywords: string[];
   seniority: Array<"student"|"intern"|"junior"|"mid"|"senior">;
-  workload: { minPercent: number; maxPercent: number; strongFitMaxPercent?: number };  // above maxPercent, up to this, only for a strong fit (decision 0015)
-  location: { origin: string; maxCommuteMinutes: number; transport: "public"; remote: "no"|"hybrid-ok"|"remote-only"|"any" };  // car and bike routing: after v1 (open question 6)
-  languagesSpoken: Lang[];
+  workload?: { minPercent: number; maxPercent: number; strongFitMaxPercent?: number };  // above maxPercent, up to this, only for a strong fit (decision 0015)
+  location: { origin?: string; maxCommuteMinutes?: number; transport: "public"; remote: "no"|"hybrid-ok"|"remote-only"|"any" };  // car and bike routing: after v1 (open question 6)
   salary?: { minimum: number; currency: string; period: "year"|"month"|"hour"; basis: "fte"|"actual" };
   industries: { prefer: string[]; avoid: string[] };
   companies: { prefer: string[]; avoid: string[] };
@@ -544,7 +543,7 @@ The master profile is built once, verified item by item, and then maintained in 
    - Skipping disables AI features with a visible explanation.
 3. **Profile source.** Choose **Import a CV (PDF)**, **Start from scratch**, or **Import JSON Resume** (`resume.json`, for people coming from other tools).
 4. **Review** (import only), described below.
-5. **Criteria wizard.** Roles, workload range, location and maximum commute (a station or town is enough as the origin, which is sent to the commute lookup), remote preference, languages, seniority, salary floor (optional), start date, and a free-text field: "Describe in your own words what you're looking for."
+5. **Criteria wizard.** Roles, workload range, location and maximum commute (a station or town is enough as the origin, which is sent to the commute lookup), remote preference, languages (shown from the master profile), seniority, salary floor (optional), start date, and a free-text field: "Describe in your own words what you're looking for."
 6. **Writing style (optional).** Paste one or two previous letters or describe your tone. Stored in `writing-style.md`.
 7. **First CV.** Pick a theme and generate a "General" variant from the master profile (section 10). It starts as Generated.
 8. **Done.** Show the home screen with suggested next steps: "Add a job by link", "Set up daily recommendations", "Upload your transcripts and references".
@@ -674,14 +673,14 @@ Every evaluation explains itself: hard filters as pass/fail/unknown, soft scores
 
 ### Hard filters
 
-Each filter returns `pass`, `fail` or `unknown`. Unknown is not a fail: it shows as "?" with what's missing.
+Each filter returns `pass`, `fail` or `unknown`. Unknown is not a fail: it shows as "?" with what's missing. A criterion the user hasn't set gives `unknown` too (decision 0048).
 
 | Filter | Rule |
 | --- | --- |
 | Workload | The posting's range overlaps the criteria range. A posting above `maxPercent` passes only if it starts at or below `strongFitMaxPercent` and the fit is strong (decision 0015). |
 | Commute | Public-transport time from the criteria origin to the job location is at most the maximum. Use the transport.opendata.ch connections API for Swiss locations (cache per location; attribution "Timetable data: opentransportdata.swiss"). Elsewhere, use Transitous (free for open-source projects; attribution and a contact in the user agent required, for which the app uses the project URL, never the user's email). If neither applies, use a model estimate marked "estimate". Hybrid or remote roles apply the limit only to on-site days and note that. |
 | Seniority / experience | The posting doesn't require more years or a higher level than the criteria allow. |
-| Language | The required languages are in `languagesSpoken` at the required level. |
+| Language | The required languages are among the profile's confirmed `languages` at the required level (decision 0048). |
 | Freshness | Posted within the freshness window (scheduled and search channels only). |
 | Deadline | The deadline hasn't passed. |
 | Exclusions | No excluded keywords, companies or industries. |

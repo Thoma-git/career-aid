@@ -19,19 +19,21 @@ import type { Lang, Visibility } from '@career-aid/core';
 import type { z } from 'zod';
 
 /** Between a stored value and what its input holds. `undefined` from `read` leaves the field out. */
-interface Codec<F> {
+export interface Codec<F> {
   show(stored: unknown): F;
   read(form: F): unknown;
+  /** It has fields of its own: an error in one names that inner field. */
+  isGroup?: true;
 }
 
 type TextByLang = Record<Lang, string>;
 
-const optional = (text: string) => text.trim() || undefined;
-const asText = (stored: unknown) => (typeof stored === 'string' ? stored : '');
-const asList = (stored: unknown) => (Array.isArray(stored) ? (stored as string[]) : []);
+export const optional = (text: string) => text.trim() || undefined;
+export const asText = (stored: unknown) => (typeof stored === 'string' ? stored : '');
+export const asList = (stored: unknown) => (Array.isArray(stored) ? (stored as string[]) : []);
 const unique = (list: string[]) => [...new Set(list)];
 
-const text: Codec<string> = { show: asText, read: optional };
+export const text: Codec<string> = { show: asText, read: optional };
 
 const translated: Codec<TextByLang> = {
   show: (stored) =>
@@ -65,13 +67,13 @@ export function parseDateInput(typed: string): string {
 /** An ISO date as the inputs and lists show it: "02.2026" or "03.02.2026". */
 export const formatDateInput = (iso: string): string => iso.split('-').reverse().join('.');
 
-const date: Codec<string> = {
+export const date: Codec<string> = {
   show: (stored) => formatDateInput(asText(stored)),
   read: (form) => optional(parseDateInput(form)),
 };
 
 /** A number typed with a comma or a point; what isn't a number stays text for the schema to refuse. */
-const number: Codec<string> = {
+export const number: Codec<string> = {
   show: (stored) => (typeof stored === 'number' ? String(stored) : ''),
   read: (form) => {
     const value = optional(form);
@@ -101,7 +103,7 @@ const commaList = (normalise: (entry: string) => string): Codec<string> => ({
     ),
 });
 const tags = commaList((entry) => entry.toLowerCase());
-const names = commaList((entry) => entry);
+export const names = commaList((entry) => entry);
 
 /** One entry per line, for entries that hold commas. */
 const lines: Codec<string> = {
@@ -150,7 +152,8 @@ const readAll = (codecs: Codecs, form: Record<string, unknown>): Record<string, 
   );
 
 /** A field with fields of its own; left out once all of them are empty. */
-const group = <C extends Codecs>(codecs: C): Codec<FormOf<C>> => ({
+export const group = <C extends Codecs>(codecs: C): Codec<FormOf<C>> => ({
+  isGroup: true,
   show: (stored) => showAll(codecs, (stored ?? {}) as Record<string, unknown>),
   read: (form) => {
     const value = readAll(codecs, form);
@@ -159,8 +162,6 @@ const group = <C extends Codecs>(codecs: C): Codec<FormOf<C>> => ({
 });
 const thesis = group({ title: translated, grade: text, url });
 const address = group({ street: text, postalCode: text, city: text, country: text });
-/** The groups: an error in one names the inner field. */
-const GROUPS = new Set(['thesis', 'address']);
 
 /** Why a field can't be saved: it is needed and empty, or what it holds doesn't fit. */
 export type FieldProblem = 'required' | 'format';
@@ -184,7 +185,7 @@ export interface FormKind<T extends object = { id: string }, F = Record<string, 
 /** Stands in for the id core assigns, so a new item can be checked against the whole schema. */
 const PLACEHOLDER_ID = '00000000000000000000000000';
 
-function formKind<T extends object, C extends Codecs>(
+export function formKind<T extends object, C extends Codecs>(
   schema: z.ZodType<T>,
   codecs: C,
   /** What a new item holds besides the form's fields. */
@@ -210,7 +211,7 @@ function formKind<T extends object, C extends Codecs>(
       const result = schema.safeParse(candidate);
       return result.success
         ? { ok: true, item: result.data }
-        : { ok: false, errors: problems(result.error.issues, candidate) };
+        : { ok: false, errors: problems(result.error.issues, candidate, codecs) };
     },
   };
 }
@@ -218,10 +219,11 @@ function formKind<T extends object, C extends Codecs>(
 function problems(
   issues: readonly z.core.$ZodIssue[],
   candidate: unknown,
+  codecs: Codecs,
 ): Record<string, FieldProblem> {
   const errors: Record<string, FieldProblem> = {};
   for (const { path } of issues) {
-    const field = path.slice(0, GROUPS.has(String(path[0])) ? 2 : 1);
+    const field = path.slice(0, codecs[String(path[0])]?.isGroup ? 2 : 1);
     const value = field.reduce<unknown>(
       (inner, key) => (inner as Record<PropertyKey, unknown> | undefined)?.[key],
       candidate,
