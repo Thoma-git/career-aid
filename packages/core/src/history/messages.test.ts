@@ -9,6 +9,7 @@ describe('commit messages', () => {
   it('names a file by its kind, or by its path when it has none', () => {
     expect(describePath(VARIANT)).toBe('CV variant');
     expect(describePath('profile/profile.yaml')).toBe('master profile');
+    expect(describePath('profile/writing-style.md')).toBe('writing style');
     expect(describePath('career-aid.json')).toBe('folder settings');
     expect(describePath('jobs/01M8R9W90068460E9K0C5E11NM/posting/text.md')).toBe(
       'jobs/01M8R9W90068460E9K0C5E11NM/posting/text.md',

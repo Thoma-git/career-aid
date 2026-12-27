@@ -1,7 +1,7 @@
 // What the user is looking for: `profile/criteria.yaml` (spec §5, §8).
 import { z } from 'zod';
 
-import { Amount, Currency, inOrder, ISODate, Lang, PayPeriod, Percent, Text } from './shared';
+import { Amount, Currency, inOrder, ISODate, PayPeriod, Percent, Text } from './shared';
 
 /** The dimensions of the soft fit (spec §8), each scored 0–100 and weighted by the criteria. */
 export const SOFT_DIMENSIONS = [
@@ -36,10 +36,16 @@ const Weights = z
       typeof weight
     >,
   )
+  // The fit score is a weighted mean, which needs something to weigh.
+  .refine((weights) => Object.values(weights).some((w) => w > 0), 'Expected a weight above 0')
   .meta({ id: 'Weights' });
 
 const preferAvoid = z.strictObject({ prefer: z.array(Text), avoid: z.array(Text) });
 
+/**
+ * Everything but the lists and weights may be left out: not set, so the filter that needs it answers
+ * `unknown` (spec §8, decision 0048). The languages a person speaks are in the master profile.
+ */
 export const Criteria = z
   .strictObject({
     roles: z.array(Text),
@@ -56,15 +62,16 @@ export const Criteria = z
       .refine(
         (w) => inOrder(w.minPercent, w.maxPercent, w.strongFitMaxPercent),
         'Expected minPercent ≤ maxPercent ≤ strongFitMaxPercent',
-      ),
+      )
+      .optional(),
     location: z.strictObject({
-      origin: Text,
-      maxCommuteMinutes: z.int().min(0),
+      /** A stop or town, sent to the commute lookup; never the home address. */
+      origin: Text.optional(),
+      maxCommuteMinutes: z.int().min(0).optional(),
       /** Car and bike routing come after v1 (spec open question 6). */
       transport: z.literal('public'),
       remote: z.enum(['no', 'hybrid-ok', 'remote-only', 'any']),
     }),
-    languagesSpoken: z.array(Lang),
     salary: z
       .strictObject({
         minimum: Amount,
@@ -85,3 +92,16 @@ export const Criteria = z
     description: 'profile/criteria.yaml: what the user is looking for (spec §5, §8).',
   });
 export type Criteria = z.infer<typeof Criteria>;
+
+/** Criteria with nothing set yet: what the first save starts from. */
+export const emptyCriteria = (): Criteria => ({
+  roles: [],
+  keywords: [],
+  excludeKeywords: [],
+  seniority: [],
+  location: { transport: 'public', remote: 'any' },
+  industries: { prefer: [], avoid: [] },
+  companies: { prefer: [], avoid: [] },
+  freeText: '',
+  weights: { ...DEFAULT_WEIGHTS },
+});

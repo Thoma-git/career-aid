@@ -12,7 +12,6 @@ location:
   maxCommuteMinutes: 60
   transport: public
   remote: hybrid-ok
-languagesSpoken: [de, en]
 salary:
   minimum: 30
   currency: CHF

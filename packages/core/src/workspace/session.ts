@@ -21,7 +21,9 @@ import {
 } from '../validation/fixes';
 import { type DataFolder, type Platform, compareCodeUnits } from '../platform/platform';
 import { createSerial } from '../platform/serial';
-import { type ProfileService, createProfileService } from '../profile/service';
+import { type CriteriaService, createCriteriaService } from '../profile/criteria-service';
+import { type ProfileService, type ProfileTarget, createProfileService } from '../profile/service';
+import { type WritingStyleService, createWritingStyleService } from '../profile/writing-style';
 import {
   CreateFolderError,
   type CreateWarning,
@@ -147,6 +149,9 @@ export interface WorkspaceSession {
   repair: RepairCenter;
   /** The master profile of the open folder; its calls run in the session's queue (decision 0045). */
   profile: ProfileService;
+  /** What the person looks for, and how they write (decision 0048); in the queue too. */
+  criteria: CriteriaService;
+  writingStyle: WritingStyleService;
 }
 
 export interface RepairCenter {
@@ -639,17 +644,21 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
     return { platform, lock, repository: repositoryOf(entry, opened), backups, history, opened };
   }
 
+  /** The open folder as the services that edit one file need it. */
+  const editTarget = (): ProfileTarget | null => {
+    const opened = current?.opened;
+    if (!current || !opened) return null;
+    return {
+      repository: repositoryOf(current, opened),
+      history: opened.history,
+      writable: opened.lock.mode === 'write',
+    };
+  };
+  const criteria = createCriteriaService({ target: editTarget, queue: serial });
+  const writingStyle = createWritingStyleService({ target: editTarget, queue: serial });
   const profile = createProfileService({
     platform,
-    target: () => {
-      const opened = current?.opened;
-      if (!current || !opened) return null;
-      return {
-        repository: repositoryOf(current, opened),
-        history: opened.history,
-        writable: opened.lock.mode === 'write',
-      };
-    },
+    target: editTarget,
     queue: serial,
     onError: failed('profile change listener'),
   });
@@ -866,6 +875,8 @@ export function createWorkspaceSession(deps: WorkspaceDeps): WorkspaceSession {
     },
 
     profile,
+    criteria,
+    writingStyle,
 
     repair: {
       list: () => serial(() => Promise.resolve(repairList())),
