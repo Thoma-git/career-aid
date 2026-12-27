@@ -14,6 +14,127 @@
     "sync": "This workspace is in a {{service}} folder. Open it in career-aid on one computer at a time.",
     "takeOver": "Take over"
   },
+  "criteria": {
+    "basis": {
+      "actual": "At my workload",
+      "fte": "At 100 % workload"
+    },
+    "description": "Every job is filtered and scored against this. Leave open what doesn't matter to you.",
+    "dimension": {
+      "commute": "Commute",
+      "commuteHint": "How long the way there takes",
+      "company": "Company",
+      "companyHint": "Industries and companies you prefer",
+      "growth": "Growth",
+      "growthHint": "What you can learn, and where it leads",
+      "interest": "Interest",
+      "interestHint": "Your roles, keywords and own words",
+      "seniority": "Level",
+      "seniorityHint": "How well the level suits you",
+      "skills": "Skills",
+      "skillsHint": "What the job asks for and your profile proves",
+      "workload": "Workload",
+      "workloadHint": "How well the percentage suits you"
+    },
+    "empty": {
+      "action": "Set up criteria",
+      "description": "Say what you're looking for in three short steps. Jobs are then filtered and scored against it.",
+      "title": "No criteria yet"
+    },
+    "field": {
+      "avoidCompanies": "Companies to avoid",
+      "avoidHint": "Their jobs are filtered out.",
+      "avoidIndustries": "Industries to avoid",
+      "basis": "Based on",
+      "commute": "At most, by public transport (minutes)",
+      "commuteFormat": "Enter whole minutes, such as 60.",
+      "currency": "Currency",
+      "currencyFormat": "Enter a three-letter code, such as CHF.",
+      "excludeKeywords": "Keywords to exclude",
+      "excludeKeywordsHint": "Jobs that mention one of these are filtered out.",
+      "freeText": "In your own words",
+      "freeTextHint": "Describe what you're looking for: the work, the team, what comes after.",
+      "keywords": "Keywords",
+      "languages": "Languages you speak",
+      "languagesEdit": "Edit languages",
+      "languagesHint": "From your master profile. Only confirmed languages count.",
+      "languagesNone": "Your master profile has no languages yet.",
+      "minimum": "Amount",
+      "minimumFormat": "Enter an amount, such as 80000.",
+      "minimumHint": "Before deductions. Leave it empty for no limit.",
+      "origin": "Commute from (a stop or town)",
+      "originHint": "Used to look up connections, so don't enter your address.",
+      "period": "Period",
+      "preferCompanies": "Companies you prefer",
+      "preferIndustries": "Industries you prefer",
+      "remote": "Remote work",
+      "roles": "Roles",
+      "rolesHint": "Job titles you would apply for, separated by commas.",
+      "salary": "Lowest salary (optional)",
+      "seniority": "Level",
+      "start": "Earliest start",
+      "startFormat": "Enter a date, such as 01.02.2027 or 02.2027.",
+      "startHint": "Such as 01.02.2027 or 02.2027.",
+      "strongFit": "If the fit is strong, also accept up to",
+      "strongFitMax": "Highest workload for a strong fit, in percent",
+      "workload": "Workload (Pensum)",
+      "workloadFormat": "Enter both numbers, from 0 to 100.",
+      "workloadMax": "Workload to, in percent",
+      "workloadMin": "Workload from, in percent",
+      "workloadOrder": "Each number must be at least as high as the one before."
+    },
+    "group": {
+      "pay": "Pay and preferences",
+      "place": "Where and when",
+      "role": "Role"
+    },
+    "heading": "What are you looking for?",
+    "period": {
+      "hour": "per hour",
+      "month": "per month",
+      "year": "per year"
+    },
+    "remote": {
+      "any": "Any",
+      "hybrid": "Hybrid OK",
+      "no": "No",
+      "only": "Remote only"
+    },
+    "seniority": {
+      "intern": "Internship",
+      "junior": "Junior",
+      "mid": "Mid-level",
+      "senior": "Senior",
+      "student": "Student job"
+    },
+    "title": "Criteria",
+    "unreadable": "career-aid can't read your criteria",
+    "value": {
+      "from": "from {{date}}",
+      "language": "{{language}} · {{level}}",
+      "minutes": "{{value}} min",
+      "notSet": "Not set",
+      "percent": "{{value}} %",
+      "range": "{{from}}–{{to}} %",
+      "salary": "{{currency}} {{amount}} {{period}}"
+    },
+    "weights": {
+      "allZero": "At least one part must count more than 0.",
+      "blocked": "A number under “Advanced” doesn't fit, so your changes aren't saved yet.",
+      "format": "Enter a number, 0 or higher.",
+      "hint": "The fit of a job is an average of these parts, each scored from 0 to 100. A higher number counts more; 0 leaves the part out.",
+      "reset": "Reset to defaults",
+      "title": "Advanced: what counts how much"
+    },
+    "wizard": {
+      "back": "Back",
+      "continue": "Continue",
+      "edit": "Edit",
+      "finish": "Finish",
+      "later": "Later",
+      "step": "{{number}} · {{group}}"
+    }
+  },
   "cvs": {
     "empty": {
       "description": "Create a General CV from your master profile, then tailor copies for applications.",
@@ -368,7 +489,7 @@
       "retry": "Try again",
       "saved": "Saved",
       "saving": "Saving…",
-      "unreadable": "career-aid can't read profile.yaml any more, so nothing was saved. The Repair Center says why."
+      "unreadable": "career-aid can't read {{file}} any more, so nothing was saved. The Repair Center says why."
     },
     "unconfirmed": {
       "badge": "Not confirmed",
@@ -642,5 +763,23 @@
     "switch": "Switch",
     "title": "Workspaces",
     "unreadable": "career-aid couldn't read the list of workspaces. Try again later."
+  },
+  "writingStyle": {
+    "addLetter": "Add a sample letter",
+    "conflict": {
+      "file": "Use the file's text",
+      "mine": "Keep my text",
+      "text": "The file was changed outside this page, so your text wasn't saved."
+    },
+    "description": "Optional. Describe your tone, or paste one or two letters you've written, so drafts sound like you.",
+    "hint": "An AI model reads this text when it drafts for you, so take out names and details it shouldn't see. The file is profile/writing-style.md.",
+    "letterHeading": "Sample letter",
+    "placeholder": "For example: short sentences, friendly but not chatty, no buzzwords.",
+    "title": "Writing style",
+    "unreadable": {
+      "description": "Nothing was changed. The file in the profile folder isn't plain text (UTF-8); save it as text in your editor.",
+      "status": "career-aid can't read writing-style.md any more, so nothing was saved. Your text is still on this page.",
+      "title": "career-aid can't read writing-style.md"
+    }
   }
 }

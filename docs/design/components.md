@@ -80,7 +80,7 @@ The components we take from shadcn (Base UI variant), what they are for in caree
 | `select`, `native-select` | Fixed choices (language, theme, channel, round kind) | `select` by default; `native-select` in dense tables. |
 | `combobox` | Choices from many (company, contact, model, skill tag, location) | Allows "Use '<typed text>'" where free text is valid. |
 | `checkbox`, `radio-group`, `switch` | Options; `switch` only for settings that take effect at once (Keep my data on this device, Start at login) | Every control has a visible label. |
-| `slider` | Criteria workload range (40–60 %), max commute | Always paired with number inputs, so the value can be typed. |
+| `slider` | Criteria workload range (40–60 %), max commute | Always paired with number inputs, so the value can be typed. Our own `RangeSlider` on Base UI: shadcn's can't name its thumbs (decision 0048). |
 | `toggle`, `toggle-group` | DE / EN language toggle on the Variant editor and Letter editor, Board/Table, light/dark/system | Single-select groups behave like radios for assistive tech. |
 | `calendar`, `date-picker` | Deadlines, round dates, submission date | Week starts Monday in `de-CH`; dates typed in locale format are accepted too. |
 | `input-otp` | Not used | |

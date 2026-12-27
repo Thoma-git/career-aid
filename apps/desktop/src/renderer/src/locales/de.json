@@ -14,6 +14,127 @@
     "sync": "Dieser Arbeitsbereich liegt in einem {{service}}-Ordner. Öffnen Sie ihn in career-aid immer nur auf einem Computer.",
     "takeOver": "Übernehmen"
   },
+  "criteria": {
+    "basis": {
+      "actual": "Bei meinem Pensum",
+      "fte": "Bei 100 % Pensum"
+    },
+    "description": "Damit wird jede Stelle gefiltert und bewertet. Lassen Sie offen, was für Sie keine Rolle spielt.",
+    "dimension": {
+      "commute": "Arbeitsweg",
+      "commuteHint": "Wie lange der Weg dauert",
+      "company": "Firma",
+      "companyHint": "Branchen und Firmen, die Sie bevorzugen",
+      "growth": "Entwicklung",
+      "growthHint": "Was Sie lernen können und wohin es führt",
+      "interest": "Interesse",
+      "interestHint": "Ihre Rollen, Stichwörter und eigenen Worte",
+      "seniority": "Stufe",
+      "seniorityHint": "Wie gut die Stufe zu Ihnen passt",
+      "skills": "Kenntnisse",
+      "skillsHint": "Was die Stelle verlangt und Ihr Profil belegt",
+      "workload": "Pensum",
+      "workloadHint": "Wie gut die Prozentzahl zu Ihnen passt"
+    },
+    "empty": {
+      "action": "Kriterien festlegen",
+      "description": "Sagen Sie in drei kurzen Schritten, was Sie suchen. Stellen werden dann danach gefiltert und bewertet.",
+      "title": "Noch keine Kriterien"
+    },
+    "field": {
+      "avoidCompanies": "Gemiedene Firmen",
+      "avoidHint": "Ihre Stellen fallen weg.",
+      "avoidIndustries": "Gemiedene Branchen",
+      "basis": "Bezogen auf",
+      "commute": "Höchstens, mit ÖV (Minuten)",
+      "commuteFormat": "Geben Sie ganze Minuten ein, zum Beispiel 60.",
+      "currency": "Währung",
+      "currencyFormat": "Geben Sie einen Code aus drei Buchstaben ein, zum Beispiel CHF.",
+      "excludeKeywords": "Ausgeschlossene Stichwörter",
+      "excludeKeywordsHint": "Stellen, die eines davon nennen, fallen weg.",
+      "freeText": "In Ihren eigenen Worten",
+      "freeTextHint": "Beschreiben Sie, was Sie suchen: die Arbeit, das Team, was danach kommen soll.",
+      "keywords": "Stichwörter",
+      "languages": "Sprachen, die Sie sprechen",
+      "languagesEdit": "Sprachen bearbeiten",
+      "languagesHint": "Aus Ihrem Stammprofil. Nur bestätigte Sprachen zählen.",
+      "languagesNone": "Ihr Stammprofil enthält noch keine Sprachen.",
+      "minimum": "Betrag",
+      "minimumFormat": "Geben Sie einen Betrag ein, zum Beispiel 80000.",
+      "minimumHint": "Brutto. Leer lassen, wenn es keine Untergrenze gibt.",
+      "origin": "Arbeitsweg ab (Haltestelle oder Ort)",
+      "originHint": "Dient der Verbindungssuche; geben Sie deshalb nicht Ihre Adresse ein.",
+      "period": "Zeitraum",
+      "preferCompanies": "Bevorzugte Firmen",
+      "preferIndustries": "Bevorzugte Branchen",
+      "remote": "Homeoffice",
+      "roles": "Rollen",
+      "rolesHint": "Stellentitel, auf die Sie sich bewerben würden, mit Kommas getrennt.",
+      "salary": "Lohnuntergrenze (optional)",
+      "seniority": "Stufe",
+      "start": "Startdatum frühestens",
+      "startFormat": "Geben Sie ein Datum ein, zum Beispiel 01.02.2027 oder 02.2027.",
+      "startHint": "Zum Beispiel 01.02.2027 oder 02.2027.",
+      "strongFit": "Bei starker Passung auch bis",
+      "strongFitMax": "Höchstes Pensum bei starker Passung, in Prozent",
+      "workload": "Pensum",
+      "workloadFormat": "Geben Sie beide Zahlen ein, von 0 bis 100.",
+      "workloadMax": "Pensum bis, in Prozent",
+      "workloadMin": "Pensum von, in Prozent",
+      "workloadOrder": "Jede Zahl muss mindestens so hoch sein wie die vorherige."
+    },
+    "group": {
+      "pay": "Lohn und Vorlieben",
+      "place": "Wo und wann",
+      "role": "Rolle"
+    },
+    "heading": "Was suchen Sie?",
+    "period": {
+      "hour": "pro Stunde",
+      "month": "pro Monat",
+      "year": "pro Jahr"
+    },
+    "remote": {
+      "any": "Egal",
+      "hybrid": "Hybrid ok",
+      "no": "Nein",
+      "only": "Nur Homeoffice"
+    },
+    "seniority": {
+      "intern": "Praktikum",
+      "junior": "Junior",
+      "mid": "Mit Berufserfahrung",
+      "senior": "Senior",
+      "student": "Werkstudium"
+    },
+    "title": "Kriterien",
+    "unreadable": "career-aid kann Ihre Kriterien nicht lesen",
+    "value": {
+      "from": "ab {{date}}",
+      "language": "{{language}} · {{level}}",
+      "minutes": "{{value}} Min.",
+      "notSet": "Nicht festgelegt",
+      "percent": "{{value}} %",
+      "range": "{{from}}–{{to}} %",
+      "salary": "{{currency}} {{amount}} {{period}}"
+    },
+    "weights": {
+      "allZero": "Mindestens ein Teil muss mehr als 0 zählen.",
+      "blocked": "Eine Zahl unter «Erweitert» passt nicht, deshalb sind Ihre Änderungen noch nicht gespeichert.",
+      "format": "Geben Sie eine Zahl ein, 0 oder höher.",
+      "hint": "Die Passung einer Stelle ist ein Durchschnitt dieser Teile, die je von 0 bis 100 bewertet werden. Eine höhere Zahl zählt mehr; 0 lässt den Teil weg.",
+      "reset": "Auf Standard zurücksetzen",
+      "title": "Erweitert: was wie stark zählt"
+    },
+    "wizard": {
+      "back": "Zurück",
+      "continue": "Weiter",
+      "edit": "Bearbeiten",
+      "finish": "Abschliessen",
+      "later": "Später",
+      "step": "{{number}} · {{group}}"
+    }
+  },
   "cvs": {
     "empty": {
       "description": "Erstellen Sie aus Ihrem Stammprofil einen allgemeinen Lebenslauf und passen Sie Kopien davon für Bewerbungen an.",
@@ -368,7 +489,7 @@
       "retry": "Erneut versuchen",
       "saved": "Gespeichert",
       "saving": "Wird gespeichert …",
-      "unreadable": "career-aid kann profile.yaml nicht mehr lesen, deshalb wurde nichts gespeichert. Das Reparatur-Center sagt, warum."
+      "unreadable": "career-aid kann {{file}} nicht mehr lesen, deshalb wurde nichts gespeichert. Das Reparatur-Center sagt, warum."
     },
     "unconfirmed": {
       "badge": "Nicht bestätigt",
@@ -642,5 +763,23 @@
     "switch": "Wechseln",
     "title": "Arbeitsbereiche",
     "unreadable": "career-aid konnte die Liste der Arbeitsbereiche nicht lesen. Versuchen Sie es später erneut."
+  },
+  "writingStyle": {
+    "addLetter": "Beispielbrief hinzufügen",
+    "conflict": {
+      "file": "Text der Datei übernehmen",
+      "mine": "Meinen Text behalten",
+      "text": "Die Datei wurde ausserhalb dieser Seite geändert, deshalb wurde Ihr Text nicht gespeichert."
+    },
+    "description": "Optional. Beschreiben Sie Ihren Ton oder fügen Sie ein, zwei Briefe ein, die Sie geschrieben haben, damit Entwürfe nach Ihnen klingen.",
+    "hint": "Ein KI-Modell liest diesen Text, wenn es für Sie Entwürfe schreibt. Entfernen Sie deshalb Namen und Angaben, die es nicht sehen soll. Die Datei heisst profile/writing-style.md.",
+    "letterHeading": "Beispielbrief",
+    "placeholder": "Zum Beispiel: kurze Sätze, freundlich, aber nicht salopp, keine Schlagwörter.",
+    "title": "Schreibstil",
+    "unreadable": {
+      "description": "Es wurde nichts geändert. Die Datei im Ordner profile ist kein reiner Text (UTF-8); speichern Sie sie in Ihrem Editor als Text.",
+      "status": "career-aid kann writing-style.md nicht mehr lesen, deshalb wurde nichts gespeichert. Ihr Text steht noch auf dieser Seite.",
+      "title": "career-aid kann writing-style.md nicht lesen"
+    }
   }
 }

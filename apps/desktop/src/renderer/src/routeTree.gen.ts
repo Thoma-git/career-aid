@@ -20,6 +20,8 @@ import { Route as InboxIndexRouteImport } from './routes/inbox.index'
 import { Route as LettersIndexRouteImport } from './routes/letters.index'
 import { Route as ProfileIndexRouteImport } from './routes/profile.index'
 import { Route as ProfileSectionRouteImport } from './routes/profile.$section'
+import { Route as ProfileCriteriaRouteImport } from './routes/profile.criteria'
+import { Route as ProfileWritingStyleRouteImport } from './routes/profile.writing-style'
 import { Route as SettingsIndexRouteImport } from './routes/settings.index'
 import { Route as SettingsAboutRouteImport } from './routes/settings.about'
 import { Route as SettingsAppearanceRouteImport } from './routes/settings.appearance'
@@ -82,6 +84,16 @@ const ProfileSectionRoute = ProfileSectionRouteImport.update({
   path: '/profile/$section',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProfileCriteriaRoute = ProfileCriteriaRouteImport.update({
+  id: '/profile/criteria',
+  path: '/profile/criteria',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProfileWritingStyleRoute = ProfileWritingStyleRouteImport.update({
+  id: '/profile/writing-style',
+  path: '/profile/writing-style',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SettingsIndexRoute = SettingsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -120,6 +132,8 @@ export interface FileRoutesByFullPath {
   '/statistics': typeof StatisticsRoute
   '/welcome': typeof WelcomeRoute
   '/profile/$section': typeof ProfileSectionRoute
+  '/profile/criteria': typeof ProfileCriteriaRoute
+  '/profile/writing-style': typeof ProfileWritingStyleRoute
   '/settings/about': typeof SettingsAboutRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
   '/settings/language': typeof SettingsLanguageRoute
@@ -138,6 +152,8 @@ export interface FileRoutesByTo {
   '/statistics': typeof StatisticsRoute
   '/welcome': typeof WelcomeRoute
   '/profile/$section': typeof ProfileSectionRoute
+  '/profile/criteria': typeof ProfileCriteriaRoute
+  '/profile/writing-style': typeof ProfileWritingStyleRoute
   '/settings/about': typeof SettingsAboutRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
   '/settings/language': typeof SettingsLanguageRoute
@@ -158,6 +174,8 @@ export interface FileRoutesById {
   '/statistics': typeof StatisticsRoute
   '/welcome': typeof WelcomeRoute
   '/profile/$section': typeof ProfileSectionRoute
+  '/profile/criteria': typeof ProfileCriteriaRoute
+  '/profile/writing-style': typeof ProfileWritingStyleRoute
   '/settings/about': typeof SettingsAboutRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
   '/settings/language': typeof SettingsLanguageRoute
@@ -179,6 +197,8 @@ export interface FileRouteTypes {
     | '/statistics'
     | '/welcome'
     | '/profile/$section'
+    | '/profile/criteria'
+    | '/profile/writing-style'
     | '/settings/about'
     | '/settings/appearance'
     | '/settings/language'
@@ -197,6 +217,8 @@ export interface FileRouteTypes {
     | '/statistics'
     | '/welcome'
     | '/profile/$section'
+    | '/profile/criteria'
+    | '/profile/writing-style'
     | '/settings/about'
     | '/settings/appearance'
     | '/settings/language'
@@ -216,6 +238,8 @@ export interface FileRouteTypes {
     | '/statistics'
     | '/welcome'
     | '/profile/$section'
+    | '/profile/criteria'
+    | '/profile/writing-style'
     | '/settings/about'
     | '/settings/appearance'
     | '/settings/language'
@@ -236,6 +260,8 @@ export interface RootRouteChildren {
   StatisticsRoute: typeof StatisticsRoute
   WelcomeRoute: typeof WelcomeRoute
   ProfileSectionRoute: typeof ProfileSectionRoute
+  ProfileCriteriaRoute: typeof ProfileCriteriaRoute
+  ProfileWritingStyleRoute: typeof ProfileWritingStyleRoute
   CvsIndexRoute: typeof CvsIndexRoute
   DocumentsIndexRoute: typeof DocumentsIndexRoute
   InboxIndexRoute: typeof InboxIndexRoute
@@ -323,6 +349,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProfileSectionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/profile/criteria': {
+      id: '/profile/criteria'
+      path: '/profile/criteria'
+      fullPath: '/profile/criteria'
+      preLoaderRoute: typeof ProfileCriteriaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/profile/writing-style': {
+      id: '/profile/writing-style'
+      path: '/profile/writing-style'
+      fullPath: '/profile/writing-style'
+      preLoaderRoute: typeof ProfileWritingStyleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/settings/': {
       id: '/settings/'
       path: '/'
@@ -395,6 +435,8 @@ const rootRouteChildren: RootRouteChildren = {
   StatisticsRoute: StatisticsRoute,
   WelcomeRoute: WelcomeRoute,
   ProfileSectionRoute: ProfileSectionRoute,
+  ProfileCriteriaRoute: ProfileCriteriaRoute,
+  ProfileWritingStyleRoute: ProfileWritingStyleRoute,
   CvsIndexRoute: CvsIndexRoute,
   DocumentsIndexRoute: DocumentsIndexRoute,
   InboxIndexRoute: InboxIndexRoute,

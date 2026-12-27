@@ -11,6 +11,7 @@ import {
 } from '../platform/platform';
 import {
   POSTING_TEXT_SEGMENTS,
+  WRITING_STYLE_PATH,
   dataKindOf,
   matchPostingTextPath,
   templateOf,
@@ -25,9 +26,9 @@ export interface ConflictCopy {
   original: string;
 }
 
-/** A path a data file or a posting text has. */
+/** A path a data file, a posting text or the writing style has. */
 const isDataPath = (path: string): boolean =>
-  dataKindOf(path) !== null || matchPostingTextPath(path) !== null;
+  dataKindOf(path) !== null || matchPostingTextPath(path) !== null || path === WRITING_STYLE_PATH;
 
 /** What sync clients add to the name, before the extension, to the end of the name. */
 const SUFFIXES: readonly RegExp[] = [

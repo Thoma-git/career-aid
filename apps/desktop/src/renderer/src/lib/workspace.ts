@@ -94,8 +94,8 @@ export function staleAfter(changed: WorkspaceChange['changed']): QueryKey[] | nu
       // A check or a close; the known list changes only with opens and forgets.
       return [workspaceStateQuery.queryKey];
     case 'issues':
-      // The state holds the issue counts the sidebar shows; the file may be the profile's.
-      return [workspaceStateQuery.queryKey, ['repair'], ['profile']];
+      // The state holds the issue counts the sidebar shows; the file may be the profile's or the criteria's.
+      return [workspaceStateQuery.queryKey, ['repair'], ['profile'], ['criteria']];
     case 'data':
       return null;
   }

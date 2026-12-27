@@ -4,9 +4,8 @@
 import type { MasterProfile, ProfileSection } from '@career-aid/core';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link, notFound, useNavigate } from '@tanstack/react-router';
-import { PlusIcon, TriangleAlertIcon } from 'lucide-react';
+import { PlusIcon } from 'lucide-react';
 import { useState } from 'react';
-import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 
 import { EmptyState } from '@/components/app/empty-state';
@@ -14,33 +13,28 @@ import { PageHeader } from '@/components/app/page-header';
 import { ProfileEditorProvider, useEditor } from '@/components/app/profile/editor-context';
 import { HintLine } from '@/components/app/profile/hint-line';
 import { ItemDetail } from '@/components/app/profile/item-detail';
+import {
+  GRID,
+  OpenFolder,
+  PageRail,
+  SaveStatus,
+  UnreadableState,
+  WIDE,
+} from '@/components/app/profile/page-frame';
 import { PersonDetail } from '@/components/app/profile/person-detail';
 import { StartProfile } from '@/components/app/profile/start-profile';
 import { UnconfirmedBadge } from '@/components/app/profile/unconfirmed-badge';
+import { useKept } from '@/components/app/profile/use-kept';
 import { useMoveEntry } from '@/components/app/profile/use-move-entry';
 import { SortableList } from '@/components/app/sortable-list';
-import { Badge } from '@/components/ui/badge';
-import { Button, buttonVariants } from '@/components/ui/button';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getLanguage } from '@/lib/language';
 import { navItem } from '@/lib/nav';
 import { neighbourOf, type ProfileItem } from '@/lib/profile';
-import {
-  isProfilePage,
-  PAGE_NAMES,
-  PROFILE_PAGES,
-  type ProfilePageName,
-} from '@/lib/profile-pages';
-import { profileQuery, unconfirmedIn } from '@/lib/profile-query';
-import { pageLabel, sectionDef } from '@/lib/profile-sections';
-import { workspaceStateQuery } from '@/lib/workspace';
+import { isProfilePage, PROFILE_PAGES, type ProfilePageName } from '@/lib/profile-pages';
+import { profileQuery } from '@/lib/profile-query';
+import { sectionDef } from '@/lib/profile-sections';
 import { cn } from 'cn';
 
 const NEW = 'new';
@@ -59,12 +53,7 @@ export const Route = createFileRoute('/profile/$section')({
 });
 
 function ProfilePage() {
-  const { data: state } = useQuery(workspaceStateQuery);
-  // The root route lets no page in the shell render without an open folder. The key starts afresh
-  // when another workspace opens, so no form carries text over into it.
-  return state?.status === 'open' ? (
-    <Profile key={state.root} root={state.root} readOnly={state.readOnly !== null} />
-  ) : null;
+  return <OpenFolder>{(folder) => <Profile {...folder} />}</OpenFolder>;
 }
 
 function Profile({ root, readOnly }: { root: string; readOnly: boolean }) {
@@ -73,21 +62,17 @@ function Profile({ root, readOnly }: { root: string; readOnly: boolean }) {
   const { data, isError } = useQuery(profileQuery(root));
   const title = navItem('/profile').label(t);
 
-  // The last profile that could be read: if the file breaks while someone types, their text stays.
-  const [good, setGood] = useState<MasterProfile | null>(null);
   const loaded = data?.outcome === 'loaded' ? data.profile : null;
-  if (loaded && loaded !== good) setGood(loaded);
-  const unreadable = data?.outcome === 'refused' && good !== null;
-  const shown = loaded ?? (unreadable ? good : null);
+  const { shown, unreadable } = useKept(loaded, data?.outcome === 'refused');
 
   if (shown) {
     return (
       <ProfileEditorProvider root={root} profile={shown} readOnly={readOnly}>
         <PageHeader title={title} />
-        <SaveStatus />
+        <ProfileStatus />
         {unreadable && (
           <p role="alert" className="text-feedback-warning-fg">
-            {t('profile.status.unreadable')}
+            {t('profile.status.unreadable', { file: 'profile.yaml' })}
           </p>
         )}
         <div className={GRID}>
@@ -110,78 +95,40 @@ function Profile({ root, readOnly }: { root: string; readOnly: boolean }) {
         <p role="alert">{t('workspace.failed')}</p>
       ) : !data ? (
         <Skeleton className="h-64 w-full" />
-      ) : data.outcome === 'refused' ? (
-        <EmptyState
-          icon={TriangleAlertIcon}
-          title={t('profile.unreadable.title')}
-          description={t('profile.unreadable.description')}
-          action={
-            <Link to="/repair" className={buttonVariants()}>
-              {t('profile.unreadable.action')}
-            </Link>
-          }
-        />
-      ) : readOnly ? (
-        <EmptyState
-          icon={navItem('/profile').icon}
-          title={t('profile.empty.title')}
-          description={t('profile.empty.description')}
-        />
       ) : (
-        <StartProfile root={root} />
+        <div className={GRID}>
+          <PageRail profile={null} page={section} />
+          <div className={WIDE}>
+            {data.outcome === 'refused' ? (
+              <UnreadableState title={t('profile.unreadable.title')} />
+            ) : readOnly ? (
+              <EmptyState
+                icon={navItem('/profile').icon}
+                title={t('profile.empty.title')}
+                description={t('profile.empty.description')}
+              />
+            ) : (
+              <StartProfile root={root} />
+            )}
+          </div>
+        </div>
       )}
     </>
   );
 }
 
-/** What became of the last change: saving, saved, or why not. */
-function SaveStatus() {
+function ProfileStatus() {
   const { t } = useTranslation();
-  const { status, failure, retry } = useEditor();
   return (
-    <div className="-my-4 flex min-h-7 items-center gap-3">
-      <p role="status" className="text-caption text-muted-foreground">
-        {!failure && status === 'saving' && t('profile.status.saving')}
-        {!failure && status === 'saved' && t('profile.status.saved')}
-      </p>
-      {failure && (
-        <div role="alert" className="flex items-center gap-3 text-feedback-warning-fg">
-          {problemText(failure, t)}
-          {(failure.code === 'failed' || failure.code === 'unreadable') && (
-            <Button size="sm" variant="outline" onClick={retry}>
-              {t('profile.status.retry')}
-            </Button>
-          )}
-        </div>
-      )}
-    </div>
+    <SaveStatus
+      state={useEditor()}
+      unreadable={t('profile.status.unreadable', { file: 'profile.yaml' })}
+    />
   );
-}
-
-function problemText(
-  { code, inForm }: NonNullable<ReturnType<typeof useEditor>['failure']>,
-  t: TFunction,
-): string {
-  switch (code) {
-    case 'read-only':
-      return t('profile.status.readOnly');
-    case 'unreadable':
-      return t('profile.status.unreadable');
-    case 'not-found':
-    case 'no-profile':
-      return t('profile.status.gone');
-    default:
-      return inForm ? t('profile.status.failed') : t('workspace.failed');
-  }
 }
 
 /** The element ids of the list's links, so the focus can move to one. */
 const linkId = (id: string) => `profile-item-${id}`;
-
-const GRID =
-  'grid grid-cols-[175px_245px_minmax(0,1fr)] items-start gap-5 max-[1100px]:grid-cols-[230px_minmax(0,1fr)] max-[960px]:grid-cols-1';
-/** The room of the list and the detail together. */
-const WIDE = 'col-span-2 min-w-0 max-[1100px]:col-span-full';
 
 function Editor({
   page,
@@ -361,75 +308,5 @@ function SectionList({
         }}
       </SortableList>
     </section>
-  );
-}
-
-/** The pages with their counts; below 1100 px a select, as German names need the room. */
-function PageRail({ profile, page }: { profile: MasterProfile; page: ProfilePageName }) {
-  const { t } = useTranslation();
-  const navigate = useNavigate();
-  const rows = PAGE_NAMES.map((name) => {
-    const items = PROFILE_PAGES[name].flatMap((section): ProfileItem[] => profile[section]);
-    const label = pageLabel(name, t);
-    return {
-      name,
-      text:
-        name === 'personal'
-          ? label
-          : t('profile.section.withCount', { section: label, total: items.length }),
-      empty: name !== 'personal' && items.length === 0,
-      unconfirmed: unconfirmedIn(items),
-    };
-  });
-  return (
-    <>
-      <nav aria-label={t('profile.sections')} className="max-[1100px]:hidden">
-        <ul className="flex flex-col gap-0.5">
-          {rows.map(({ name, text, empty, unconfirmed }) => (
-            <li key={name}>
-              <Link
-                to="/profile/$section"
-                params={{ section: name }}
-                activeOptions={{ includeSearch: false }}
-                className={cn(
-                  'flex items-center justify-between gap-2 rounded-md px-3 py-2 font-medium outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current=page]:bg-muted',
-                  empty && 'font-normal text-foreground-secondary',
-                )}
-              >
-                {text}
-                {unconfirmed > 0 && (
-                  <Badge variant="outline" className="border-dashed border-input">
-                    <span aria-hidden>{unconfirmed}</span>
-                    <span className="sr-only">
-                      {t('profile.unconfirmed.count', { count: unconfirmed })}
-                    </span>
-                  </Badge>
-                )}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
-      <div className="col-span-full min-[1101px]:hidden">
-        <Select
-          items={rows.map(({ name, text }) => ({ value: name, label: text }))}
-          value={page}
-          onValueChange={(next) => {
-            if (next) void navigate({ to: '/profile/$section', params: { section: next } });
-          }}
-        >
-          <SelectTrigger aria-label={t('profile.sections')} className="w-full max-w-xs">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent alignItemWithTrigger={false}>
-            {rows.map(({ name, text }) => (
-              <SelectItem key={name} value={name}>
-                {text}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-    </>
   );
 }

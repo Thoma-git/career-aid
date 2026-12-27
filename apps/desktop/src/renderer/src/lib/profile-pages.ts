@@ -22,5 +22,9 @@ export const PROFILE_PAGES = {
 export type ProfilePageName = keyof typeof PROFILE_PAGES;
 export const PAGE_NAMES = Object.keys(PROFILE_PAGES) as ProfilePageName[];
 
+/** The Profile pages that edit a file of their own; each has its own route. */
+export const SEARCH_PAGES = ['criteria', 'writing-style'] as const;
+export type SearchPageName = (typeof SEARCH_PAGES)[number];
+
 export const isProfilePage = (name: string): name is ProfilePageName =>
   Object.hasOwn(PROFILE_PAGES, name);

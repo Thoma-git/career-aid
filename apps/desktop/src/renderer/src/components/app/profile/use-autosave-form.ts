@@ -5,14 +5,18 @@ import { type FieldValues, useForm } from 'react-hook-form';
 
 import { deepEqual } from '@career-aid/core/forms';
 
+import type { MasterProfile, ProfileChange, ProfileEdit } from '@career-aid/core';
+
 import { type FormTarget, saveEdit } from '@/lib/profile';
 import { type FieldProblem, type FormKind, isDirty, mergeForm } from '@/lib/profile-form';
 
-import { type Guard, useEditor } from './editor-context';
+import { useEditor } from './editor-context';
+import type { Guard, Saver } from './use-saver';
 
-/** The stored entry's id; the person has none, but is always stored. */
-const idOf = (item: object): string => ('id' in item ? String(item.id) : 'person');
+/** The stored entry's id; the person and the criteria have none, but are always stored. */
+const idOf = (item: object): string => ('id' in item ? String(item.id) : 'single');
 
+/** The form of one profile entry, or of the person. */
 export function useAutosaveForm<T extends object>({
   kind,
   target,
@@ -21,12 +25,42 @@ export function useAutosaveForm<T extends object>({
 }: {
   kind: FormKind<T>;
   target: FormTarget;
+  item: T | undefined;
+  onCreated?: (id: string) => void;
+}) {
+  return useAutosave<T, MasterProfile, ProfileEdit, ProfileChange[]>({
+    saver: useEditor(),
+    kind,
+    item,
+    toEdit: (profile, id, form, base) => saveEdit(kind, target, profile, id, form, base),
+    createdId: ([change]) => change?.nested?.id ?? change?.itemId ?? null,
+    ...(onCreated && { onCreated }),
+  });
+}
+
+export function useAutosave<T extends object, Doc, Edit, Saved>({
+  saver,
+  kind,
+  item,
+  toEdit,
+  createdId = () => null,
+  adjust = (_current, merged) => merged,
+  onCreated,
+}: {
+  saver: Pick<Saver<Doc, Edit, Saved>, 'run' | 'guard'>;
+  kind: FormKind<T>;
+  /** The edit that stores `form`, whose fields differ from `base` where the person changed them. */
+  toEdit: (doc: Doc, id: string | null, form: FieldValues, base: FieldValues) => Edit | null;
+  /** The id a new entry got. */
+  createdId?: (saved: Saved) => string | null;
+  /** Last word on the form after the file changed. */
+  adjust?: (current: FieldValues, merged: FieldValues) => FieldValues;
   /** Undefined for a new entry, until its first save. */
   item: T | undefined;
   /** The new entry was stored under this id. */
   onCreated?: (id: string) => void;
 }) {
-  const { run, guard } = useEditor();
+  const { run, guard } = saver;
   const [initial] = useState<FieldValues>(() => (item ? kind.toForm(item) : kind.empty()));
   const { control, getValues, reset } = useForm({ defaultValues: initial });
   const [errors, setErrors] = useState<Record<string, FieldProblem>>({});
@@ -39,9 +73,9 @@ export function useAutosaveForm<T extends object>({
   const settling = useRef<() => Promise<boolean>>(() => Promise.resolve(true));
 
   // The callbacks below keep their identity for the form's life, so they read these from here.
-  const latest = useRef({ item, target, onCreated });
+  const latest = useRef({ item, toEdit, createdId, adjust, onCreated });
   useEffect(() => {
-    latest.current = { item, target, onCreated };
+    latest.current = { item, toEdit, createdId, adjust, onCreated };
   });
 
   const check = useCallback(
@@ -69,13 +103,11 @@ export function useAutosaveForm<T extends object>({
     const sent = structuredClone(getValues());
     saving.current = run({
       form: self,
-      edit: (profile) =>
-        saveEdit(kind, latest.current.target, profile, id.current, sent, base.current),
-      onSaved: (changes) => {
+      edit: (doc) => latest.current.toEdit(doc, id.current, sent, base.current),
+      onSaved: (saved) => {
         base.current = sent;
         if (id.current !== null) return;
-        const [change] = changes;
-        id.current = change?.nested?.id ?? change?.itemId ?? null;
+        id.current = latest.current.createdId(saved);
         if (id.current !== null) latest.current.onCreated?.(id.current);
       },
     });
@@ -105,7 +137,10 @@ export function useAutosaveForm<T extends object>({
     if (!item) return;
     const incoming = kind.toForm(item);
     const current = getValues();
-    const merged = mergeForm<FieldValues>(base.current, current, incoming);
+    const merged = latest.current.adjust(
+      current,
+      mergeForm<FieldValues>(base.current, current, incoming),
+    );
     base.current = incoming;
     if (!deepEqual(merged, current)) reset(merged);
   }, [item, kind, getValues, reset]);

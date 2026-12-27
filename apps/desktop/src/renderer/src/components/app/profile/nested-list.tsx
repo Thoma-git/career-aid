@@ -15,11 +15,12 @@ import { bulletKind, courseKind, type FormKind } from '@/lib/profile-form';
 import { nestedHints } from '@/lib/profile-hints';
 
 import { DeleteButton } from './delete-button';
-import { type Guard, useEditor } from './editor-context';
+import { useEditor } from './editor-context';
 import { BilingualField, FormScopeProvider, TagsField, TextField } from './fields';
 import { HintLine } from './hint-line';
 import { useMoveEntry } from './use-move-entry';
 import { useAutosaveForm } from './use-autosave-form';
+import type { Guard } from './use-saver';
 
 type Bullet = MasterProfile['experience'][number]['bullets'][number];
 type Course = MasterProfile['education'][number]['courses'][number];

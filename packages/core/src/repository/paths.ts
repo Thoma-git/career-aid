@@ -122,6 +122,11 @@ export function matchPostingTextPath(path: string): string | null {
   return POSTING_TEXT.exec(path)?.[1] ?? null;
 }
 
+/**
+ * The person's tone notes and sample letters (spec §6). Markdown, not a data file, so it has no kind.
+ */
+export const WRITING_STYLE_PATH = 'profile/writing-style.md';
+
 /** A file sent with a submission, `applications/<id>/snapshots/<submission-id>/<file>` (spec §9). */
 export function snapshotPath(appId: string, submissionId: string, file: string): string {
   const dir = pathFor('application', { 'app-id': appId }).replace(

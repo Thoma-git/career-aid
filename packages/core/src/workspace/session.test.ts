@@ -4,6 +4,7 @@ import { loadAppConfig } from '../app-config/app-config';
 import { InMemoryPlatform } from '../platform/in-memory-platform';
 import { LOCK_PATH, lockText } from '../platform/lock';
 import { createDataFolder } from '../repository/create';
+import { emptyCriteria } from '../schema/criteria';
 import { SAMPLE_MANIFEST_FIELDS as FIELDS } from '../repository/testing/manifest-fields';
 import { DEFAULT_THEME_ID } from '../schema/cv';
 import { SCHEMA_VERSION } from '../schema/manifest';
@@ -593,6 +594,19 @@ describe('workspace session: profile', () => {
     await expect(session.profile.edit({ op: 'set-person', person })).resolves.toMatchObject({
       code: 'no-folder',
     });
+  });
+
+  it('saves the criteria and the writing style of the open folder', async () => {
+    const { session, platform } = await setup({ picks: ['/d'] });
+    await existing(platform, '/d');
+    await session.open();
+    await session.criteria.save(emptyCriteria());
+    await session.writingStyle.save({ text: 'Short.', base: null });
+    await expect(session.criteria.get()).resolves.toMatchObject({ criteria: emptyCriteria() });
+    await expect(session.writingStyle.get()).resolves.toMatchObject({ text: 'Short.' });
+    await session.close();
+    await expect(session.criteria.get()).resolves.toMatchObject({ code: 'no-folder' });
+    await expect(session.writingStyle.get()).resolves.toMatchObject({ code: 'no-folder' });
   });
 
   it('refuses edits while the folder is open read-only', async () => {

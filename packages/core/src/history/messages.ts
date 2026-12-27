@@ -1,7 +1,7 @@
 // Readable commit messages for version history (spec §4 "Backups", decision 0033): one save gets
 // its own subject ("Updated CV variant 'AI Engineer DE'"), a batch a count and one body line per
 // item. Messages are English, like git's own; the UI shows them as they are.
-import { matchPath } from '../repository/paths';
+import { WRITING_STYLE_PATH, matchPath } from '../repository/paths';
 import { DATA_FILES, type DataFileKindName } from '../schema/files';
 
 /** A save the app made, noted for the next commit. */
@@ -37,6 +37,7 @@ const KINDS = Object.keys(DATA_FILES) as DataFileKindName[];
 
 /** What a path holds, in words: its file kind, or the path itself for other files. */
 export function describePath(path: string): string {
+  if (path === WRITING_STYLE_PATH) return 'writing style';
   const kind = KINDS.find((k) => matchPath(k, path) !== null);
   return kind === undefined ? path : LABELS[kind];
 }

@@ -79,18 +79,10 @@
         }
       },
       "required": [
-        "origin",
-        "maxCommuteMinutes",
         "transport",
         "remote"
       ],
       "additionalProperties": false
-    },
-    "languagesSpoken": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/Lang"
-      }
     },
     "salary": {
       "type": "object",
@@ -179,9 +171,7 @@
     "keywords",
     "excludeKeywords",
     "seniority",
-    "workload",
     "location",
-    "languagesSpoken",
     "industries",
     "companies",
     "freeText",
@@ -200,13 +190,6 @@
       "type": "number",
       "minimum": 0,
       "maximum": 100
-    },
-    "Lang": {
-      "type": "string",
-      "enum": [
-        "de",
-        "en"
-      ]
     },
     "Amount": {
       "type": "number",

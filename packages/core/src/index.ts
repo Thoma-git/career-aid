@@ -156,7 +156,13 @@ export {
 } from './schema/application';
 export { Company } from './schema/company';
 export { Contact, ContactsFile } from './schema/contact';
-export { Criteria, DEFAULT_WEIGHTS, SOFT_DIMENSIONS, SoftDimension } from './schema/criteria';
+export {
+  Criteria,
+  DEFAULT_WEIGHTS,
+  SOFT_DIMENSIONS,
+  SoftDimension,
+  emptyCriteria,
+} from './schema/criteria';
 export { CV_SECTION_KINDS, CvSectionKind, CvVariant, DEFAULT_THEME_ID, Theme } from './schema/cv';
 export { DocumentRecord } from './schema/document';
 export { Evaluation, FitLabel, SalaryEstimate } from './schema/evaluation';
@@ -199,6 +205,19 @@ export {
   applyProfileEdit,
   emptyProfile,
 } from './profile/operations';
+export {
+  CriteriaReadResult,
+  CriteriaRefusal,
+  CriteriaSaveResult,
+  type CriteriaService,
+} from './profile/criteria-service';
+export {
+  WritingStyleEdit,
+  WritingStyleReadResult,
+  WritingStyleRefusal,
+  WritingStyleSaveResult,
+  type WritingStyleService,
+} from './profile/writing-style';
 export {
   ProfileEditResult,
   ProfileReadResult,

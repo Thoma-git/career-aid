@@ -1,6 +1,6 @@
 // The master profile procedures (decision 0045): they reach the open folder through the session,
 // inputs are strict typed edits, and outputs pass their schemas.
-import { createDataFolder } from '@career-aid/core';
+import { createDataFolder, emptyCriteria } from '@career-aid/core';
 import { SAMPLE_MANIFEST_FIELDS as FIELDS } from '@career-aid/core/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -65,5 +65,24 @@ describe('profile procedures', () => {
     await expect(
       call.profile.edit({ op: 'delete', section: 'skills', id: '01JF0000000000000000000001' }),
     ).resolves.toEqual({ outcome: 'refused', code: 'no-profile', issues: [] });
+  });
+});
+
+describe('criteria and writing style procedures', () => {
+  it('save and read back', async () => {
+    const call = await caller();
+    const criteria = { ...emptyCriteria(), roles: ['Data Analyst'] };
+    await expect(call.criteria.save(criteria)).resolves.toMatchObject({ outcome: 'saved' });
+    await expect(call.criteria.get()).resolves.toEqual({ outcome: 'loaded', criteria });
+    await call.writingStyle.save({ text: 'Short.', base: null });
+    await expect(call.writingStyle.get()).resolves.toEqual({ outcome: 'loaded', text: 'Short.' });
+  });
+
+  it('refuse unknown fields', async () => {
+    const call = await caller();
+    await expect(
+      // @ts-expect-error: the profile holds the languages.
+      call.criteria.save({ ...emptyCriteria(), languagesSpoken: ['de'] }),
+    ).rejects.toThrow();
   });
 });

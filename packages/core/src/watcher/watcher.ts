@@ -24,6 +24,7 @@ import { createSerial } from '../platform/serial';
 import { MANIFEST_PATH } from '../repository/manifest-head';
 import {
   type FileKey,
+  WRITING_STYLE_PATH,
   dataKindOf,
   matchPath,
   matchPostingTextPath,
@@ -91,11 +92,14 @@ type Target =
   /** The manifest or `.lock`: any change to them means "open the folder again". */
   | { type: 'reopen' }
   | { type: 'posting'; jobId: string }
+  /** The writing style: a change is reported, but the index doesn't hold it. */
+  | { type: 'writing-style' }
   | { type: 'data'; kind: DataFileKindName; key: FileKey<DataFileKindName> };
 
 /** What a path is to the watcher, or null for anything else (a note, a PDF, a stray file). */
 function targetOf(path: string): Target | null {
   if (path === LOCK_PATH || path === MANIFEST_PATH) return { type: 'reopen' };
+  if (path === WRITING_STYLE_PATH) return { type: 'writing-style' };
   const jobId = matchPostingTextPath(path);
   if (jobId !== null) return { type: 'posting', jobId };
   // The manifest is handled above, so any kind found here is an ordinary data file.
@@ -150,7 +154,7 @@ export async function watchDataFolder({
   function drop(path: string, target: Target): WatcherUpdate | null {
     if (target.type === 'reopen') return null;
     if (target.type === 'posting') index.setPostingText(target.jobId, undefined);
-    else if (INDEXED.has(target.kind))
+    else if (target.type === 'data' && INDEXED.has(target.kind))
       index.remove({ kind: target.kind, key: target.key } as IndexKey);
     others.delete(path);
     return { type: 'removed', path };
@@ -159,6 +163,7 @@ export async function watchDataFolder({
   /** Read a file that is there and bring the index in step: updated, or an issue. */
   async function sync(path: string, target: Target): Promise<WatcherUpdate | null> {
     if (target.type === 'reopen') return null;
+    if (target.type === 'writing-style') return { type: 'updated', path };
     try {
       if (target.type === 'posting') {
         const text = await readText(base, path);
@@ -268,9 +273,11 @@ export async function watchDataFolder({
   };
 
   // The manifest and the lock as they are now, so only a real change to them asks for a reopen.
-  const [lockHash, manifestHash, listed] = await Promise.all([
+  const [lockHash, manifestHash, styleHash, listed] = await Promise.all([
     hashOf(LOCK_PATH),
     hashOf(MANIFEST_PATH),
+    // Only this one file: it must not cost the folder its watcher.
+    hashOf(WRITING_STYLE_PATH).catch(() => null),
     Promise.all(
       NOT_INDEXED_KINDS.map(async (kind) =>
         (await repository.list(kind)).map((key) => pathFor(kind, key)),
@@ -279,6 +286,7 @@ export async function watchDataFolder({
   ]);
   if (lockHash !== null) known.set(LOCK_PATH, lockHash);
   if (manifestHash !== null) known.set(MANIFEST_PATH, manifestHash);
+  if (styleHash !== null) known.set(WRITING_STYLE_PATH, styleHash);
   for (const path of listed.flat()) others.add(path);
   const watch = await base.watch(onEvent, (error) => {
     emit({ type: 'error', path: '', code: error.code });

@@ -98,7 +98,12 @@ describe('middleTruncate', () => {
 describe('staleAfter', () => {
   it('names what each change signal makes stale; data means everything', () => {
     expect(staleAfter('state')).toEqual([workspaceStateQuery.queryKey]);
-    expect(staleAfter('issues')).toEqual([workspaceStateQuery.queryKey, ['repair'], ['profile']]);
+    expect(staleAfter('issues')).toEqual([
+      workspaceStateQuery.queryKey,
+      ['repair'],
+      ['profile'],
+      ['criteria'],
+    ]);
     expect(staleAfter('data')).toBeNull();
   });
 });

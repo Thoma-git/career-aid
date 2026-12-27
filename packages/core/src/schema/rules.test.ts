@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { Application } from './application';
-import { Criteria, DEFAULT_WEIGHTS, SOFT_DIMENSIONS } from './criteria';
+import { Criteria, DEFAULT_WEIGHTS, SOFT_DIMENSIONS, emptyCriteria } from './criteria';
 import { CvVariant, Theme } from './cv';
 import { DocumentRecord } from './document';
 import { Job } from './job';
@@ -143,7 +143,6 @@ describe('Criteria', () => {
       transport: 'public',
       remote: 'hybrid-ok',
     },
-    languagesSpoken: ['de', 'en'],
     industries: { prefer: [], avoid: [] },
     companies: { prefer: [], avoid: [] },
     freeText: '',
@@ -158,6 +157,16 @@ describe('Criteria', () => {
     expect(ok(Criteria, { ...criteria, weights: missingOne })).toBe(false);
     expect(Object.keys(DEFAULT_WEIGHTS)).toEqual([...SOFT_DIMENSIONS]);
     expect(Object.values(DEFAULT_WEIGHTS).reduce((a, b) => a + b, 0)).toBe(100);
+  });
+
+  it('refuses weights that are all 0: the fit score would have nothing to weigh', () => {
+    const zero = Object.fromEntries(SOFT_DIMENSIONS.map((dimension) => [dimension, 0]));
+    expect(ok(Criteria, { ...criteria, weights: zero })).toBe(false);
+    expect(ok(Criteria, { ...criteria, weights: { ...zero, skills: 1 } })).toBe(true);
+  });
+
+  it('accepts criteria with nothing set yet', () => {
+    expect(ok(Criteria, emptyCriteria())).toBe(true);
   });
 
   it('refuses a workload range out of order', () => {

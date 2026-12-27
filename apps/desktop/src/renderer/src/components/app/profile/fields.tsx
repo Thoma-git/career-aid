@@ -36,7 +36,7 @@ export interface FormScopeValue {
 const FormScope = createContext<FormScopeValue | null>(null);
 export const FormScopeProvider = FormScope.Provider;
 
-function useScope(): FormScopeValue {
+export function useScope(): FormScopeValue {
   const scope = use(FormScope);
   if (!scope) throw new Error('A profile field needs a FormScopeProvider');
   return scope;
@@ -85,6 +85,8 @@ interface TextProps {
   required?: boolean;
   expected?: Expected;
   description?: string;
+  /** Says what to enter when the text doesn't fit, in place of the text for `expected`. */
+  problemHint?: string;
   multiline?: boolean;
 }
 
@@ -133,6 +135,7 @@ export function TextField({
   required,
   expected = 'text',
   description,
+  problemHint,
   multiline,
 }: TextProps) {
   const { t } = useTranslation();
@@ -158,7 +161,11 @@ export function TextField({
       {description && !problem && (
         <FieldDescription id={`${id}-hint`}>{description}</FieldDescription>
       )}
-      {problem && <FieldError id={`${id}-problem`}>{problemText(problem, expected, t)}</FieldError>}
+      {problem && (
+        <FieldError id={`${id}-problem`}>
+          {problemHint ?? problemText(problem, expected, t)}
+        </FieldError>
+      )}
     </Field>
   );
 }
@@ -289,7 +296,8 @@ export function ChoiceField({
 }: {
   name: string;
   label: string;
-  required?: boolean;
+  /** `preset`: it always holds a choice, so there is nothing to ask for. */
+  required?: boolean | 'preset';
   options: { value: string; label: string }[];
 }) {
   const { t } = useTranslation();
@@ -297,6 +305,7 @@ export function ChoiceField({
   const id = useId();
   const { field } = useController({ name, control });
   const problem = errors[name];
+  const asked = required === true;
   // A needed choice starts with a placeholder, not an option to go back to. The options must stay the
   // same ones: Base UI resets the value when they change under it.
   const items = required
@@ -305,7 +314,7 @@ export function ChoiceField({
   return (
     <Field data-invalid={problem !== undefined}>
       <FieldLabel htmlFor={id}>
-        <LabelText label={label} required={required} />
+        <LabelText label={label} required={asked} />
       </FieldLabel>
       <Select
         items={items}
@@ -319,7 +328,7 @@ export function ChoiceField({
         <SelectTrigger
           id={id}
           className="w-full"
-          aria-required={required}
+          aria-required={asked}
           aria-invalid={problem !== undefined}
           aria-describedby={problem ? `${id}-problem` : undefined}
         >
