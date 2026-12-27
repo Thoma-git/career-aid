@@ -15,6 +15,7 @@ import { HintLine } from '@/components/app/profile/hint-line';
 import { ItemDetail } from '@/components/app/profile/item-detail';
 import {
   GRID,
+  OpenFolder,
   PageRail,
   SaveStatus,
   UnreadableState,
@@ -34,7 +35,6 @@ import { neighbourOf, type ProfileItem } from '@/lib/profile';
 import { isProfilePage, PROFILE_PAGES, type ProfilePageName } from '@/lib/profile-pages';
 import { profileQuery } from '@/lib/profile-query';
 import { sectionDef } from '@/lib/profile-sections';
-import { workspaceStateQuery } from '@/lib/workspace';
 import { cn } from 'cn';
 
 const NEW = 'new';
@@ -53,12 +53,7 @@ export const Route = createFileRoute('/profile/$section')({
 });
 
 function ProfilePage() {
-  const { data: state } = useQuery(workspaceStateQuery);
-  // The root route lets no page in the shell render without an open folder. The key starts afresh
-  // when another workspace opens, so no form carries text over into it.
-  return state?.status === 'open' ? (
-    <Profile key={state.root} root={state.root} readOnly={state.readOnly !== null} />
-  ) : null;
+  return <OpenFolder>{(folder) => <Profile {...folder} />}</OpenFolder>;
 }
 
 function Profile({ root, readOnly }: { root: string; readOnly: boolean }) {

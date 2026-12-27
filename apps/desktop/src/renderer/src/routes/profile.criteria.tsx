@@ -18,6 +18,7 @@ import {
 import { FormScopeProvider } from '@/components/app/profile/fields';
 import {
   GRID,
+  OpenFolder,
   PageRail,
   SaveStatus,
   UnreadableState,
@@ -34,17 +35,12 @@ import { criteriaQuery } from '@/lib/criteria-query';
 import { type CriteriaGroup, GROUP_LABELS, GROUPS, groupSummary } from '@/lib/criteria-text';
 import { navItem } from '@/lib/nav';
 import { profileQuery } from '@/lib/profile-query';
-import { workspaceStateQuery } from '@/lib/workspace';
 import { trpc } from '@/trpc';
 
 export const Route = createFileRoute('/profile/criteria')({ component: CriteriaPage });
 
 function CriteriaPage() {
-  const { data: state } = useQuery(workspaceStateQuery);
-  // The key starts afresh when another workspace opens, so no form carries text over into it.
-  return state?.status === 'open' ? (
-    <CriteriaContent key={state.root} root={state.root} readOnly={state.readOnly !== null} />
-  ) : null;
+  return <OpenFolder>{(folder) => <CriteriaContent {...folder} />}</OpenFolder>;
 }
 
 function CriteriaContent({ root, readOnly }: { root: string; readOnly: boolean }) {
@@ -54,10 +50,7 @@ function CriteriaContent({ root, readOnly }: { root: string; readOnly: boolean }
   const profile = read?.outcome === 'loaded' ? read.profile : null;
   const [wizard, setWizard] = useState(false);
   const loaded = data?.outcome === 'loaded' ? data.criteria : null;
-  const { shown, unreadable } = useKept(loaded, data?.outcome === 'refused');
-  // Once open, the editor stays: a file removed outside the app must not take unsaved text away.
-  const [opened, setOpened] = useState(false);
-  if (shown && !opened) setOpened(true);
+  const { shown, unreadable, opened } = useKept(loaded, data?.outcome === 'refused');
 
   return (
     <>
@@ -65,7 +58,7 @@ function CriteriaContent({ root, readOnly }: { root: string; readOnly: boolean }
       <div className={GRID}>
         <PageRail profile={profile} page="criteria" />
         <div className={WIDE}>
-          {shown || opened || wizard ? (
+          {opened || wizard ? (
             <CriteriaEditor
               root={root}
               criteria={shown}

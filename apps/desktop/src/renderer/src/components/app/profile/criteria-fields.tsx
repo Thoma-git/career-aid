@@ -22,6 +22,7 @@ import {
   SENIORITY_LABELS,
 } from '@/lib/criteria-text';
 import type { Label } from '@/lib/nav';
+import { number } from '@/lib/profile-form';
 import { LANGUAGE_LEVELS } from '@/lib/profile-sections';
 
 import { CheckRow, ChoiceField, TextField, useScope } from './fields';
@@ -75,8 +76,8 @@ export function RoleFields() {
 }
 
 const asNumber = (typed: string, unset: number, max: number): number => {
-  const value = Number(typed.replace(',', '.'));
-  return typed.trim() === '' || Number.isNaN(value) ? unset : Math.min(max, Math.max(0, value));
+  const value = number.read(typed);
+  return typeof value === 'number' ? Math.min(max, Math.max(0, value)) : unset;
 };
 
 type Workload = Record<'minPercent' | 'maxPercent' | 'strongFitMaxPercent', string>;
@@ -137,6 +138,7 @@ function WorkloadField() {
       <RangeSlider
         values={[Math.min(low, high), Math.max(low, high)]}
         labels={[from, to]}
+        unset={form.minPercent.trim() === '' && form.maxPercent.trim() === ''}
         valueText={(value) => t('criteria.value.percent', { value })}
         max={100}
         step={10}
@@ -190,6 +192,7 @@ function CommuteField() {
       <RangeSlider
         values={[asNumber(typed, MAX_COMMUTE, MAX_COMMUTE)]}
         labels={[t('criteria.field.commute')]}
+        unset={typed.trim() === ''}
         valueText={(value) =>
           typed.trim() === '' ? t('criteria.value.notSet') : t('criteria.value.minutes', { value })
         }

@@ -6,8 +6,8 @@ import { z } from 'zod';
 import type { History } from '../history/history';
 import { type Platform, newId } from '../platform/platform';
 import { createSerial } from '../platform/serial';
-import { RepositoryError, type Repository } from '../repository/repository';
-import { pathFor } from '../repository/paths';
+import { type FileValue, RepositoryError, type Repository } from '../repository/repository';
+import { type FileKey, pathFor } from '../repository/paths';
 import { MasterProfile } from '../schema/profile';
 import { FailureIssue, failureIssues } from '../validation/quarantine';
 import {
@@ -27,12 +27,16 @@ export interface ProfileTarget {
   writable: boolean;
 }
 
-export interface ProfileServiceDeps {
-  platform: Pick<Platform, 'now' | 'randomBytes'>;
+/** What a service for one file of the open folder needs. */
+export interface FileServiceDeps {
   /** The open folder; null when none is open. Asked again for every call. */
   target: () => ProfileTarget | null;
-  /** Runs each call in the caller's queue (the session's), so a folder can't close mid-edit. */
+  /** Runs each call in the caller's queue (the session's), so a folder can't close mid-save. */
   queue?: <T>(work: () => Promise<T>) => Promise<T>;
+}
+
+export interface ProfileServiceDeps extends FileServiceDeps {
+  platform: Pick<Platform, 'now' | 'randomBytes'>;
   /** A listener threw; the edit was saved all the same. Log the error's class only. */
   onError?: (error: unknown) => void;
 }
@@ -104,7 +108,7 @@ export function createProfileService({
       queue(async () => {
         const open = target();
         if (!open) return { outcome: 'refused', code: 'no-folder' };
-        const read = await readProfile(open.repository);
+        const read = await readOrNull(open.repository, 'profile');
         return read === 'unreadable'
           ? { outcome: 'refused', code: 'unreadable' }
           : { outcome: 'loaded', profile: read };
@@ -115,7 +119,7 @@ export function createProfileService({
         const open = target();
         if (!open) return refused('no-folder');
         if (!open.writable) return refused('read-only');
-        const before = await readProfile(open.repository);
+        const before = await readOrNull(open.repository, 'profile');
         if (before === 'unreadable') return refused('unreadable');
         let after;
         try {
@@ -147,10 +151,13 @@ export function createProfileService({
   };
 }
 
-/** The profile, null if there is none, or `unreadable` if it can't be parsed or checked. */
-async function readProfile(repository: Repository): Promise<MasterProfile | null | 'unreadable'> {
+/** The record of a kind with one file, null without a file, `unreadable` if it is broken. */
+export async function readOrNull<K extends 'profile' | 'criteria'>(
+  repository: Repository,
+  kind: K,
+): Promise<FileValue<K> | null | 'unreadable'> {
   try {
-    return await repository.read('profile', {});
+    return await repository.read(kind, {} as FileKey<K>);
   } catch (error) {
     if (!(error instanceof RepositoryError)) throw error;
     return error.code === 'not-found' ? null : 'unreadable';

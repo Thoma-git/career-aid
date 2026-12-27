@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 
 import { EmptyState } from '@/components/app/empty-state';
 import { PageHeader } from '@/components/app/page-header';
-import { GRID, PageRail, SaveStatus, WIDE } from '@/components/app/profile/page-frame';
+import { GRID, OpenFolder, PageRail, SaveStatus, WIDE } from '@/components/app/profile/page-frame';
 import { type Guard, Refused, useSaver } from '@/components/app/profile/use-saver';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -18,18 +18,13 @@ import { Textarea } from '@/components/ui/textarea';
 import { writingStyleQuery } from '@/lib/criteria-query';
 import { navItem } from '@/lib/nav';
 import { profileQuery } from '@/lib/profile-query';
-import { workspaceStateQuery } from '@/lib/workspace';
 import { asTyped, withLetter } from '@/lib/writing-style';
 import { trpc } from '@/trpc';
 
 export const Route = createFileRoute('/profile/writing-style')({ component: WritingStylePage });
 
 function WritingStylePage() {
-  const { data: state } = useQuery(workspaceStateQuery);
-  // The key starts afresh when another workspace opens, so no text is carried over into it.
-  return state?.status === 'open' ? (
-    <WritingStyle key={state.root} root={state.root} readOnly={state.readOnly !== null} />
-  ) : null;
+  return <OpenFolder>{(folder) => <WritingStyle {...folder} />}</OpenFolder>;
 }
 
 function WritingStyle({ root, readOnly }: { root: string; readOnly: boolean }) {
@@ -46,7 +41,7 @@ function WritingStyle({ root, readOnly }: { root: string; readOnly: boolean }) {
       <div className={GRID}>
         <PageRail profile={read?.outcome === 'loaded' ? read.profile : null} page="writing-style" />
         <div className={WIDE}>
-          {opened || loaded ? (
+          {opened ? (
             <StyleEditor root={root} stored={loaded ? data.text : undefined} readOnly={readOnly} />
           ) : isError ? (
             <p role="alert">{t('workspace.failed')}</p>
@@ -80,23 +75,27 @@ function StyleEditor({
   const id = useId();
   const area = useRef<HTMLTextAreaElement>(null);
   const { queryKey } = writingStyleQuery(root);
-  const { saver, dialog } = useSaver<null, WritingStyleEdit, string, WritingStyleRefusal>(root, {
-    name: 'writing-style',
-    queryKey,
-    // Core compares the file with the edit's base itself.
-    read: () => Promise.resolve(null),
-    write: async (edit) => {
-      const result = await trpc.writingStyle.save.mutate(edit);
-      if (result.outcome === 'refused') throw new Refused(result.code);
-      client.setQueryData(queryKey, { outcome: 'loaded', text: edit.text });
-      return { doc: null, saved: edit.text };
+  const { saver, dialog } = useSaver<string | null, WritingStyleEdit, null, WritingStyleRefusal>(
+    root,
+    {
+      name: 'writing-style',
+      queryKey,
+      // Core compares the file with the edit's base itself.
+      read: () => Promise.resolve(null),
+      write: async (edit) => {
+        const result = await trpc.writingStyle.save.mutate(edit);
+        if (result.outcome === 'refused') throw new Refused(result.code);
+        return { doc: edit.text, saved: null };
+      },
+      show: (doc) => {
+        client.setQueryData(queryKey, { outcome: 'loaded', text: doc });
+      },
     },
-    show: () => undefined,
-  });
-  const { run, guard, failure } = saver;
+  );
+  const { run, guard, dismiss, failure } = saver;
   const conflict = failure?.code === 'changed';
 
-  const [text, setText] = useState(asTyped(stored ?? null));
+  const [text, setText] = useState(() => asTyped(stored ?? null));
   /** The file's text this edit began with. */
   const base = useRef(stored ?? null);
   const typed = useRef(text);
@@ -117,6 +116,19 @@ function StyleEditor({
 
   const settling = useRef<() => Promise<boolean>>(() => Promise.resolve(true));
   const [self] = useState<Guard>(() => ({ settle: () => settling.current() }));
+  /** Saves `sent` in place of the text this edit began with. */
+  const store = useCallback(
+    (sent: string) =>
+      run({
+        form: self,
+        edit: () => ({ text: sent, base: base.current }),
+        onSaved: () => {
+          base.current = sent;
+          latest.current = sent;
+        },
+      }),
+    [run, self],
+  );
   const settle = useCallback(async () => {
     await saving.current;
     if (typed.current === asTyped(base.current)) {
@@ -125,20 +137,12 @@ function StyleEditor({
       if (now === undefined) return true;
       base.current = now;
       if (typed.current !== asTyped(now)) change(asTyped(now));
-      if (!conflict) return true;
-      return run({ form: self, edit: () => ({ text: now ?? '', base: now }) });
+      dismiss(self);
+      return true;
     }
-    const sent = typed.current;
-    saving.current = run({
-      form: self,
-      edit: () => ({ text: sent, base: base.current }),
-      onSaved: (saved) => {
-        base.current = saved;
-        latest.current = saved;
-      },
-    });
+    saving.current = store(typed.current);
     return saving.current;
-  }, [run, self, change, conflict]);
+  }, [store, dismiss, self, change]);
   useEffect(() => {
     settling.current = settle;
   }, [settle]);
@@ -149,17 +153,12 @@ function StyleEditor({
     const now = await client.query(writingStyleQuery(root));
     if (now.outcome === 'refused') return;
     base.current = now.text;
-    if (keep === 'file') change(asTyped(now.text));
-    // The file's own text writes nothing; it clears the notice.
-    const text = keep === 'file' ? (now.text ?? '') : typed.current;
-    await run({
-      form: self,
-      edit: () => ({ text, base: now.text }),
-      onSaved: (saved) => {
-        base.current = saved;
-        latest.current = saved;
-      },
-    });
+    if (keep === 'file') {
+      change(asTyped(now.text));
+      dismiss(self);
+    } else {
+      await store(typed.current);
+    }
     area.current?.focus();
   };
 

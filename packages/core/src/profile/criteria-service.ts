@@ -6,9 +6,8 @@ import { z } from 'zod';
 import { deepEqual } from '../json';
 import { createSerial } from '../platform/serial';
 import { pathFor } from '../repository/paths';
-import { RepositoryError, type Repository } from '../repository/repository';
 import { Criteria } from '../schema/criteria';
-import type { ProfileTarget } from './service';
+import { type FileServiceDeps, readOrNull } from './service';
 
 export const CriteriaRefusal = z.enum([
   /** No data folder is open. */
@@ -43,13 +42,6 @@ export interface CriteriaService {
   save(criteria: Criteria): Promise<CriteriaSaveResult>;
 }
 
-export interface FileServiceDeps {
-  /** The open folder; null when none is open. Asked again for every call. */
-  target: () => ProfileTarget | null;
-  /** Runs each call in the caller's queue (the session's), so a folder can't close mid-save. */
-  queue?: <T>(work: () => Promise<T>) => Promise<T>;
-}
-
 const PATH = pathFor('criteria', {});
 
 export function createCriteriaService({
@@ -61,7 +53,7 @@ export function createCriteriaService({
       queue(async () => {
         const open = target();
         if (!open) return { outcome: 'refused', code: 'no-folder' };
-        const read = await readCriteria(open.repository);
+        const read = await readOrNull(open.repository, 'criteria');
         return read === 'unreadable'
           ? { outcome: 'refused', code: 'unreadable' }
           : { outcome: 'loaded', criteria: read };
@@ -72,7 +64,7 @@ export function createCriteriaService({
         const open = target();
         if (!open) return { outcome: 'refused', code: 'no-folder' };
         if (!open.writable) return { outcome: 'refused', code: 'read-only' };
-        const before = await readCriteria(open.repository);
+        const before = await readOrNull(open.repository, 'criteria');
         // A broken file is never overwritten.
         if (before === 'unreadable') return { outcome: 'refused', code: 'unreadable' };
         if (deepEqual(before, criteria)) return { outcome: 'unchanged', criteria };
@@ -81,14 +73,4 @@ export function createCriteriaService({
         return { outcome: 'saved', criteria };
       }),
   };
-}
-
-/** The criteria, null if there are none, or `unreadable` if they can't be parsed or checked. */
-async function readCriteria(repository: Repository): Promise<Criteria | null | 'unreadable'> {
-  try {
-    return await repository.read('criteria', {});
-  } catch (error) {
-    if (!(error instanceof RepositoryError)) throw error;
-    return error.code === 'not-found' ? null : 'unreadable';
-  }
 }

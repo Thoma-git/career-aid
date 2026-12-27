@@ -151,12 +151,11 @@ const readAll = (
 ): Record<string, unknown> =>
   Object.fromEntries(
     Object.entries(codecs).flatMap(([name, codec]) => {
-      const kept = stored?.[name];
       // Exactly as stored while its input shows the same: the text can't say all, such as a comma.
       const value =
-        kept !== undefined && deepEqual(codec.show(kept), form[name])
-          ? kept
-          : codec.read(form[name], kept);
+        stored && deepEqual(codec.show(stored[name]), form[name])
+          ? stored[name]
+          : codec.read(form[name], stored?.[name]);
       return value === undefined ? [] : [[name, value]];
     }),
   );
@@ -208,18 +207,10 @@ export function formKind<T extends object, C extends Codecs>(
     read,
     build(form, latest, now = new Date().toISOString()) {
       const stored = latest as Record<string, unknown> | null;
-      const same = (name: string) =>
-        stored !== null &&
-        deepEqual(codecs[name]?.show(stored[name]), (form as Record<string, unknown>)[name]);
-      const kept = stored
-        ? Object.fromEntries(
-            Object.entries(stored).filter(([name]) => !(name in codecs) || same(name)),
-          )
+      const others = stored
+        ? Object.fromEntries(Object.entries(stored).filter(([name]) => !(name in codecs)))
         : { id: PLACEHOLDER_ID, ...fresh(now) };
-      const typed = Object.fromEntries(
-        Object.entries(readAll(codecs, form, stored)).filter(([name]) => !same(name)),
-      );
-      const candidate = { ...kept, ...typed };
+      const candidate = { ...others, ...readAll(codecs, form, stored) };
       const result = schema.safeParse(candidate);
       return result.success
         ? { ok: true, item: result.data }

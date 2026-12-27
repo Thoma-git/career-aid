@@ -1,9 +1,11 @@
 // What every page under Profile has around its content: the list of pages, and what became of the
 // last change.
 import type { MasterProfile } from '@career-aid/core';
+import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import type { TFunction } from 'i18next';
 import { TriangleAlertIcon } from 'lucide-react';
+import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { EmptyState } from '@/components/app/empty-state';
@@ -29,6 +31,7 @@ import {
 import { unconfirmedIn } from '@/lib/profile-query';
 import { pageLabel } from '@/lib/profile-sections';
 import { cn } from 'cn';
+import { workspaceStateQuery } from '@/lib/workspace';
 
 import type { SaveState } from './use-saver';
 
@@ -200,4 +203,21 @@ export function PageRail({
       </div>
     </>
   );
+}
+
+/**
+ * The page's content for the open folder. The root route shows no page without one. The key starts
+ * afresh when another workspace opens, so no form carries text over into it.
+ */
+export function OpenFolder({
+  children,
+}: {
+  children: (folder: { root: string; readOnly: boolean }) => React.ReactNode;
+}) {
+  const { data: state } = useQuery(workspaceStateQuery);
+  return state?.status === 'open' ? (
+    <Fragment key={state.root}>
+      {children({ root: state.root, readOnly: state.readOnly !== null })}
+    </Fragment>
+  ) : null;
 }

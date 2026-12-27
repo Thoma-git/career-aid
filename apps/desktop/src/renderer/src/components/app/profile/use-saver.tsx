@@ -59,6 +59,8 @@ export interface Saver<Doc, Edit, Saved, Code extends string = string> extends S
   run: (request: SaveRequest<Doc, Edit, Saved>) => Promise<boolean>;
   /** Adds a form to the ones checked before the page changes; returns the removal. */
   guard: (guard: Guard) => () => void;
+  /** Drops the form's failure: it holds nothing unsaved any more. */
+  dismiss: (form: Guard) => void;
   /** Settles the forms (all, or the ones given). If text would be lost, asks whether to discard it. */
   mayLeave: (guards?: Guard[]) => Promise<boolean>;
 }
@@ -135,13 +137,19 @@ export function useSaver<Doc, Edit, Saved, Code extends string>(
   );
 
   const guards = useRef(new Set<Guard>());
-  const guard = useCallback((each: Guard) => {
-    guards.current.add(each);
-    return () => {
-      guards.current.delete(each);
-      setFailed((last) => (last?.request.form === each ? null : last));
-    };
+  const dismiss = useCallback((form: Guard) => {
+    setFailed((last) => (last?.request.form === form ? null : last));
   }, []);
+  const guard = useCallback(
+    (each: Guard) => {
+      guards.current.add(each);
+      return () => {
+        guards.current.delete(each);
+        dismiss(each);
+      };
+    },
+    [dismiss],
+  );
 
   const [asking, setAsking] = useState(false);
   const answer = useRef<((leave: boolean) => void) | null>(null);
@@ -184,8 +192,8 @@ export function useSaver<Doc, Edit, Saved, Code extends string>(
   }, []);
 
   const saver = useMemo(
-    () => ({ run, status, failure, retry, guard, mayLeave }) as const,
-    [run, status, failure, retry, guard, mayLeave],
+    () => ({ run, status, failure, retry, guard, dismiss, mayLeave }) as const,
+    [run, status, failure, retry, guard, dismiss, mayLeave],
   );
   return { saver, dialog: <DiscardDialog open={asking} onReply={reply} /> };
 }

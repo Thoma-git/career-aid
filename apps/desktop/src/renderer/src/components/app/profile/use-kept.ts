@@ -7,9 +7,14 @@ import { useState } from 'react';
 export function useKept<T extends object>(
   loaded: T | null,
   refused: boolean,
-): { shown: T | null; unreadable: boolean } {
+): {
+  shown: T | null;
+  unreadable: boolean;
+  /** A document was shown once: the editor stays, even if the file is removed outside the app. */
+  opened: boolean;
+} {
   const [good, setGood] = useState<T | null>(null);
   if (loaded && loaded !== good) setGood(loaded);
   const unreadable = refused && good !== null;
-  return { shown: loaded ?? (unreadable ? good : null), unreadable };
+  return { shown: loaded ?? (unreadable ? good : null), unreadable, opened: good !== null };
 }

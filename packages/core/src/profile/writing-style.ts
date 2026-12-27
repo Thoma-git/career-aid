@@ -7,7 +7,7 @@ import { createSerial } from '../platform/serial';
 import { FileError, mkdirParent } from '../platform/platform';
 import { WRITING_STYLE_PATH as PATH } from '../repository/paths';
 import { RepositoryError, type Repository, readText } from '../repository/repository';
-import type { FileServiceDeps } from './criteria-service';
+import type { FileServiceDeps } from './service';
 
 /** Far beyond a few letters; keeps one call's size bounded. */
 const MAX_LENGTH = 1_000_000;
